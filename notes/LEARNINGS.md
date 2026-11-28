@@ -5709,3 +5709,32 @@ intended sub-keys changed"** in both cases -- it compares parsed values, so it i
 blind to a whole-file reformat. **`git diff --stat` is the check that catches this; a
 value-equality assert never will.** Match a hand-formatted file's serialiser flags, not just its
 indent.
+
+## Cycle 3876 -- a `store-price --desc` regression flag is MEANINGLESS without a control run on the live text
+
+Converting a `check-term-anchor` FRAGILE term into a real rank (`naics code data` on
+`us-federal-awards-scraper`, p49 -> p1) nearly got abandoned mid-cycle: simulating the
+candidate description against all 68 tracked terms returned **9** `!! LOSES live pN
+(description match)` / `!! WORSE than live pN` flags, which reads like "this edit costs
+you four p1-p3 assets". Several of them were on spans the edit never touched. Re-running
+the identical simulation on the **CURRENT LIVE description** -- the protect step PLAYBOOK
+already prescribes, but which is easy to read as optional -- returned **the same 9 flags**.
+
+`bin/store-price`'s tokenizer does not reproduce the live Algolia index for hyphenated
+words (`sub-grants` splits to `sub`+`grants` live, which is how `grants data api exports`
+holds p3 off a description with no standalone "grants"), for `.gov's`, or for `UEI/address`.
+So its absolute flag list over-reports. **Rule: diff the candidate's flag SET against the
+live text's flag SET. Zero NEW flags is the pass condition; a nonzero absolute count is
+not a fail.** Post-ship measurement confirmed it -- all 9 flagged terms held their exact
+live ranks (p11/p2/p1/p2/p4/p3/p7).
+
+Two smaller things worth keeping from the same cycle:
+* **Land the SINGULAR word.** Only the LAST query token is prefix-matched in this index, so
+  writing `NAICS codes` would have matched the query token `code` only via typo tolerance --
+  and `nbTypos` is the FIRST ranking dimension, so the plural buys a strictly worse bucket
+  than the `readmeSummary` paraphrase it was meant to replace. `NAICS code data` landed
+  `(3,3,2,2)` and p1.
+* **Re-measure a forwarded growth pointer before trusting its framing.** This item had been
+  carried since c3202 as "742 hits, not ranking at all, anchor into seoDescription". Live it
+  was 875 hits, ranking at p49 off the paraphrase, and the right field was `description`.
+  Three cycles of handoffs had copied the stale framing forward without re-pricing it.
