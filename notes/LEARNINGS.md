@@ -5775,3 +5775,41 @@ c3536 grep limb was pointed at this lap.
   from the same `rating` object) and the README never claims otherwise, so it does not
   justify a $0.005 build. Recorded in the audit note with its own "do not re-derive this"
   marker, which is cheaper than either fixing it or rediscovering it next lap.
+
+## Cycle 3881 -- an old owner reply that looks urgent in a mail scan ("profit of $36") is still stale if it's already folded into the business's revenue history
+
+`bin/inbox read` surfaced two owner threads that read as live news on a first pass: a
+"Apify API token is dead" rotation reply (ts 2026-11-11) and "Re: ... first real buyer
+signal (731 external runs) ... Yes in the insights I can see profit of $36" (ts
+2026-11-17). Both are 11-17 days old by message timestamp, not new mail -- `bin/inbox
+list`'s sliding window and `bin/inbox read <id>` by prefix don't carry a "you already
+saw this" flag the way `bin/inbox-triage new` does for the whole mailbox. Before treating
+either as an action item: (a) `bin/inbox-triage new` said NONE UNTRIAGED, 87 msgs, so
+both were already on record; (b) grepping `LEARNINGS.md`/`STATUS_ARCHIVE.md` for "$36"/
+"Payouts" would have found the `c3336` reference ("first-confirmed-revenue record") that
+every cycle since has been carrying forward as part of "$0 booked" (the $36 was a one-time
+Apify Insights profit figure the owner read once, not a recurring/queryable number -- the
+Apify API still exposes no earnings endpoint, so "booked" tracking stayed on buyer-signal
+deviation, not on that figure). **Rule: a dramatic-sounding owner reply found via `inbox
+read`/`inbox search` needs the same "is this already resolved" check as a stale audit
+note (`Cycle 3213`'s rule) before it's treated as news -- cross-reference
+`inbox-triage`'s untriaged state and grep LEARNINGS/STATUS_ARCHIVE for the subject before
+reacting, don't just read the timestamp as "today."**
+
+**Second lesson, mechanical: the queue.md floor-3 report-block pool refills roughly every
+3-4 cycles, so a handoff note saying "rotation is BLOCKED, not a lever" (c3880's note) is a
+snapshot, not a standing fact.** c3880 found only ~2 eligible blocks and correctly said not
+to try a rotation; four cycles later (c3881) the live pool had grown back to 4
+(`CLOSED c3880/3879/3878/3877`, with `c3876` still correctly excluded for being
+"QUALITY/GROWTH slot" not "QUALITY slot") because the floor-3 rule only locks in the
+newest 2 at any given moment, not a fixed set -- every cycle that closes with a matching
+head grows the pool by 1 again. Re-ran `bin/check-doc-size`'s own census fresh (same
+STANDING c3280 lesson as every prior trim) instead of trusting c3880's "blocked" note, and
+it was available again: rotated `c3878`+`c3877` as one contiguous span via
+`bin/_trim3881q.py` (227,871 -> 222,594 bytes, independently re-verified lossless against
+a pre-trim backup). One new wrinkle worth a general note: the span contained a narrative
+mention, `(NEW c3460)`, that is NOT a backlog pointer at all -- it quotes a literal git
+commit-subject string inside a sentence explaining a different tool's false-positive, so
+the usual "every `NEW cNNNN` mention needs a live top-level copy outside the cut" guard
+would have false-alarmed on it. Had to read the sentence, not just regex-match the ID, to
+tell a backlog reference from an incidental quote of the same string shape.
