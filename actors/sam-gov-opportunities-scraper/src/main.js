@@ -369,6 +369,8 @@ const keyword = String(input.keyword ?? (isWd || isCfda || isExclusions ? '' : '
 // in full. Measured live cycle 2356 on index=opp under this Actor's own default
 // `q=contract&is_active=true`: dropping `naics=541511` widens 33 -> 16,110 matches (488x), dropping
 // `pop_state=TX` widens 194 -> 16,110 (83x), dropping `set_aside=SBA` widens 3,405 -> 16,110 (4.7x).
+// Re-verified live cycle 3886 (2026-11-28): same shape, mechanism unchanged, numbers drifted --
+// naics 38 -> 15,587 (410x), pop_state 209 -> 15,587 (74.6x), set_aside 3,749 -> 15,587 (4.2x).
 // Nothing else in this file can see it. The cycle-748 canary (`assertFilterNamesApplied`) only
 // probes filter NAMES the run is actually about to use, and an emptied list is not one. The
 // unknown-set-aside warning at `canonSetAsides` cannot fire, because the blank never reaches it --
@@ -400,8 +402,9 @@ async function arrayFilterInput(name, normalise) {
             `Every one of the ${raw.length} value(s) you gave in \`${name}\` is empty or whitespace-only, so the `
             + `filter would have been dropped from the SAM.gov query entirely and this run would have searched `
             + `UNFILTERED by ${name} -- not zero rows, but the whole unnarrowed result set, every row of it pushed `
-            + `and charged (measured: an opportunities search narrowed by one NAICS code returns ~33 matches, the `
-            + `same search with the naics filter missing returns ~16,110). Stopping before any unfiltered row is `
+            + `and charged (measured live 2026-11-28, re-verified: an opportunities search narrowed by one NAICS `
+            + `code returns ~38 matches, the same search with the naics filter missing returns ~15,587). Stopping `
+            + `before any unfiltered row is `
             + `delivered or charged. Put real values in \`${name}\`, or remove the field to search without it `
             + `deliberately.`,
         );
@@ -1049,6 +1052,8 @@ function buildSearchUrl(page, size) {
 // Measured live cycle 748 on index=opp: `naics=541511` -> 604 matches, the one-letter typo
 // `naic=541511` -> 52,460. That is an 86x widening, and under per-result pricing every one of those
 // rows would be pushed and CHARGED as a real match.
+// Re-verified live cycle 3886 (2026-11-28): mechanism unchanged, `naics=541511` -> 508, `naic=541511`
+// -> 43,563 (86x, same ratio).
 // The `_links.self.href` echo cannot detect this: it echoes the REQUEST verbatim, so a dropped
 // param still appears in it (verified -- `naic=541511` is echoed back unchanged). That is the
 // difference from grants-gov's `data.searchParams`, which echoes only the PARSED params and so
