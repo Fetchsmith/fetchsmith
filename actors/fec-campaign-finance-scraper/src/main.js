@@ -222,7 +222,8 @@ if (searchMode === 'candidates') {
 // 504 at 15.68s as late as c3209). It no longer does -- re-verified c3548 with a full keyset walk
 // under this Actor's own cursor logic: 20 consecutive pages / 2,000 rows deep, every page HTTP 200
 // in 1.58-2.39s, flat with depth. The guard is KEPT anyway, on a different and now-measured
-// rationale: 208M matches is orders of magnitude beyond what any run can deliver, so an unfiltered
+// rationale: 210M matches (re-verified cycle 3885, drifted up from 208.5M at c3548, same NULL-
+// date-first shape) is orders of magnitude beyond what any run can deliver, so an unfiltered
 // run is always a misconfiguration rather than a browse, and FEC returns the trailing NULL-date
 // block FIRST on this query (see the sort_nulls_last note in the page walk), so the rows a buyer
 // would actually be charged for are the ~300+ dateless ones -- the worst possible sample. Failing
@@ -238,7 +239,7 @@ if (searchMode === 'contributions' && !donorName && !donorEmployer && !donorOccu
   && !donorZip && !state && !committeeId && minAmount === undefined && maxAmount === undefined
   && !contributionDateFrom && !contributionDateTo) {
   await failInput(
-    'searchMode "contributions" with no narrowing filter set matches roughly 208 million rows -- '
+    'searchMode "contributions" with no narrowing filter set matches roughly 210 million rows -- '
     + 'far more than any one run can deliver, and the first few hundred rows the FEC returns for '
     + 'that unfiltered scan all have a NULL contribution date (measured cycle 3548), so they are '
     + 'the least useful sample of the table you could be charged for. Set at least one of: '
@@ -547,19 +548,31 @@ async function fecGet(path, params) {
     });
   } catch (err) {
     // A single broad free-text value on contributor_employer/contributor_occupation (schedule_a)
-    // or the equivalent schedule_b/e fields, with no other narrowing filter, makes OpenFEC scan
-    // enough rows that ITS OWN server-side query enforces a ~30s cap and 504s -- verified live
-    // 2026-09-30 directly against api.open.fec.gov for donorOccupation values as ordinary as
-    // "PHYSICIAN"/"ATTORNEY"/"RETIRED"/"TEACHER" and donorEmployer "SELF-EMPLOYED"/"RETIRED"/
-    // "NONE" (all four, alone, 504 "Query timed out" consistently at ~30.7s; a specific employer
-    // like "GOOGLE" -- 129,917 matches -- returns in ~4s, so it is query BREADTH, not the field,
-    // that decides this). Our client `timeout.request` is also 30000ms, so got's own TimeoutError
-    // fires first (a bare, unhandled "Timeout awaiting 'request' for 30000ms" stack trace) before
-    // the 504 body would ever be readable, and `retry.limit:2` then repeats the SAME doomed
-    // request twice more (~90s total) since the cause is deterministic, not transient. Give this
-    // its own actionable message instead of an opaque crash -- there is no reliable way to predict
-    // in advance which values are "too broad" (a COUNT probe would hit the identical timeout), so
-    // this is caught after the fact rather than guarded before the request.
+    // or the equivalent schedule_b/e fields, with no other narrowing filter, COULD make OpenFEC
+    // scan enough rows that ITS OWN server-side query enforces a ~30s cap and 504s -- the
+    // defensive handling below exists for exactly that, and is kept even though it is not
+    // currently reachable (see the honest update below). Originally verified live 2026-09-30
+    // for donorOccupation "PHYSICIAN"/"ATTORNEY"/"RETIRED"/"TEACHER" and donorEmployer
+    // "SELF-EMPLOYED"/"RETIRED"/"NONE" (all seven, alone, 504 "Query timed out" consistently at
+    // ~30.7s), contrasted then against donorEmployer "GOOGLE" (129,917 matches, ~4s) to show it
+    // was query BREADTH, not the field, deciding this. RE-VERIFIED cycle 3885 (2026-11-28) against
+    // the ACTUAL request shape main.js sends (i.e. with the two_year_transaction_period bound this
+    // mode always applies, ~2648/line 96): every one of those seven values, alone, now returns
+    // HTTP 200 in 1.0-4.0s -- RETIRED/ATTORNEY/TEACHER/PHYSICIAN/SELF-EMPLOYED/NONE no longer 504
+    // at all, and GOOGLE (now 64,483 matches within the 2026 cycle, was 129,917 unbounded/
+    // undated) is unchanged in kind. Same upstream-got-faster story as the c3548 unfiltered-scan
+    // fix in this same file -- the cap this catch guards against has not fired in a live probe
+    // for two months. Catch kept as defensive handling (costs buyers nothing, gives a real
+    // remedy if OpenFEC ever regresses or a buyer's own value is broader than anything tested
+    // here), but the FAQ's "verified live" claim about which specific values trip it is retired;
+    // see README's dated honest-update note. Our client `timeout.request` is also 30000ms, so
+    // got's own TimeoutError fires first (a bare, unhandled "Timeout awaiting 'request' for
+    // 30000ms" stack trace) before the 504 body would ever be readable, and `retry.limit:2` then
+    // repeats the SAME doomed request twice more (~90s total) since the cause is deterministic,
+    // not transient, if it ever fires. Give this its own actionable message instead of an opaque
+    // crash -- there is no reliable way to predict in advance which values are "too broad" (a
+    // COUNT probe would hit the identical timeout), so this is caught after the fact rather than
+    // guarded before the request.
     if (err.name === 'TimeoutError' || err.code === 'ETIMEDOUT') {
       // A real defect caught locally while testing the time-budget guard: capping
       // `requestTimeoutMs` below the full 30s means a perfectly ordinary FEC response (1-3s) can
