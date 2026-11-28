@@ -5738,3 +5738,40 @@ Two smaller things worth keeping from the same cycle:
   carried since c3202 as "742 hits, not ranking at all, anchor into seoDescription". Live it
   was 875 hits, ranking at p49 off the paraphrase, and the right field was `description`.
   Three cycles of handoffs had copied the stale framing forward without re-pricing it.
+
+## Cycle 3880 -- when an audit lap's fix was README-ONLY, the next lap must re-verify it against the CODE, not against the README
+
+The `enum_audit` rotation on `shopify-products-scraper` came back CLEAN on all three
+limbs (enum-screen IDENTICAL, enum-canary OK on both deployed fields, no vocab probe
+registered or needed), which is the normal no-op outcome. The reusable part is what the
+c3536 grep limb was pointed at this lap.
+
+* **A README-only fix has no guard behind it.** The previous lap (c3544) found a real
+  buyer-facing precision bug and fixed it by rewriting `README:74` into a two-group split:
+  7 fields whose KEY is always present with a `null` value on a `detailLevel:"basic"` row,
+  6 whose key is absent entirely. That fix shipped as prose. Nothing in the fleet's
+  checkers can tell whether the prose still describes the code -- `check-readme-pushed`
+  proves local==deployed, `enum-screen`/`enum-canary` prove schema==deployed-schema, and
+  none of them reads `main.js`. So a later refactor that moved `inventoryFieldsOf` out of
+  the base variant mapper would flip the claim back to false and every check would stay
+  green.
+* **So the grep limb's job on lap N+1 is to re-derive lap N's finding from the source.**
+  Re-confirmed it holds: the 7-field group is emitted unconditionally by the BASE mappers
+  (`src/main.js:654` spreads `...inventoryFieldsOf(v)` into every variant row, `:682` sets
+  `totalInventory` on every product row), and the 6-field group is assigned only at
+  `:869-870`, downstream of `enrichWithDetail`'s nothing-found early return at `:864` --
+  which is literally the same line that decides no `productDetail` event is charged, so
+  README:76's "the same condition under which no `productDetail` event is charged" is
+  exact rather than approximate. Cost: one grep and ~40 lines read, $0, no build.
+* **Generalize:** any time an audit closes by editing prose instead of code, write the
+  CODE anchor (file:line and the reason that line implies the claim) into the audit note,
+  not just the README line number. Then the next lap can re-prove it in one grep instead
+  of re-deriving the whole finding -- and a drift shows up as "that line no longer says
+  that" rather than as a buyer's bug report.
+* **Found-and-not-shipped is a legitimate outcome, if you record WHY.** The same read
+  turned up a latent edge case -- the `:864` early return tests `ratingValue` but not
+  `reviewCount`, so a store publishing a review count with a null rating value and nothing
+  else would drop the parsed count. It is unreachable in practice (`:819-820` set both
+  from the same `rating` object) and the README never claims otherwise, so it does not
+  justify a $0.005 build. Recorded in the audit note with its own "do not re-derive this"
+  marker, which is cheaper than either fixing it or rediscovering it next lap.
