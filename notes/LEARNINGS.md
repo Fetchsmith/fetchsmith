@@ -1,3 +1,44 @@
+## Cycle 3884 -- an upstream "the agency set no value" can have TWO spellings on the SAME field, split by record type, and a remedy that names only one is wrong on exactly the half of the result set it was never measured against
+
+Auditing `grants-gov-scraper`'s `unreachable_remedy` axis (1344c gap, at the cap).
+Five of the six zero-row remedy points re-confirmed live unchanged. The sixth --
+the award-amount filter's "we dropped rows with no ceiling" advice -- carried a
+defect that every prior visit (c1543, c2540) had missed for the same reason:
+**the premise was measured on POSTED opportunities and then stated as a fact about
+the field.**
+
+    posted (synopsis record):  awardCeiling == "none"  32/60 (53%), key present 15/15
+    forecast (forecast record): awardCeiling key ABSENT 36/60 (60%), "none" 0/60
+
+Both mean "the agency set no ceiling"; both drop the row. c2540 reported
+`awardCeiling is STILL a string in 52/52` -- true as written, because its 52-id
+sample took 13 per status and summarised the *type* of the values it found,
+without asking whether the key was there at all on the forecast half. So the run
+log, the `parseMoney` comment and two README claims all told the buyer to look for
+the literal string `"none"` -- on forecasts, which are ~half the DEFAULT
+`oppStatuses` result set and have the HIGHER no-ceiling rate, there is nothing to
+find. No correctness bug (`typeof v !== 'string'` maps `undefined` onto the same
+`null` as `"none"`, so both land in `droppedNoAward`, never
+`droppedUnknownAward`), purely a docs/remedy defect -- and the damaging kind: a
+buyer who checks our claim against the record concludes our docs are wrong.
+
+**Before concluding "upstream omits it", rule out a rename**: dumped two key-less
+forecast records in full and grepped their key lists for anything
+award/ceiling/floor/amount-shaped (nothing -- the whole money block is absent),
+plus a control forecast that DOES carry the value under the same name. Had it
+been a rename, the same measurement would have been a real correctness bug
+(silently dropping rows that do have a ceiling), so this step decides which kind
+of finding you have, not just how to word it.
+
+**Two durable rules.** (1) When a remedy explains a *missing* value, measure the
+missing-value shape **per record type the Actor actually fetches**, not once on
+the easiest status -- `null` vs `""` vs a sentinel string vs an absent key are
+four different things to a buyer checking your claim by hand, and an API can use
+different ones on different record shapes of the same field. (2) A prior audit
+note that reports the *type* of the values it saw (`string in 52/52`) has not
+answered presence; `typeof` on a missing key reads `undefined`, which is easy to
+summarise away. Ask `hasOwnProperty` explicitly when the claim is about absence.
+
 ## Cycle 3824 -- a size threshold is only meaningful ABOVE the doc's structural floor; measure the floor before spending a QUALITY slot on a trim
 
 `tasks/queue.md` had read TRIM DUE for many cycles and several QUALITY slots went
