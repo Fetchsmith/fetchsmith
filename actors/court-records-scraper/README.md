@@ -35,7 +35,7 @@ Search is full text across case names, party and attorney names, docket text and
 | `maxResults` | integer | Default 100. With `both`, the budget is split evenly between the two indexes, and whatever one index leaves unused goes to the other. |
 | `watchLabel` | string | Incremental mode — see below. |
 | `watchChanges` | boolean | Only with `watchLabel`. Off by default. When on, a docket you already saw is re-delivered (and charged again) if its case is terminated since — see below. |
-| `webhookUrl` | string | Optional. POST a small JSON completion summary (records pushed, rows scanned, pages, CourtListener's reported total, dataset ID) here when the run finishes — see FAQ. |
+| `webhookUrl` | string | Optional. POST a small JSON completion summary (records pushed, rows scanned, pages, CourtListener's reported total, dataset ID, plus `failed`/`errorMessage`/`statusMessage` so a webhook-only pipeline knows WHY a run returned nothing) here when the run finishes — see FAQ. |
 
 ### Paste a CourtListener search URL
 
@@ -83,7 +83,7 @@ Set `watchLabel` to any name and schedule the Actor. The **first** run on that l
 
 ### Webhook notification on completion
 
-Set `webhookUrl` to an http(s) URL and this Actor POSTs a small JSON summary there when the run finishes — `actorRunId`, `defaultDatasetId`, `finishedAt`, `pushed`, `scanned`, `pages`, `totalReported`, a `summary` object (identical to the `RUN_SUMMARY` record below), and — if `watchLabel` is set — `watchSeeding`/`watchNewCount`/`watchChangedCount`. This is a plain input field, not an Apify platform webhook (those are configured separately per Task/Actor via the Console or Webhooks API) — set it on the run itself for a quick completion ping without extra setup. It's best-effort: a failed or slow webhook only logs a warning, fired after every record is already pushed and charged, so it never affects the result set or your bill.
+Set `webhookUrl` to an http(s) URL and this Actor POSTs a small JSON summary there when the run finishes — `actorRunId`, `defaultDatasetId`, `finishedAt`, `pushed`, `scanned`, `pages`, `totalReported`, a `summary` object (identical to the `RUN_SUMMARY` record below), and — if `watchLabel` is set — `watchSeeding`/`watchNewCount`/`watchChangedCount`. This is a plain input field, not an Apify platform webhook (those are configured separately per Task/Actor via the Console or Webhooks API) — set it on the run itself for a quick completion ping without extra setup. It's best-effort: a failed or slow webhook only logs a warning, fired after every record is already pushed and charged, so it never affects the result set or your bill. Three of the payload fields are the run's outcome rather than its counts: `failed` (the run's real terminal status — a dead watch baseline reports failure *after* this POST, so a webhook-only consumer still learns about it), `errorMessage`, and `statusMessage`, verbatim the same explanation the Console shows. Note this top-level `failed` is the run's own outcome, distinct from the per-record-type `failed` flag nested inside `summary.recordTypes.<kind>`, which marks a single index erroring out while the walk as a whole still completes.
 
 ### Did this run get everything? Check `RUN_SUMMARY`
 

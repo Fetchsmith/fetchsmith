@@ -978,12 +978,21 @@ const STATUS_MESSAGE_MAX = 500;
 // (because `seeding` only becomes true inside the `watchMode` branch above, so `seedFailure`
 // always implies `watchMode`) the unclamped `log.warning` a few lines above this function always
 // fires first.
+// c3928: captured here, the one place every `setStatusMessage` call site already routes
+// through, so the webhook payload can carry the run's last status text without touching
+// any call site.
+let lastStatusMessage = null;
 const clampStatusMessage = (msg, suffix = '') => {
     const budget = Math.max(STATUS_MESSAGE_MAX - suffix.length, 0);
-    if (msg.length <= budget) return msg + suffix;
-    const cut = msg.slice(0, Math.max(budget - 4, 0));
-    const lastSpace = cut.lastIndexOf(' ');
-    return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+    const result = msg.length <= budget
+        ? msg + suffix
+        : (() => {
+            const cut = msg.slice(0, Math.max(budget - 4, 0));
+            const lastSpace = cut.lastIndexOf(' ');
+            return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+        })();
+    lastStatusMessage = result;
+    return result;
 };
 
 let pushed = 0;
@@ -1382,35 +1391,57 @@ await Actor.setValue('RUN_SUMMARY', runSummary);
 // message is the only place the Apify console itself shows the shortfall. There was no
 // setStatusMessage call anywhere in this Actor before cycle 653.
 if (!complete) {
-    await Actor.setStatusMessage(
+    await Actor.setStatusMessage(clampStatusMessage(
         (seeding
             ? `Baseline INCOMPLETE: ${watchSeen.size.toLocaleString('en-US')} record(s) recorded — ${incompleteReason}`
               + `${incompleteDetail ? ` (${incompleteDetail})` : ''}. Re-seed before scheduling, or the rest will be charged as new. See RUN_SUMMARY.`
             : `Incomplete: ${pushed.toLocaleString('en-US')} record(s) delivered — ${incompleteReason}`
               + `${incompleteDetail ? ` (${incompleteDetail})` : ''}. See RUN_SUMMARY for details.`)
         + truncationNote() + unknownCourtsNote(),
-    );
+    ));
 } else if (baselineTruncated > 0) {
     // A complete run that evicted baseline ids would otherwise show nothing in the console at all
     // — the shortfall lands in a future bill, not in this run's row count.
-    await Actor.setStatusMessage(
+    await Actor.setStatusMessage(clampStatusMessage(
         (seeding
             ? `Baseline run for watch label "${watchLabel}": ${watchSeen.size.toLocaleString('en-US')} record(s) recorded, 0 charged.`
             : `Watch label "${watchLabel}": ${pushed.toLocaleString('en-US')} record(s) delivered.`)
         + truncationNote() + unknownCourtsNote(),
-    );
+    ));
 } else if (zeroRowMessage) {
-    await Actor.setStatusMessage(zeroRowMessage + unknownCourtsNote());
+    await Actor.setStatusMessage(clampStatusMessage(zeroRowMessage + unknownCourtsNote()));
 } else if (unknownCourtsNote()) {
     // The branch the c2420/c2424 sweep keeps finding missed: a clean, complete, pushed>0 run
     // otherwise sets NO status message at all, which is exactly the one run shape where an
     // unrecognised court id is the only thing worth saying.
-    await Actor.setStatusMessage(
+    await Actor.setStatusMessage(clampStatusMessage(
         `Complete: every selected index (${recordTypes.join(', ')}) was read to the end of its matches for `
         + `these filters.${unknownCourtsNote()}`,
-    );
+    ));
 } else {
     log.info(`Complete: every selected index (${recordTypes.join(', ')}) was read to the end of its matches for these filters.`);
+}
+
+// Built here, above the webhook block, rather than inside the `if (seedFailure)` block below it
+// (h287/h289/c3928): the webhook POST fires before the trailing `Actor.fail()`, so the outcome
+// fields it carries have to be known before that point, not after.
+let willFailMessage = null;
+if (seedFailure) {
+    const seedFailureAdvice = seedFailureIsInputError
+        ? 'This is CourtListener rejecting your input (an unrecognised court id or a malformed filter) — '
+            + 're-running with the same input will fail the same way; fix the filter values above and re-run.'
+        : seedFailureIsTimeBudget
+            ? 'The query is bigger than one run can seed in time -- narrow it (fewer courts, a shorter '
+              + 'filed-date window, or a lower maxResults) and re-run, rather than retrying the same input.'
+            : seedFailureIsRateLimit
+                ? 'CourtListener\'s shared daily request quota was reached -- re-run after the quota resets '
+                  + '(CourtListener\'s day boundary) rather than retrying immediately.'
+                : 'Please re-run in a few minutes.';
+    willFailMessage = clampStatusMessage(
+        `The watch baseline could not be completed: ${incompleteDetail ?? incompleteReason}.`,
+        ' No baseline was saved (a partial one would cause you to be charged twice for the same records '
+        + `later) and nothing was charged. ${seedFailureAdvice}`,
+    );
 }
 
 // Fires after every row is already pushed and charged, so a slow or failing webhook can never
@@ -1433,6 +1464,12 @@ if (webhookUrl) {
         // Same object as the RUN_SUMMARY key-value record, so a webhook consumer and a polling
         // consumer read the identical completeness facts.
         summary: runSummary,
+        // The run OUTCOME, not just its row counts (c3928): a webhook-only consumer otherwise
+        // cannot tell a FAILED watch-seed run apart from a clean empty one, since both post
+        // before the one place that distinguishes them, `Actor.fail()` below.
+        failed: willFailMessage !== null,
+        errorMessage: willFailMessage,
+        statusMessage: willFailMessage ?? lastStatusMessage,
     };
     try {
         const resp = await gotScraping({
@@ -1456,24 +1493,6 @@ if (webhookUrl) {
 // RUN_SUMMARY write and the webhook above. A seed pushes no rows, so nothing was charged and
 // failing is free -- and failing loudly, instead of exiting 0 with no baseline saved, stops a
 // scheduled run from quietly reading "seeded" and moving on to incremental.
-if (seedFailure) {
-    const seedFailureAdvice = seedFailureIsInputError
-        ? 'This is CourtListener rejecting your input (an unrecognised court id or a malformed filter) — '
-            + 're-running with the same input will fail the same way; fix the filter values above and re-run.'
-        : seedFailureIsTimeBudget
-            ? 'The query is bigger than one run can seed in time -- narrow it (fewer courts, a shorter '
-              + 'filed-date window, or a lower maxResults) and re-run, rather than retrying the same input.'
-            : seedFailureIsRateLimit
-                ? 'CourtListener\'s shared daily request quota was reached -- re-run after the quota resets '
-                  + '(CourtListener\'s day boundary) rather than retrying immediately.'
-                : 'Please re-run in a few minutes.';
-    await Actor.fail(
-        clampStatusMessage(
-            `The watch baseline could not be completed: ${incompleteDetail ?? incompleteReason}.`,
-            ' No baseline was saved (a partial one would cause you to be charged twice for the same records '
-            + `later) and nothing was charged. ${seedFailureAdvice}`,
-        ),
-    );
-}
+if (willFailMessage !== null) await Actor.fail(willFailMessage);
 
 await Actor.exit();

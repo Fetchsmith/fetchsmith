@@ -1485,12 +1485,21 @@ const STATUS_MESSAGE_MAX = 500;
 // silently deleted by Apify's own cut), and the zero-row branch's change-blind NOTE (measured 568
 // chars with a 200-char watchLabel, clamping to 493 with the NOTE gone -- i.e. a monitor that can
 // never report a change looked byte-identical to a healthy quiet run). The log keeps the full text.
+// c3928: captured here, the one place every `setStatusMessage` call site already routes
+// through, so the webhook payload can carry the run's last status text without touching
+// any call site.
+let lastStatusMessage = null;
 const clampStatusMessage = (msg, suffix = '') => {
     const budget = Math.max(STATUS_MESSAGE_MAX - suffix.length, 0);
-    if (msg.length <= budget) return msg + suffix;
-    const cut = msg.slice(0, Math.max(budget - 4, 0));
-    const lastSpace = cut.lastIndexOf(' ');
-    return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+    const result = msg.length <= budget
+        ? msg + suffix
+        : (() => {
+            const cut = msg.slice(0, Math.max(budget - 4, 0));
+            const lastSpace = cut.lastIndexOf(' ');
+            return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+        })();
+    lastStatusMessage = result;
+    return result;
 };
 // watchLabel/recallNumber/eventId/searchQuery carry no schema maxLength, so a caller-supplied
 // value echoed into a status message is unbounded on its own.
@@ -1684,11 +1693,11 @@ if (firstIncomplete) {
         ' See the RUN_SUMMARY key-value record for the machine-readable detail.',
     ));
 } else if (baselineTruncated > 0) {
-    await Actor.setStatusMessage(
+    await Actor.setStatusMessage(clampStatusMessage(
         `Complete, but the watch baseline exceeded its ${WATCH_KEEP}-id cap and dropped ${baselineTruncated} old `
         + `id(s) this run (${baselineTruncatedTotal} total) -- those may be re-delivered and re-charged as "new" `
         + 'later. Narrow the filters to keep this label under the cap.',
-    );
+    ));
 } else if (zeroRowMessage) {
     // Last in the chain deliberately: an INCOMPLETE run or a truncated watch baseline is a
     // stronger thing to say than "nothing matched", and both of those can coincide with 0 rows.
@@ -1702,6 +1711,21 @@ if (firstIncomplete) {
 }
 
 log.info(`Done. Pushed ${pushed} recalls from ${productTypes.length} product type(s) (scanned ${scanned} rows).`);
+
+// Built here, above the webhook block, rather than inside the `if (watchMode && seedFailure)`
+// block below it (h287/c3928): the webhook POST fires before the trailing `Actor.fail()`, so the
+// outcome fields it carries have to be known before that point, not after.
+let willFailMessage = null;
+if (watchMode && seedFailure) {
+    willFailMessage = clampStatusMessage(
+        `The watch baseline could not be completed: ${seedFailure.replace(/[.\s]*$/, '')}.`,
+        ' No baseline was saved (a partial one would cause you to be charged twice for the same'
+        + ` recalls later) and nothing was charged.${lastErrorWasInput
+            ? ` openFDA rejected the query (HTTP ${lastErrorStatus}) — re-running the same input will fail`
+                + ' the same way; fix the free-text filters or the date window first.'
+            : ' Please re-run in a few minutes.'}`,
+    );
+}
 
 // Fires after every row is already pushed and charged, so a slow or failing webhook can never
 // affect the result set or the bill -- best-effort only, one attempt, short timeout, failures are
@@ -1721,6 +1745,12 @@ if (webhookUrl) {
         // Same object as the RUN_SUMMARY key-value record, so a webhook consumer and a
         // polling consumer can never be told two different stories about one run.
         summary: runSummary,
+        // The run OUTCOME, not just its row counts (c3928): a webhook-only consumer otherwise
+        // cannot tell a FAILED watch-seed run apart from a clean empty one, since both post
+        // before the one place that distinguishes them, `Actor.fail()` below.
+        failed: willFailMessage !== null,
+        errorMessage: willFailMessage,
+        statusMessage: willFailMessage ?? lastStatusMessage,
     };
     try {
         const resp = await gotScraping({
@@ -1744,25 +1774,6 @@ if (webhookUrl) {
 // RUN_SUMMARY write and the webhook above. A seed pushes no rows, so nothing was charged and
 // failing is free -- and failing loudly, instead of exiting 0 with no baseline saved, stops a
 // scheduled run from quietly reading "seeded" and moving on to incremental.
-if (watchMode && seedFailure) {
-    // Actor.fail()'s message becomes the run's status message, so it lives under the SAME 500-char
-    // ceiling as every setStatusMessage above -- a `setStatusMessage`-only grep misses this site,
-    // which is why the clamp sweep did not catch it until cycle 2436. `seedFailure` is an
-    // `incompleteDetail` (up to 452 chars measured), and the billing clause sits AFTER it, so the
-    // old form rendered up to ~650 chars and Apify's silent cut deleted exactly the part a buyer
-    // needs: that nothing was charged and no half-baseline is now on disk waiting to double-bill
-    // them. Reserved as the suffix; the upstream cause truncates first, and it is in the log whole.
-    await Actor.fail(clampStatusMessage(
-        `The watch baseline could not be completed: ${seedFailure.replace(/[.\s]*$/, '')}.`,
-        // The advice half must branch on WHY the walk failed (cycle 2624): on a query openFDA
-        // rejected outright, "re-run in a few minutes" sends the buyer into a loop that can
-        // never succeed. Both halves are short enough to survive the 500-char clamp.
-        ' No baseline was saved (a partial one would cause you to be charged twice for the same'
-        + ` recalls later) and nothing was charged.${lastErrorWasInput
-            ? ` openFDA rejected the query (HTTP ${lastErrorStatus}) — re-running the same input will fail`
-                + ' the same way; fix the free-text filters or the date window first.'
-            : ' Please re-run in a few minutes.'}`,
-    ));
-}
+if (willFailMessage !== null) await Actor.fail(willFailMessage);
 
 await Actor.exit();
