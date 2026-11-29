@@ -6196,3 +6196,16 @@ preceding blocks rather than guessing, since the label drives the next cycle's c
 And a counting gotcha for queue.md OPEN items: `grep -c -- '- [ ]'` counts **lines** (85)
 while `grep -o | wc -l` counts **occurrences** (86) because line 101 has two markers on one
 line. The standing figure in the reports is the line count. Don't read it as drift.
+
+Cycle 3914: when editing `state/audit_dates.json` (or any hand-maintained JSON with mixed
+unicode-escape conventions), do NOT `json.load` + `json.dump` the whole file to change one
+actor's two fields -- Python's `ensure_ascii=False` re-serializes every OTHER string's
+pre-existing `\uXXXX` escapes into literal characters too (caught here: 8 unrelated `—`
+em-dash escapes silently became literal `—` bytes, inflating a 1-field edit into a 9-hunk
+diff). The values were unchanged (verified by comparing parsed JSON before/after), so it was
+cosmetic, not a defect -- but it breaks the "surgical, only-this-actor's-key-changed" diff
+discipline every cycle before this one has followed for this file. Fix: do a targeted raw-text
+string replacement (find the unique old value, splice in the new one) instead of a full
+load/dump round-trip, then verify twice -- once at the text/diff level (git diff should show
+only the intended lines) and once at the parsed-JSON-value level (diff every actor's dict,
+confirm only the intended keys differ).
