@@ -638,6 +638,14 @@ const capNote = maxResultsReached
 const chargeNote = chargeLimitReached
   ? ` Stopped because the run's pay-per-result charge/budget limit was reached.${skippedPhrase}`
   : '';
+// Only shown when the pushed>0 branch below fires; the pushed===0 "why" array above already
+// covers this cause on its own. Without it, a query/RSS URL that was a 100% duplicate of an
+// earlier one in the same run (a common case — overlapping search terms) was invisible: pushed>0
+// from the OTHER feeds suppressed every pushed===0 branch, and none of the pushed>0 branches
+// below checked dedupedFeeds, so the run ended with no status message at all about it.
+const dedupNote = dedupedFeeds.length
+  ? `; every item found was a duplicate already returned by another query/RSS URL: ${dedupedFeeds.join(', ')}`
+  : '';
 if (pushed === 0 && chargeLimitReached) {
   await Actor.setStatusMessage(`No articles returned — the run's pay-per-result charge/budget limit was reached before any article could be charged.${skippedPhrase}${windowNote}`);
 } else if (pushed === 0 && feeds.length && !timeBudgetExceeded) {
@@ -659,8 +667,8 @@ if (pushed === 0 && chargeLimitReached) {
   await Actor.setStatusMessage(`No articles returned — ${why.join('; ')}.${windowNote}`);
 } else if (pushed === 0 && timeBudgetExceeded) {
   await Actor.setStatusMessage(`No articles returned before the run approached its time limit.${timeBudgetNote}`);
-} else if (emptyFeeds.length || erroredFeeds.length || timeBudgetExceeded || maxResultsReached || chargeLimitReached) {
-  await Actor.setStatusMessage(`Pushed ${pushed} items. No results for: ${emptyFeeds.join(', ') || 'none'}${erroredFeeds.length ? `; request failed for: ${erroredFeeds.join(', ')}` : ''}.${bodyNote}${decodeNote}${windowNote}${timeBudgetNote}${capNote}${chargeNote}`);
+} else if (emptyFeeds.length || erroredFeeds.length || dedupedFeeds.length || timeBudgetExceeded || maxResultsReached || chargeLimitReached) {
+  await Actor.setStatusMessage(`Pushed ${pushed} items. No results for: ${emptyFeeds.join(', ') || 'none'}${erroredFeeds.length ? `; request failed for: ${erroredFeeds.join(', ')}` : ''}${dedupNote}.${bodyNote}${decodeNote}${windowNote}${timeBudgetNote}${capNote}${chargeNote}`);
 } else if ((fetchBody && bodiesFailed) || decodeNote || windowNote) {
   await Actor.setStatusMessage(`Pushed ${pushed} items.${bodyNote}${decodeNote}${windowNote}`);
 }
