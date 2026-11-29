@@ -349,7 +349,8 @@
     "gen-actor-icons",
     "gen-og-image",
     "harvest-courtlistener-courts",
-    "run-charged"
+    "run-charged",
+    "audit-note"
    ]
   },
   "rotation_support": {
