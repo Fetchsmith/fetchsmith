@@ -26,12 +26,19 @@ const STATUS_MESSAGE_MAX = 500;
 // fiscalYears input guard calls it around line 280, far above those sites, so a `const` declared
 // later is in its temporal dead zone and throws ReferenceError instead of failing with the reason.
 // Same TDZ trap c2440 hit on clinicaltrials-scraper and c2442 on federal-register-scraper.
+// Records the exact clamped text of the most recent status set anywhere in the Actor, so the
+// webhook payload below can carry it verbatim (c3928 shape) without a second clamp pass.
+let lastStatusMessage = null;
 const clampStatusMessage = (msg, suffix = '') => {
     const budget = Math.max(STATUS_MESSAGE_MAX - suffix.length, 0);
-    if (msg.length <= budget) return msg + suffix;
+    if (msg.length <= budget) {
+        lastStatusMessage = msg + suffix;
+        return lastStatusMessage;
+    }
     const cut = msg.slice(0, Math.max(budget - 4, 0));
     const lastSpace = cut.lastIndexOf(' ');
-    return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+    lastStatusMessage = `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+    return lastStatusMessage;
 };
 // Raw caller-supplied text echoed into a SUFFIX must be capped independently of the backstop
 // above: reserving room for the suffix only works if the suffix itself is bounded. (Caller text
@@ -1837,6 +1844,23 @@ if (!complete) {
         : `Complete: delivered every one of the ${declaredMatches.toLocaleString('en-US')} project(s) NIH RePORTER declared for these filters.`);
 }
 
+// Hoisted above the webhook block (c3928/c3932 shape) so the payload below can report the run's
+// real outcome instead of always posting as if it succeeded -- `Actor.fail()` itself now happens
+// AFTER the webhook POST, at the bottom of the file.
+let willFailMessage = null;
+if (watchMode && seedFailure) {
+    // `seedFailure` carries an upstream NIH RePORTER error detail (unbounded) and `watchLabel` has
+    // no schema maxLength, so this was the sweep's classic shape: one naive concat that Apify's
+    // silent 500-char cut would trim from the END, dropping exactly the two things the buyer needs
+    // -- that no baseline was saved, and that re-running the same label seeds again. Reserve both
+    // as the suffix; echoCap the label because it is IN the suffix (the base truncates first).
+    willFailMessage = clampStatusMessage(
+        `The watch baseline could not be completed: ${seedFailure.replace(/[.\s]*$/, '')}.`,
+        ` No baseline was saved for watch label "${echoCap(watchLabel)}" -- nothing was charged, and `
+        + 're-running with the same watchLabel will seed again.',
+    );
+}
+
 // Fires after every row is already pushed and charged, so a slow or failing webhook can never
 // affect the result set or the bill — best-effort only, one attempt, short timeout, failures are
 // a warning not a thrown error.
@@ -1851,6 +1875,11 @@ if (webhookUrl) {
         watchNewCount: watchMode && !seeding ? pushed - changedCount : null,
         watchChangedCount: watchMode && !seeding ? changedCount : null,
         watchSeeding: watchMode ? seeding : null,
+        // Run outcome fields (c3928 shape): the run's actual exit status, mirroring the
+        // Apify-console-visible statusMessage so webhook-only consumers see it too.
+        failed: willFailMessage !== null,
+        errorMessage: willFailMessage !== null ? seedFailure : null,
+        statusMessage: lastStatusMessage,
         // The same object as the RUN_SUMMARY key-value record, for subscribers who would rather
         // not make a second call to read it.
         summary: runSummary,
@@ -1873,17 +1902,6 @@ if (webhookUrl) {
     }
 }
 
-if (watchMode && seedFailure) {
-    // `seedFailure` carries an upstream NIH RePORTER error detail (unbounded) and `watchLabel` has
-    // no schema maxLength, so this was the sweep's classic shape: one naive concat that Apify's
-    // silent 500-char cut would trim from the END, dropping exactly the two things the buyer needs
-    // -- that no baseline was saved, and that re-running the same label seeds again. Reserve both
-    // as the suffix; echoCap the label because it is IN the suffix (the base truncates first).
-    await Actor.fail(clampStatusMessage(
-        `The watch baseline could not be completed: ${seedFailure.replace(/[.\s]*$/, '')}.`,
-        ` No baseline was saved for watch label "${echoCap(watchLabel)}" -- nothing was charged, and `
-        + 're-running with the same watchLabel will seed again.',
-    ));
-}
+if (willFailMessage !== null) await Actor.fail(willFailMessage);
 
 await Actor.exit();
