@@ -6042,3 +6042,33 @@ that class. And one true-looking member (`NEW c3589`) had to be left behind beca
 its body named two still-live residues under a "the TASK is done" header. Read every
 candidate in full; a self-description in the header is a lead, not a verdict.
 
+
+## Cycle 3901 -- a "carries no compensation data through any standard FIELD" claim can still miss a pay-transparency-law PROSE signal, and a parser built for one ATS is often directly reusable for another's free text
+
+`unreachable_remedy`'s `ats-jobs-scraper` rotation (3565 -> 3901, 336c gap) had always framed
+`SALARY_BLIND_ATS` as "no structured compensation field" -- true for workable/teamtailor/personio/
+smartrecruiters at the FIELD level, and re-verified live each pass. But Workday had already proven
+(cycle 2557/2573) that "no field" and "no pay information anywhere in the payload" are different
+claims: US pay-transparency law pushes a real salary figure into free-text prose regardless of
+whether the vendor ever ships a structured field for it. Nobody had re-asked that second question
+for SmartRecruiters specifically, because its prior "leave null" comment (cycle 198) only checked
+its one FIELD-shaped exception (a per-company admin-configured `customField`) and stopped there.
+Live-curling a real US tenant (`BMWDealerCareers`) found the exact same labeled-pay-anchor prose
+shape Workday has ("Average automotive technician salary in South Hampton, NY $65,211 and
+$82,404"), and the existing `workdaySalary()` parser -- written with no SmartRecruiters-specific
+logic, just a labeled phrase + forward window + exclusion words -- extracted it correctly unchanged.
+
+**Rule: when a "this ATS never exposes salary" claim is re-audited, check its free-text description
+for the same pay-transparency-law phrasing already found on OTHER ATSes before accepting "no
+structured field" as equivalent to "no signal at all."** And when it IS there, look for an existing
+parser built for a different vendor's prose first -- the pattern (labeled anchor, not bare `$N`) is
+about US disclosure-law text shape, not about any one vendor's API, so a parser proven correct on
+one prose source often transfers to another's unchanged rather than needing a bespoke rewrite.
+
+Second, smaller lesson from the same pass: two comments/README lines (the per-board salary
+warning's suggested-boards list, and a watch-baseline note) had been silently wrong since cycle
+2573 added Workday's exception to this exact list, because the ORIGINAL fix only updated the one
+place it was looking (`SALARY_BLIND_ATS` and its own warning) and never grepped for every OTHER
+place that same list had been hand-copied. **Rule: when removing a member from a list that gates a
+buyer-facing claim, grep the file for every other place that list's CONTENTS (not just its name)
+were spelled out by hand, not only the declaration site.**

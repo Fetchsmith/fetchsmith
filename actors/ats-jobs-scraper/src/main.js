@@ -149,8 +149,10 @@ const needDescriptions = includeDescriptions || !!descriptionKeyword || !!descri
 // Workday's per-job detail call is the only source of employmentType, department and publishedAt
 // (its list payload has none of them), so a filter on any of those needs the detail call even when
 // nobody asked for descriptions — without it the main-loop filter would match against nulls and
-// return zero rows for every Workday board. SmartRecruiters' detail call only adds the description
-// and the referral-tagged apply URL, so `needDescriptions` is the right gate there.
+// return zero rows for every Workday board. SmartRecruiters' detail call adds the description, the
+// referral-tagged apply URL, AND (cycle 3901, see smartRecruitersNeedsDetail below) the only place
+// its own pay-transparency prose can be read from, so `needDescriptions` alone is no longer the
+// right gate there — see smartRecruitersNeedsDetail.
 // hasSalary/minSalary/maxSalary added cycle 2573: the detail call is also the only place Workday's
 // pay-in-prose text (workdaySalary, see greenhouseSalary's neighbor above) can be read from, so a
 // salary filter needs it exactly like employmentType/department/postedAfter/postedBefore/location.
@@ -173,6 +175,18 @@ const ripplingNeedsDetail = needDescriptions
 // location/date/salary filter needs the detail call even though employmentType/department do not.
 const bambooHrNeedsDetail = needDescriptions
   || !!locationKeyword || !!locationExcludeKeyword || !!postedAfter || !!postedBefore
+  || hasSalary || minSalary != null || maxSalary != null;
+// SmartRecruiters' list row carries employmentType already (`typeOfEmployment.label`, see
+// fetchSmartRecruiters), so unlike Workday/Rippling/BambooHR above, only description and salary are
+// detail-only here. Added cycle 3901: live-verified a real US tenant (`BMWDealerCareers`, a
+// Southampton NY posting) prints "Average automotive technician salary in South Hampton, NY
+// $65,211 and $82,404" straight in `jobAd.sections.jobDescription` — the same pay-transparency-law
+// prose shape workdaySalary() was built to parse for Workday, reused unchanged here (confirmed it
+// correctly extracts {min:65211, max:82404, currency:'USD'} from that exact string). Before this,
+// a salary filter against SmartRecruiters always returned the generic "compensation is never
+// published" warning even on boards that genuinely carry a parseable figure — see
+// SMARTRECRUITERS_DEFERRED/SALARY_BLIND_ATS below.
+const smartRecruitersNeedsDetail = needDescriptions
   || hasSalary || minSalary != null || maxSalary != null;
 const maxJobsPerCompany = Math.min(Number(input.maxJobsPerCompany ?? 50), 5000);
 const maxResults = Math.min(Number(input.maxResults ?? 300), 100000);
@@ -239,9 +253,11 @@ function watchKeyFor(label, criteria) {
 // publish (added later for a pay-transparency requirement, or a plain edit) with the jobId unchanged,
 // so that edit was invisible forever — same subset-of-filterable-fields gap already fixed on
 // shopify-products-scraper (h843), google-play-reviews-scraper (h844), app-store-reviews-scraper
-// (h845), steam-reviews-scraper (h846). SmartRecruiters/Workable/Workday never carry a salary at all
-// (verified in their own mappers above), so `salaryAdded` simply never fires for those — harmless,
-// not worth excluding.
+// (h845), steam-reviews-scraper (h846). Workable/Teamtailor/Personio never carry a salary at all
+// (SALARY_BLIND_ATS, verified in their own mappers above), so `salaryAdded` simply never fires for
+// those three — harmless, not worth excluding. Workday and SmartRecruiters (cycle 3901) are NOT in
+// that set — both can gain pay-transparency prose after first publish the same way the five
+// structured-field ATSes above gain a structured range, so `salaryAdded` fires for them too.
 //
 // `closed` (added cycle 3484) is the third event: a posting that WAS in this label's baseline and
 // is no longer on its board at all — "the req you were tracking was filled or pulled", the
@@ -1489,7 +1505,7 @@ async function fetchSmartRecruiters(slug) {
     kept.push(job);
     if (kept.length >= scanCapPerCompany) { cappedByScan = true; break; }
   }
-  if (needDescriptions) {
+  if (smartRecruitersNeedsDetail) {
     for (const job of kept) {
       if (!timeBudgetOk()) break;
       // An already-delivered posting will be dropped before any push/charge, so spending a
@@ -1505,6 +1521,16 @@ async function fetchSmartRecruiters(slug) {
         job.descriptionHtml = html || null;
         job.descriptionText = textOf(html);
       }
+      // Reuses workdaySalary() unchanged (cycle 3901) — same labeled-pay-anchor prose shape, same
+      // pay-transparency-law origin, just a different ATS's free text. `job.descriptionText` is
+      // set above whenever `sections` exists, independent of whether the buyer asked for
+      // descriptions in the output (stripped later at push time if `includeDescriptions` is off —
+      // see the SALARY_BLIND_ATS comment below), so this runs off the same text either way.
+      const pay = workdaySalary(job.descriptionText);
+      job.salaryMin = pay.min;
+      job.salaryMax = pay.max;
+      job.salaryCurrency = pay.currency;
+      job.salaryInterval = pay.interval;
     }
   }
   kept.forEach((j) => { delete j._rawId; });
@@ -1755,7 +1781,10 @@ async function fetchAuto(slug) {
 // fill (a real bug before cycle 408: employmentTypeKeyword/postedAfter silently returned zero rows
 // for every Workday board). The pre-filter therefore skips those fields and the main loop's
 // unrestricted passesFilters applies them once the job is enriched.
-const SMARTRECRUITERS_DEFERRED = ['description'];
+// 'salary' added cycle 3901 alongside smartRecruitersNeedsDetail/workdaySalary reuse above — same
+// deferred-field reasoning as Workday's 'salary' entry below (salaryMin/salaryMax only exist once
+// the per-job detail call has run).
+const SMARTRECRUITERS_DEFERRED = ['description', 'salary'];
 // `location` is deferred for Workday only: its list payload resolves country/city/region from
 // free text on countable boards ("US, CA, Santa Clara") but NOT on the ones that need the detail
 // call — county-government boards with no place name at all ("Craig County"), and the "N
@@ -1781,28 +1810,34 @@ const BAMBOOHR_DEFERRED = ['description', 'location', 'published', 'salary'];
 // Workday's closed `timeType` vocabulary, already stripSep'd/lowercased to compare against
 // employmentTypeKeyword directly — see the warning at the company loop for the live evidence.
 const WORKDAY_TIME_TYPES = ['fulltime', 'parttime'];
-// The ATSes whose fetchers hard-code salaryMin/salaryMax to null on EVERY posting because the
-// upstream payload carries no STRUCTURED compensation field (verified at each fetcher's own
-// "leave null, don't guess" comment: workable has no compensation key anywhere in the widget
-// payload, teamtailor/personio/smartrecruiters none observed on any real posting, workday none in
-// either the list rows or the job detail). Workday is the one member of this list worth separating
-// from the others: its API has no salary FIELD either, but its free-text job description routinely
-// carries a real pay figure anyway, pushed there by pay-transparency law rather than by the API
-// contract. Verified live cycle 2557 on 3 real Workday tenants: a US state agency's own templated
-// "Compensation" line (okgov, 20/20 postings sampled), NVIDIA's prose "the expected base salary
-// range for this position is ... USD" sentence (8/10), and Adobe's per-state "Expected Pay Range"
-// block naming Colorado/California pay-transparency law by name and quoting a real $ range for
-// each (10/10). salaryMin/salaryMax still can't see that text (nothing here parses prose pay), but
-// descriptionKeyword can match it directly, so the per-board warning below says so for Workday
-// specifically instead of implying there is no pay information to find at all. Derived here
-// instead of in the warning so this list and the fetchers can be diffed against each other; the
-// complement (greenhouse/ashby/lever/recruitee/breezy) is what the warning text offers as the
-// working alternative.
+// The ATSes whose payload carries no STRUCTURED compensation field at all (verified at each
+// fetcher's own "leave null, don't guess" comment: workable has no compensation key anywhere in
+// the widget payload, teamtailor/personio none observed on any real posting, workday none in
+// either the list rows or the job detail, smartrecruiters' only observed per-company field is an
+// admin-configured grade label, not a parseable figure — see fetchSmartRecruiters's comment).
+// Workday and SmartRecruiters are the two members worth separating from the rest of this list:
+// neither has a salary FIELD, but both routinely carry a real pay figure in free-text prose
+// anyway, pushed there by pay-transparency law rather than by either API's contract. Verified live
+// cycle 2557 on 3 real Workday tenants: a US state agency's own templated "Compensation" line
+// (okgov, 20/20 postings sampled), NVIDIA's prose "the expected base salary range for this
+// position is ... USD" sentence (8/10), and Adobe's per-state "Expected Pay Range" block naming
+// Colorado/California pay-transparency law by name and quoting a real $ range for each (10/10).
+// SmartRecruiters' equivalent, verified cycle 3901 on a real US tenant (BMWDealerCareers): "Average
+// automotive technician salary in South Hampton, NY $65,211 and $82,404" in the per-job `jobAd`
+// prose. Both are now parsed by the same workdaySalary() function (the pattern — a labeled pay
+// phrase, a forward window, a bonus/allowance exclusion — is about the TEXT shape, not about
+// Workday specifically). Derived here instead of in the warning so this list and the fetchers can
+// be diffed against each other; the complement (greenhouse/ashby/lever/recruitee/breezy/workday/
+// smartrecruiters) is what the warning text offers as the working alternative for the 3 that
+// remain.
 // 'workday' removed cycle 2573: workdaySalary() now actually fills salaryMin/salaryMax from its
-// pay-transparency prose, so it is no longer true that Workday's salary fields are always null —
-// see the per-board warning below, which now only fires for the 4 members that remain genuinely
-// blind at every stage.
-const SALARY_BLIND_ATS = ['workable', 'teamtailor', 'personio', 'smartrecruiters'];
+// pay-transparency prose. 'smartrecruiters' removed cycle 3901, same reason: workdaySalary() is
+// now also run on its per-job `jobAd` prose (smartRecruitersNeedsDetail above) and live-verified to
+// extract a real figure on a real US tenant (BMWDealerCareers). Both removals leave this list
+// genuinely blind at every stage only for the 3 ATSes whose payload — list AND detail, structured
+// AND free text — has never shown a parseable compensation signal anywhere: see the per-board
+// warning below, and each fetcher's own "leave null, don't guess" comment.
+const SALARY_BLIND_ATS = ['workable', 'teamtailor', 'personio'];
 // Named the same way activeFilterNames() derives its list — from what this run actually SET — so
 // the warning can never name a filter the run did not use, or miss one it did.
 const salaryFilterNames = [
@@ -1943,7 +1978,7 @@ try {
         + ' exposed per posting. Use titleKeyword/descriptionKeyword for Workday companies instead.');
     }
     // Same upstream-caused silent-zero-row shape as the two employmentType cases above, on a
-    // different axis: four of the ten ATSes emit salaryMin/salaryMax as a hard-coded null for
+    // different axis: three of the twelve ATSes emit salaryMin/salaryMax as a hard-coded null for
     // every posting (SALARY_BLIND_ATS — see the per-fetcher "leave null, don't guess" calls), so
     // ANY salary filter drops those whole boards. passesFilters cannot defer this the way it
     // defers description/location: the field is never populated at ANY stage, not merely late, so
@@ -1951,15 +1986,20 @@ try {
     // Warned here rather than left to zeroRowCauses because that message only fires when the run
     // matched NOTHING AT ALL — on a mixed list (e.g. greenhouse + workable) the salary-capable
     // boards return rows, totalMatched > 0, and the blind boards contribute 0 completely silently.
-    // Workday is NOT in SALARY_BLIND_ATS (removed cycle 2573): workdaySalary() now fills
-    // salaryMin/salaryMax from its pay-transparency prose, so this clause no longer fires for it.
+    // Workday (removed cycle 2573) and SmartRecruiters (removed cycle 3901) are NOT in
+    // SALARY_BLIND_ATS: workdaySalary() fills salaryMin/salaryMax from each one's pay-transparency
+    // prose, so this clause no longer fires for either. The message text below was last corrected
+    // cycle 3901 — it had been stale since bamboohr/rippling shipped structured/prose salary
+    // support (cycles 2573-3263) without this list being updated; re-derive it from
+    // SALARY_BLIND_ATS's own complement rather than hand-copying a platform list again.
     if (salaryFilterNames.length && SALARY_BLIND_ATS.includes(result.detectedAts ?? ats)) {
       const board = result.detectedAts ?? ats;
+      const salaryCapableBoards = SUPPORTED_ATS.filter((a) => a !== 'workday' && !SALARY_BLIND_ATS.includes(a)).join('/');
       log.warning(`${board}:${slug} — ${board} boards do not publish compensation as a structured`
         + ` field, so ${salaryFilterNames.join('/')} drops every posting on this board.`
-        + ' Salary filters only work on greenhouse/ashby/lever/recruitee/breezy/workday boards;'
-        + ' drop the salary filter for this company, or filter its pay text with'
-        + ' descriptionKeyword.');
+        + ` Salary filters only work on ${salaryCapableBoards} boards (plus workday, via its`
+        + ' pay-transparency description text); drop the salary filter for this company, or'
+        + ' filter its pay text with descriptionKeyword.');
     }
     let scannedForCompany = 0;
     let deliveredForCompany = 0;
