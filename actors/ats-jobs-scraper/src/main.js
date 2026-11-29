@@ -16,12 +16,20 @@ await Actor.init();
 // watchLabel, or a joined dump of ats:slug pairs whose company list has no maxItems) is long enough
 // to hit the cliff on its own.
 const STATUS_MESSAGE_MAX = 500;
+// Recording the clamped result here is the one place that captures every setStatusMessage call
+// site without touching any of them, so the `webhookUrl` payload can carry the SAME text the
+// Console shows (cf. trademark-search-scraper/fec-campaign-finance-scraper, cycle 3928/3929).
+let lastStatusMessage = null;
 const clampStatusMessage = (msg, suffix = '') => {
   const budget = Math.max(STATUS_MESSAGE_MAX - suffix.length, 0);
-  if (msg.length <= budget) return msg + suffix;
+  if (msg.length <= budget) {
+    lastStatusMessage = msg + suffix;
+    return lastStatusMessage;
+  }
   const cut = msg.slice(0, Math.max(budget - 4, 0));
   const lastSpace = cut.lastIndexOf(' ');
-  return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+  lastStatusMessage = `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+  return lastStatusMessage;
 };
 // watchLabel is a free-text field with no maxLength in the input schema, and it is echoed raw into
 // 6 status messages below -- cap it independently so one giant label cannot by itself exhaust the
@@ -2409,6 +2417,13 @@ if (webhookUrl) {
     pushed,
     companiesScanned: companies.length,
     companiesErrored: erroredCompanies.length,
+    // The three fields a webhook-only consumer cannot otherwise get: `failed` is the run's real
+    // terminal status (Actor.fail below sets it, AFTER this POST), and `statusMessage` is verbatim
+    // the text the Console shows. Without them `pushed:0` is ambiguous between "nothing new" and
+    // "the run broke partway".
+    failed: Boolean(runError),
+    errorMessage: runError ? String(runError) : null,
+    statusMessage: lastStatusMessage,
     watchLabel: watchMode ? watchLabel : null,
     watchSeeding: watchMode ? seeding : null,
     watchNewCount: watchMode && !seeding ? pushed : null,
