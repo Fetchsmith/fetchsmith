@@ -6300,3 +6300,34 @@ cycle's `unreachable_remedy` note did) and the aggregate 30-day status counts.
 **Generalizes to every Actor in the fleet, not just this one** -- any future "what happened on
 a specific buyer run" question is unanswerable from this box. File this next to the c2168
 earnings-endpoint lesson so neither gets rediscovered the hard way.
+
+### cycle 3924 — a static tripwire's documented blind spot is a real open hole, not a footnote
+`bin/check-zero-row-message` exists to stop the "SUCCEEDED + 0 rows + `statusMessage: null`" class
+reappearing after the 1752-1757 fleet sweep. It ran CLEAN this cycle on `trademark-search-scraper`
+(24 Actors, 63 `pushed===0` branches, 0 MISS) **while that exact Actor still had a live instance of
+the bug** — reachable with `{registrationNumber:"<real>", searchTerm:""}`, which finished green with
+an empty dataset and the cause only in a WARN. The check missed it for the reason its own docstring
+lists as blind spot (2): the branch is a flag test (`if (!searchTerm)`), not a `pushed`-something
+test, so it is invisible to the scan. **Lesson: when a checker enumerates its own blind spots, treat
+that list as a backlog of unaudited paths, not as a disclaimer.** A clean run proves only that the
+shapes the checker CAN see are clean. The cheap way to find the rest is to pick the input the Actor's
+own audit notes have never once mentioned (here `registrationNumber` — zero mentions across every
+axis on record) and run it; censusing the notes for an input name costs one grep and beat both the
+static checker and 337 cycles of rotation on this Actor.
+
+Two corollaries worth keeping:
+- **Read the LIVE `statusMessage`, not the string you wrote.** Build 0.1.132's first draft overran
+  this Actor's 500-char cap and `clampStatusMessage` cuts the TAIL, so it silently dropped the one
+  actionable sentence (the workaround). Write the remedy inside the budget; verify by reading it back
+  off the run record.
+- **A doc can name a parameter the code proved dead.** This Actor's `input_schema.json` advertised
+  `applicationDateFrom` as "sent as fAdFrom" while the code sends `adFrom` — and the README's own
+  paragraph explains that the `f<PascalCase>` forms were among the 17 names c3784 found SILENTLY
+  IGNORED upstream. A buyer reproducing against TMview with the documented name gets an unfiltered
+  result and concludes our filter is broken. Grep `sent as` / parameter names in schema prose against
+  what `fetchPage` actually assigns.
+
+Also re-confirmed, so no future cycle re-tries it: **TMview is unreachable from this box at the DNS
+layer** (`nslookup www.tmdn.org` → SERVFAIL, curl exit 6 on the plain GET). The cookie-jar recipe in
+that Actor's `main.js:26-34` is for the Apify runtime only; every local "free prediction" attempt on
+this one Actor must be a platform run instead.

@@ -1311,9 +1311,51 @@ if (offices.length > 0 && unknownOffices.length === offices.length) {
 // tmTypes is deliberately NOT in this cascade: unlike the three enums above, it is known-incomplete
 // (see TM_TYPES comment) — an "unknown" value might be a real TMview type this Actor hasn't
 // confirmed yet, so claiming it definitely matches nothing would risk being a false diagnosis.
-if (timeBudgetStopped && !watchMode) {
-  // FIRST in this cascade, because every branch below it would name a cause that is simply untrue
-  // once the clock is why we stopped -- most dangerously the "genuinely empty search" branch,
+// FIRST in this whole cascade, ahead of even the time-budget branch: with no `searchTerm` this run
+// never called TMview at all, so every cause below would name something that did not happen --
+// most dangerously the "TMview genuinely has no such mark" branch. `searchTerm` is the one input
+// this Actor cannot work without (`basicSearch` is always sent, and the narrowing filters restrict
+// a search rather than replace one), but nothing said so to the buyer: until this branch existed
+// the empty-term path was the LAST way this Actor could finish SUCCEEDED with 0 rows and
+// `statusMessage: null`. Live-reproduced cycle 3924, run bBGCr3sEF4UMNHujY,
+// {registrationNumber:"6124779", offices:["US"], searchTerm:""} -> SUCCEEDED, 0 rows, 0 charged,
+// complete:true, incompleteReason:null, statusMessage NULL, the cause only a WARN in the log. From
+// the Console that is byte-identical to "US registration 6124779 does not exist" -- the opposite of
+// the truth, since the same number WITH a term returned exactly that mark (run Bb8XgjeXU442Kzrfr,
+// declaredMatches 163 -> 1). Same bug class as the fleet-wide 1752-1757 sweep, surviving in the one
+// branch `bin/check-zero-row-message` structurally cannot see: its own documented blind spot (2),
+// a zero-row cause expressed as a flag test (`!searchTerm`) instead of a `pushed === 0` test.
+if (!searchTerm) {
+  // Name the filters the buyer DID set, for the same reason the zero-row branch below builds
+  // `appliedFilters`: a buyer who set a registration number and no term needs to be told that THAT
+  // input is the one that cannot stand alone, not given generic "fill in the form" advice.
+  const orphanedFilters = [];
+  if (registrationNumber) orphanedFilters.push(`registration number "${echoCap(registrationNumber)}"`);
+  if (applicationDateFrom || applicationDateTo) orphanedFilters.push('the application-date filter');
+  if (registrationDateFrom || registrationDateTo) orphanedFilters.push('the registration-date filter');
+  if (offices.length) orphanedFilters.push(`offices ${echoCap(offices.join(', '))}`);
+  if (niceClasses.length) orphanedFilters.push(`Nice class${niceClasses.length > 1 ? 'es' : ''} ${echoCap(niceClasses.join(', '))}`);
+  if (statuses.length) orphanedFilters.push(`status ${echoCap(statuses.join(', '))}`);
+  await Actor.setStatusMessage(clampStatusMessage(
+    '0 results because no trademark term was given, NOT because TMview has no match -- this run never '
+    + 'searched at all. Fill in "Trademark term" (searchTerm) and run again.'
+    + (orphanedFilters.length
+      // Kept short on purpose: at 500 chars `clampStatusMessage` cuts the TAIL, and the tail is the
+      // actionable workaround. Live-checked on build 0.1.132, whose longer first draft lost exactly
+      // that sentence -- write the remedy inside the budget, do not trust it to survive the clamp.
+      ? ` You set ${orphanedFilters.join(' + ')}: ${orphanedFilters.length > 1 ? 'those NARROW' : 'that NARROWS'} `
+        + 'a search, not replace one (TMview has no term-free lookup here). No brand name? Search any '
+        + 'term you do have and read the registration number off the results.'
+      : '')
+    + (watchMode
+      ? ` NOTE: watch label "${echoCap(watchLabel)}" has been given a baseline of an empty search, so it can `
+        + 'never report a new mark. Re-run it with a searchTerm to seed a real baseline.'
+      : ''),
+    ' You were charged nothing.',
+  ));
+} else if (timeBudgetStopped && !watchMode) {
+  // FIRST of the completeness branches, because every branch below it would name a cause that is
+  // simply untrue once the clock is why we stopped -- most dangerously the "genuinely empty search"
   // which would tell a buyer whose page-1 fetch ran out of time that TMview has no such trademark.
   // Watch mode is excluded: its own block above already said this better, with the baseline detail.
   // Invalid filter values are still worth naming (they are a real, separate input bug, and the
