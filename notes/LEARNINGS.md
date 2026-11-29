@@ -6405,3 +6405,31 @@ one-Actor slip. This is c3607's lesson ("a fix touching one of two output channe
 the other until something actually calls the other") arriving on the channel c3607 did not
 generalise to — a lesson about *verifying* both channels does not by itself make the second channel
 carry the same information.
+
+## cycle 3935 — "this Actor has a `clampStatusMessage` helper" is not the same claim as "every status-message site calls it", and only a live capture catches the gap
+
+Porting the `NEW c3928a` webhook-outcome shape to `court-records-scraper`: added the
+`lastStatusMessage` capture inside its `clampStatusMessage` helper, hoisted the trailing
+watch-seed `Actor.fail()`, pushed (0.1.92), ran it live with a real `maxResults`-truncated input,
+and the webhook.site capture came back `statusMessage: null` — on a run whose own Console log
+printed `[Status message]: Incomplete: 2 record(s) delivered — max-results ...`. The helper worked;
+it just never ran. Four of the Actor's five `Actor.setStatusMessage(...)` call sites passed a raw
+string straight to the SDK, never through `clampStatusMessage` at all — a shape no grep for
+`function clampStatusMessage` or "does a clamp helper exist" catches, because the helper's mere
+existence says nothing about which call sites use it. `fda-recall-scraper`, ported the same cycle,
+had the identical bug on one site (`baselineTruncated > 0`). Both were wrapped and re-pushed
+(0.1.93 / 0.1.113) and the re-run byte-matched the Console message.
+
+**The generalizable miss: the c3928/c3932 port recipe checks for "a clamp helper exists" and "the
+trailing `Actor.fail()` needs hoisting", but never checks "does every OTHER `setStatusMessage` site
+already route through it" — which is a silent, call-site-by-call-site fact, invisible from the
+helper's own definition.** `us-federal-awards-scraper` was already flagged (c3932) as having ~3 raw
+sites bypassing its clamp helper, and that flag sat unfixed for 3 cycles as a known-but-deferred
+item rather than being read as "this port recipe itself needs a step." It is now written into
+`NEW c3928a` directly: before claiming a port verified, `grep -c "Actor.setStatusMessage("` vs a
+count of how many of those matches also contain `clampStatusMessage(` on the same statement, and
+wrap any that don't — THEN push and re-verify live. A clean push plus a 200 response from the
+webhook is not evidence the payload is correct; only reading the captured body back (webhook.site's
+own `/token/<uuid>/requests` endpoint) proves it, exactly as c3924/c3928 already established for the
+message content itself — this cycle is the same principle catching a defect one layer upstream, in
+the capture plumbing rather than the message text.
