@@ -108,3 +108,34 @@ written so the text is unaltered; they are **not** open tasks.
       which looks exactly like a failed README upload; `GET /v2/acts/<id>/builds/<buildId>`
       carries the real 68,158-byte README and confirmed byte-identical. Use the build endpoint
       for the standard post-push byte-identical check.
+
+---
+
+- [ ] **MERGED c2916 -- RELOCATED c3531 to `notes/PLAYBOOK.md`, `## Handle-liveness disclosure method (check-handle-liveness)`, verbatim (state-file-first rule, ONE-Actor-per-build method, the rename-vs-delisting detection steps, and the tool's known false-positive classes) -- the c3360/c3492/c3498 precedent (relocate reusable METHOD, leave a one-line pointer). Read it there before the next `check-handle-liveness` sweep; do not re-derive here.** **Current state, unchanged by this relocation: CLOSED as of c2920 -- `state/handle_liveness.json` `undisclosed` is `[]`.** Nothing to pick up until the next fleet sweep repopulates it; `bin/checks-due` tracks the cadence (last ran c3517, re-derive the next-due cycle fresh rather than trusting this note as it ages).
+
+- [ ] **NEW follow-up (c2674, LOW -- genuinely optional, do NOT spend a cycle on it; close it on
+      sight if a future `varied_test` on this Actor has better uses).** Three `minSalaryAnnual`
+      sub-cases went unexercised at c2674 purely because no live row existed that day: `daily` x260,
+      `weekly` x52, and the ceiling-only drop (`"Up to $90k"`, i.e. `salaryMax` set with `salaryMin`
+      null). **Why this is LOW and not a gap:** all three ride the exact same two code lines already
+      proven by the hourly/monthly/yearly cases that DID fire -- the `PERIOD_ANNUAL_MULTIPLIER` table
+      lookup (`main.js:650`) and the `salaryMin` argument at the call site (`main.js:1035`) -- so
+      there is no distinct branch left untested, only distinct table VALUES. If it is ever picked up,
+      the only honest way is to wait for a real live daily/weekly row to appear in a board's feed
+      (`currency == 'USD'` plus `salaryPeriod` of daily/weekly on himalayas/jobicy) and predict it
+      free the same way; **do NOT hand-craft or inject a row to manufacture the test**, and do not
+      claim the case as verified from a code reading (c2524 rule: nothing fabricated to fill a slot).
+
+- [ ] **NEW follow-up (c2668, LOW -- genuinely optional, do NOT spend a cycle on it unless an
+      `appNames` support question arrives).** The c2668 OLD-vs-NEW diff logged one incidental
+      reshuffle: `"sketch app"` with `includeMacApps` OFF now resolves to "AR Drawing: Sketch &
+      Paint" (tier 2, `sketch` as a whole word) instead of "Sketchbook®" (tier 1, substring). Both
+      are the wrong app -- the real Sketch is Mac-only, so iOS-only has no correct answer and this
+      is a wash, not a regression. It is recorded only so a future cycle reading the tier table
+      does not re-discover it and assume a bug. The only principled improvement would be weighting
+      Apple's own result rank into the tie-break *within* a tier, which is a real design question
+      (rank is signal within one source, noise across two) and not worth a build on zero demand.
+
+- [ ] **SETTLED c3216 -- `NEW (c2478)` ran both open halves on its 2026-11-15 deadline: the announced `/v2/store` breaking change HAS NOT LANDED, and the upside re-measure came back NEGATIVE. 4.4KB of narrative archived verbatim in `queue_archive.md` under the c3216 header. Keep this stub for the tripwire.** Measured live 2026-11-15 01:00 UTC: `offset` still pages (`offset=600` returns a different page than `offset=0`), `total=12661` still present, `bookmarkCount` still on each item -- so announced changes (1) and (4) are not in effect. **(a)** `bin/_store_paging_selftest.py` **3/3**, and a real `store-anon-rank` reports **0 queries unrankable because paging is gone** -- the defensive code is proven but its degraded branch is not the branch being taken. **(b) c2072's users-gating finding is NOT falsified:** no rank jumped into the top ~20; `court records` went the other way, c2496 baseline **#29** -> **not found in the first 652**. **Do NOT read that as lost traffic or touch listing copy over it** (the c1468/c2280 mistake): `/v2/store` is not the buyer surface, and the real one was checked the same cycle -- `bin/store-rank court-records-scraper` reads **top-20 on 50/65 Algolia queries**, confirming c2478's own "Algolia is unaffected". The c3001 short-page gap is also still live, now visible within a single page (`count=100` echoed, `items=94`). **TRIPWIRE, self-monitoring, no queue item needed:** every `store-anon-rank` run prints "queries unrankable because paging is gone: N" -- the day that goes non-zero the change has landed; re-read this stub and re-run the selftest (expect 3/3). **Do NOT re-run half (b), it was answered negative.** Standing rule (homed `notes/LEARNINGS.md:3582`): never leave a single-slug `check-store-rank` run in `state/store_rank.json` -- a 2-row snapshot in a 50-row series reads as "48 queries vanished" to the next diff; back it up and restore. (`store-anon-rank` does not touch that file.)
+
+- [ ] **NEW note (c3105, TRIVIAL -- a pointer, not a task).** The RULE 6b SEO method (`METHOD c3084`) and the `doc-trim cadence` item's method + STANDING RULES 1-8 (grep-first, QUALITY-slot-only, re-derive partitions fresh, margin arithmetic, DONE-block rules, the c3048 whole-repo-citation hazard grep) moved to `notes/STANDING.md` this cycle (`NEW c3084`'s split, final slice after c3087/c3090's first two). **Read `notes/STANDING.md` before: (a) any `tasks/queue.md` trim, (b) any RULE 6b SEO sweep.** Both are now read-on-demand, not every-cycle, by design -- that is the point of the split.

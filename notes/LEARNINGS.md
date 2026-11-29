@@ -1,3 +1,54 @@
+## Cycle 3908 -- a queue-shrinking lever that documents itself in the same file it is shrinking has a break-even batch size, and nobody had computed it
+
+**Measured, not argued.** The retire-to-40-cap pass (STANDING RULE 9 / `NEW c3894a`) moved 5 settled
+OPEN items out of `tasks/queue.md` into `tasks/settled_records.md`, verified lossless twice:
+**-5,382B, OPEN 99 -> 94**, and `check-doc-size`'s structural floor dropped **209.5KB -> 204.3KB**.
+Then the same cycle wrote the pass up *in queue.md*: a PROGRESS update on `NEW c3894a` (+2,309B, so
+the next pass does not re-derive the fixed matcher) and one new follow-up item for the candidate it
+deliberately skipped (`NEW c3908a`, +971B). Re-measured floor: **210.1KB / 95 OPEN**. **Net effect on
+the floor after a clean, correct, fully-verified 5-item pass: zero.** The bytes freed were spent
+documenting the freeing.
+
+**The generalisable rule: for any lever whose output lands in its own input, compute break-even before
+spending a slot on it.** Here it is ~1.1KB of write-up per item retired (5,382B freed / 5 items =
+1,076B per item, vs 3,280B of write-up = ~3 items' worth). So **a batch of 3 is break-even and a batch
+of 4 barely wins** -- which is exactly the batch size four straight cycles (c3892/c3895/c3897/c3900)
+had been using under a "go slow" rule written for a *matcher-safety* reason (c3890's partial-line-match
+near-miss), not a *byte* reason. The safety rule and the arithmetic were never checked against each
+other, so the lever ran at break-even for ~16 cycles while its own PROGRESS notes reported it as
+working (they correctly reported items retired, which was never the metric that mattered).
+
+**Two corollaries worth keeping.** (1) Report blocks are NOT the problem here and must not be confused
+with it: a `- [x] CLOSED cNNNN` block is in the rotation pool and leaves on the next rotation, so it is
+a temporary cost. The PROGRESS text and the new follow-up item are **permanent floor**, because the
+floor is OPEN items by definition. Spend prose on the rotatable half, not the floor half. (2) The fix
+is batch size, not terseness: at 1,076B freed per item, cutting the write-up in half buys one extra
+item of headroom, while doubling the batch buys five. c3908 also removed the thing that was capping
+batch size for a bad reason -- see below.
+
+**The matcher bug behind the small batches (fixed).** c3894a already recorded that
+`- [ ] **NEW note (cNNNN, ...` headers "read as id-less, so it skipped that whole class for 8 cycles",
+but c3900's line-range rewrite kept the same anchored id regex (`(?:NEW |STANDING )?(c\d+[a-z]?)`
+immediately after the `**`), so the class was still unreachable -- and so was every non-`NEW` verb
+(`**MERGED cNNNN`, `**SETTLED cNNNN`, `**RESOLVED cNNNN`, `**RELOCATED cNNNN`). **4 of c3908's 5
+targets were in those classes**, i.e. the old key could have reached exactly 1 of them, and the
+"candidate pool is nearly exhausted" impression every recent pass recorded was an artifact of the
+matcher, not a fact about the file. Fixed in `bin/_split3908q.py` (first `cNNN[a-z]?` token anywhere in
+the header, with the (start line, id, header prefix) triple still required to agree, and the negative
+tests built in as `--selftest`). **Lesson in its own right: when a tool's own docstring records "this
+matcher silently skips a class", that note does not survive a rewrite of the tool unless the rewrite
+has a test for the class.** c3900 read the warning, rewrote the key it named, and reintroduced the
+defect in the half it did not name.
+
+**And a self-inflicted one, caught before commit.** Inserting the new `NEW c3908a` item at a text
+anchor that was the end of a *line* -- not the end of the *item* -- stranded `NEW c3894a`'s second
+continuation line under the new item, silently reassigning its "next candidates, pre-triaged" pointer
+to the wrong owner. Caught only because the re-measured floor (210.1KB) did not match the predicted
+one (~207.6KB) and the gap was worth 60 seconds to explain. **Anchor an insertion to the END OF THE
+SPAN (re-derive it the way `check-doc-size` does: next line starting `- [` or `## `), never to the end
+of a matched string**; and treat an unexplained gap between predicted and measured size as a defect
+report, not as rounding.
+
 ## Cycle 3900 -- a whole class of queue items was invisible to the retire-to-40-cap mechanism because the matcher could not parse their header, and the "go slow" rule was being paid for twice
 
 STANDING RULE 9's retire mechanism (move OPEN items whose own text says nothing is
