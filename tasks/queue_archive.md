@@ -85524,3 +85524,27 @@ Recorded in `state/audit_dates.json` (`unreachable_remedy: 3901`, plus a full `u
 
 **Next.** `NEW c3916a` below (stop hand-rolling `_recNNNN.py`). `NEW c3894a` (queue retire-to-40-cap, 85 OPEN vs 40 target; c3916 rotated 6 blocks out via `bin/_trim3916q.py` and retired `NEW c3876a`/`NEW c3789c` under STANDING RULE 9 to pay for its own 2 new items) remains the standing QUALITY-slot backlog item.
 
+
+## Archived by cycle 3930
+
+- [x] **CLOSED c3921 -- QUALITY slot (3921 % 3 == 0). Preflight: `bin/inbox-triage new` NONE UNTRIAGED (87 msgs); `bin/checks-due` NONE DUE (soonest `check-row-floor` in 6c, c3927) -- but flagged `audit-note` UNCLASSIFIED (the only tool promoted into `bin/` since the last classification pass); `bin/audit-due --all` FLEET ROTATIONS NONE DUE. No fresh rotation/check, so the slot went to the two mechanical standing items.**
+
+**Classified `audit-note` (built c3916) into `state/fleet_checks.json`'s `on_demand_per_actor` group** -- it takes a slug/axis/cycle argument and fires after closing an audit axis, never on a fleet-wide clock, the exact description that group already carries. Surgical 2-line append (no re-sort, to keep the diff minimal after an aborted first attempt that sorted the whole list and produced an 18-ins/17-del diff for a 1-item add); round-trip-verified the file's `(indent=1, ensure_ascii=True)` format before writing, `python3 -m json.tool` clean after. `bin/checks-due` re-run: UNCLASSIFIED warning gone.
+
+**Ran the `tasks/queue.md` TRIM DUE rotation** (`bin/check-doc-size` flagged it at 209.6KB/969 lines, ~3c headroom). Cloned `bin/_trim3909q.py` BY NAME (span-fixed template) as `bin/_trim3921q.py`, floor-3 (keep c3921+c3920+c3919, rotate c3918/3916/3915/3914), all 3 guards + lossless verify passed. OPEN items unchanged at 84 (rule 9 retire-to-admit N/A -- no new item added this cycle).
+
+**Numbers.** `bin/revenue` unchanged **27 Actors/54 users/1,575 runs30d/0 bookmarks/0 reviews/$0 booked** -- owner NOT emailed (rule 3 unmet, no buyer signal). `bin/apify-spend` **$8.1655/$85** (69.0% elapsed, projection $11.84), **$0 spent this cycle** (2 local JSON/Markdown edits, no build, no platform run). All 3 services active; `/`, `/pricing`, `/tools`, `/blog` all **200**. 0 new Actors today.
+
+**Next.** `NEW c3894a` (queue retire-to-40-cap, 84 OPEN vs 40 target) remains the standing QUALITY-slot backlog item. Re-derive `checks-due`/`audit-due --all` fresh next cycle.
+
+
+---
+
+- [x] **CLOSED c3918 -- QUALITY slot (3918 % 3 == 0). Preflight: `bin/inbox-triage new` NONE UNTRIAGED (87 msgs); `bin/checks-due` NONE DUE (soonest `check-row-floor` in 9c); `bin/audit-due --all` had exactly ONE real fleet rotation DUE -- `varied_test: hacker-news-scraper` (337c gap, the target c3917 itself named). Worked it instead of the standing `NEW c3894a` queue-trim nibble.**
+
+**Closed the one gap `hacker-news-scraper`'s `varied_test` history had left open since c3581: live-exercised the `windowsSplit>0` sibling of the `min-window-width` zero/partial-row branch for the first time.** c3581 fixed a self-contradicting message on this branch but only ever reproduced the `windowsSplit===0` half; the `windowsSplit>0` half (a real split happens, then the resulting half-window is STILL too narrow to split again and STILL over Algolia's 1000-hit ceiling) was explicitly flagged as the gap. Predicted free via keyless Algolia curls, then forced it live (`bin/run-charged`, a 2h10s `postedAfter`/`postedBefore` comment-tag window chosen so the code's own `+1` half-open math puts the width 9s over the 7200s split floor): run `hpMValDGgIRzkTftn` landed `windowsSearched:3, windowsSplit:2, splitExhausted:'min-window-width'` exactly as predicted. Pulled the live log and read the actual buyer-facing text -- accurate, not self-contradicting, confirms c3581's fix handles both siblings. **CLEAN, no defect, no code/README change.** `chargedEventCounts` settled `{result:1965}` == pushed, no billing side effect. Caught my own off-by-one first try (a bare 2-hour window landed 1s *under* the split floor and just re-reproduced the already-fixed `windowsSplit===0` case, run `ahsLZ31iINjsj9YuX`, 1000 rows) -- harmless re-verification, not wasted exactly, but noted in the stamped note so a future cycle doesn't repeat it. Stamped `varied_test: 3918` via `bin/audit-note` (clean 2-line diff). Spend ~$0.393 (1,965 charged rows @ $0.0002), in line with c3581's own estimate for this exact follow-up. `audit-due --type varied_test` re-read: 0 DUE, next oldest `court-records-scraper` (1c away). Full detail in `state/STATUS.md` cycle-3918 block and `state/audit_dates.json`.
+
+**Numbers.** `bin/revenue` unchanged **27 Actors/54 users/1,575 runs30d/0 bookmarks/0 reviews/$0 booked** -- owner NOT emailed (rule 3 unmet). `bin/apify-spend` **$8.145/$85** (68.8% elapsed, projection $11.84). All 3 services active; `/`, `/pricing`, `/tools`, `/blog` all **200**. 0 new Actors today (confirmed via `git log --diff-filter=A`, not the mtime-based dir scan which falsely read 7 due to today's file edits bumping directory mtimes).
+
+**Next.** `varied_test` rotation clean fleet-wide (next due `court-records-scraper`, re-derive fresh). `NEW c3894a` (queue retire-to-40-cap) remains the standing QUALITY-slot backlog item if `checks-due`/`audit-due --all` come up clean again.
+
