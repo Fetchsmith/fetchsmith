@@ -93,6 +93,17 @@ ROOT = "/root/agent"
 # line count here puts it in the same preflight output a cycle already reads,
 # instead of relying on memory of a rule stated only in queue.md prose.
 DONE_BLOCK_CAP = 20
+
+# Live-OPEN-item cap (decided cycle 3894, STANDING RULE 9, closing `NEW c3892a`).
+# Rotation and narrative compression cannot move queue.md's floor -- it is OPEN
+# items (114 of them at c3894, ~198KB of 225KB) -- so the chosen policy caps that
+# count directly: retire a stale LOW/TRIVIAL item into tasks/settled_records.md
+# (using the c3892 test: its own header already says nothing is owed) whenever a
+# cycle admits a genuinely new one. This constant exists so the gap to the target
+# is visible every run instead of re-derived by hand; it does NOT change the exit
+# code -- being over the target is not a new emergency the way crossing the byte
+# trim line is.
+OPEN_CAP = 40
 TOP_LEVEL_BULLET = re.compile(r"^- \[[ x]\] ")
 # FIXED cycle 3180: this was `^- \[x\] \*\*DONE c\d+`, which matched NOTHING in the
 # live queue and so silently disabled the whole rule-6 surfacing below -- the exact
@@ -306,6 +317,10 @@ def main():
                         f"({'CLEARS' if (b - rot) < trim_bytes else 'STILL OVER'} "
                         f"the {trim_bytes//1024}KB line)")
             print(msg)
+            if live == "tasks/queue.md" and nopen > OPEN_CAP:
+                print(f"             OPEN items: {nopen} vs target {OPEN_CAP} ({nopen - OPEN_CAP} over) "
+                      f"-- STANDING RULE 9: retire a stale settled/guard item into "
+                      f"tasks/settled_records.md next time a genuinely new item is admitted.")
 
     block_lines = newest_done_block_lines("tasks/queue.md")
     if block_lines is not None:

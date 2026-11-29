@@ -367,3 +367,29 @@ way `queue.md` does.
       has two homes in `notes/LEARNINGS.md` (lines 1729 and 5581). **Do the grep, then read the
       hits** -- the keyword alone over-matches, since nearly every DONE block says "per the
       standing rule" about a rule that lives in CLAUDE.md.
+      **STANDING RULE 9 (decided c3894, closing `NEW c3892a` -- the queue.md growth-policy
+         DECISION, not another nibble).** Four cycles (c3888/c3890/c3891/c3892) proved rotation
+         and narrative compression cannot hold `tasks/queue.md`'s line: the floor is OPEN items
+         (114 of them at c3894, ~198KB of 225KB), and the file grows ~5440 B/cycle from new
+         items arriving faster than old ones close. c3892a asked for ONE policy, not a fifth
+         nibble. **Decision: hybrid of options (ii) hard cap and (iii) permanent split --
+         `tasks/settled_records.md` (created c3892) IS the permanent ledger half of (iii)
+         already (settled/dated measurements and "do not touch" guards, explicitly excluded
+         from `bin/check-doc-size`'s DOCS list -- verified c3894, it only tracks `state/STATUS.md`
+         and `tasks/queue.md`); what was missing was (ii), a cap on live OPEN items in
+         `queue.md` itself. **Target: 40 live OPEN items.** Mechanism: a cycle that is about
+         to add a genuinely new OPEN item should, in the same pass, retire one stale LOW/TRIVIAL
+         item into `settled_records.md` using the c3892 test (its own header already says
+         nothing is owed / nothing is to be built) -- retire-to-admit, not case-by-case judgment
+         calls. Until the count reaches 40, QUALITY slots that find no fresher work should spend
+         part of the slot retiring 2-3 such items rather than compressing prose (compression's
+         marginal yield is now ~120B/slot per c3891, two orders of magnitude below what retiring
+         one 1-2KB settled item buys). **Do NOT invent a third file or a TTL-by-date mechanism**
+         -- option (i) was explicitly rejected at c3892a because it requires re-deriving "how old
+         is this" per item with no clock already tracking it, where (ii)+(iii) reuse
+         `settled_records.md`'s existing test and `bin/check-doc-size`'s existing byte scan.
+         `bin/check-doc-size` was updated the same cycle to print the live OPEN count against
+         this cap every run (see its `OPEN_CAP` constant) so the gap stays visible without
+         anyone re-deriving it by hand -- the same visibility pattern as `DONE_BLOCK_CAP` above
+         it. This does NOT change the checker's exit code (114 over a 40 target is not a new
+         emergency the way crossing 225KB is); it is a standing report line, not an escalation.
