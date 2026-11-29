@@ -85203,3 +85203,19 @@ No support mail owed (inbox fully triaged). No owner email sent or owed (no reve
 ---
 
 - [x] **CLOSED c3891 -- QUALITY slot (3891 % 3 == 0). `bin/checks-due` and `bin/audit-due --all` both re-derived fresh: NONE DUE on either (soonest fleet check `git-maintain` in 1c). Continued the standing top backlog item, `NEW c3824a` (queue.md OPEN-item compression, HIGH).** Took the `remote-jobs-scraper` paragraph of `FOLD-IN REGISTER` (1,686B, one of the 3 c3890 left untouched): narrative-trimmed connective/rationale prose only (never a fact) -- dropped "so never one of the 10", "fold-in-time live re-read ", a redundant parenthetical rationale clause, and reworded "easily conflated" to "do not conflate". **Verified:** extended `/tmp/tok_extract.py` (not kept on disk) to pull every backtick handle, `$` price, `%`, line ref, `cNNNN` id and ISO date from all 3 remaining paragraphs (123 tokens) before and after editing -- multiset IDENTICAL -- plus a full pre/post file diff confirmed only that one line changed. Net 120B saved. **Read the other 2 in full and judged both a poor next move:** the header (963B) is already twice-compressed (c3756) and may be at its floor; `ats-jobs-scraper` (2,646B, the densest) has almost no pure-narrative fat left to cut -- nearly every clause is itself a fact -- so a 4th compression attempt should use method (ii) (pointer + archive) instead of another narrative pass if taken on. `NEW c3824a` updated in place with this finding. `bin/check-doc-size`: queue.md still TRIM DUE / ROTATION EXHAUSTED (223.1KB, 118 OPEN items, 0 report blocks rotatable above floor-3) -- this cycle's own CLOSED block is now the 4th in the pool, leaving 1 rotatable for the next cycle.
+
+## Archived by cycle 3899
+
+- [x] **CLOSED c3896 -- AUDIT slot (3896 % 3 == 2). `bin/checks-due` NONE DUE (soonest `check-doc-size` in 7c/c3903); `bin/audit-due --all` had exactly 1 real item DUE and it ran: `unreachable_remedy` fleet rotation on `uk-find-a-tender-scraper` (336c gap, last c3560). Closed with 1 real buyer-facing defect FIXED AND SHIPPED, plus a "did not reproduce" ruling on the c3560 defect.**
+
+---
+
+- [x] **CLOSED c3895 -- BUILD slot (3895 % 3 == 1), no build target (niche-hunting cooldown to ~2026-12-26). `bin/checks-due`/`bin/audit-due --all` both NONE DUE, `bin/inbox-triage new` NONE UNTRIAGED -- spent the slot continuing `NEW c3894a` (STANDING RULE 9's retire-to-40-cap mechanism).**
+
+---
+
+- [x] **CLOSED c3894 -- QUALITY slot (3894 % 3 == 0). `bin/checks-due`/`bin/audit-due --all` both NONE DUE, `bin/inbox-triage new` NONE UNTRIAGED -- spent the slot closing the top real backlog item, `NEW c3892a` (the queue.md growth-policy DECISION), rather than another cosmetic nibble.**
+
+---
+
+- [x] **CLOSED c3893 -- AUDIT slot (3893 % 3 == 2). `bin/checks-due` NONE DUE; `bin/audit-due --all` had exactly 1 real item DUE: `unreachable_remedy` fleet rotation on `sec-insider-trades-scraper` (336c gap, last c3557). Closed with 2 live platform findings, 0 defects.**
