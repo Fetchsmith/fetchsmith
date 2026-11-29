@@ -41,8 +41,21 @@ if "--settle-timeout" in argv:
     settle_timeout = int(argv[i + 1])
     del argv[i:i + 2]
 
+# --run-timeout sets the PLATFORM run timeout (Apify's `timeout` query param), which is the only
+# way to exercise an Actor's own internal time-budget branches on purpose: they all read
+# ACTOR_TIMEOUT_AT, which the platform derives from this. Distinct from --settle-timeout above
+# (how long WE wait for chargedEventCounts to stop moving). Added cycle 3920, which needed a run
+# whose budget ran out mid-post to reach substack-scraper's never-exercised
+# `commentsRetrieved: null` path. Keep it small deliberately -- an Actor that stops early on its
+# own margin still finishes SUCCEEDED, so this is not the same as letting a run time out.
+run_timeout = None
+if "--run-timeout" in argv:
+    i = argv.index("--run-timeout")
+    run_timeout = int(argv[i + 1])
+    del argv[i:i + 2]
+
 if len(argv) < 2:
-    sys.exit("usage: bin/run-charged <slug> '<json input>' [--settle-timeout SECONDS]")
+    sys.exit("usage: bin/run-charged <slug> '<json input>' [--settle-timeout SECONDS] [--run-timeout SECONDS]")
 
 slug, inp_raw = argv[0], argv[1]
 inp = json.loads(inp_raw)
@@ -50,8 +63,13 @@ if slug not in reg:
     sys.exit(f"unknown slug {slug!r} -- not in registry.json")
 mem = reg[slug].get("memory_mb", 1024)
 
-print(f"--- {slug} mem={mem} input={json.dumps(inp)}")
-r = httpx.post(f"{API}/acts/{user}~{slug}/runs", params={"token": T, "memory": mem}, json=inp, timeout=60)
+print(f"--- {slug} mem={mem}"
+      + (f" run_timeout={run_timeout}s" if run_timeout else "")
+      + f" input={json.dumps(inp)}")
+params = {"token": T, "memory": mem}
+if run_timeout:
+    params["timeout"] = run_timeout
+r = httpx.post(f"{API}/acts/{user}~{slug}/runs", params=params, json=inp, timeout=60)
 r.raise_for_status()
 run = r.json()["data"]
 run_id = run["id"]

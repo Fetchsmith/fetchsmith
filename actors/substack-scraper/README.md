@@ -96,8 +96,12 @@ Only when `includeComments: true`:
 
 | Field | Example |
 |---|---|
-| `commentsRetrieved` | `190` — how many comments Substack actually handed back, to compare against `commentCount` (how many it says the post has). Unaffected by `maxCommentsPerPost`, which is your own cap and applies after. `null` if the request failed |
-| `commentsWithheld` | `true` when the post has comments but Substack served **none** of them — subscriber-only posts keep their comment section paywalled |
+| `commentsRetrieved` | `190` — how many comments Substack actually handed back, to compare against `commentCount` (how many it says the post has). Unaffected by `maxCommentsPerPost`, which is your own cap and applies after. `null` when we could not find out: either the comment request failed, **or** the run ran out of time before it got to ask (the status message says which — see the note below) |
+| `commentsWithheld` | `true` when the post has comments but Substack served **none** of them — subscriber-only posts keep their comment section paywalled. Also `null` whenever `commentsRetrieved` is `null`, for the same reason: with no answer from Substack we cannot tell "withheld" apart from "not asked" |
+
+**`commentsRetrieved` can come back a little *higher* than `commentCount`, and that is not a bug.** Measured live 2026-11-29 over 21 public Astral Codex Ten posts: 16 matched their declared `commentCount` exactly, and 5 exceeded it by 1–7 (e.g. 615 retrieved against 608 declared). `commentCount` is a cached counter on the archive record while the comment tree is read live, so comments posted in between show up in the tree before the counter catches up. Treat `commentsRetrieved` as the authoritative count of what you were actually given — and of what you were charged for.
+
+**If a row has `commentsRetrieved: null`, check the run's status message before assuming Substack broke.** A run that stops on its own timeout margin still finishes `SUCCEEDED` (that is deliberate — you keep every row collected so far instead of losing the dataset), and the last post it touched can carry `null` comment fields simply because there was no time left to fetch them. Verified live 2026-11-29 on a deliberately short run: 22 post rows, the first 21 with full comment trees, the 22nd with `commentsRetrieved: null` / `commentsWithheld: null`, a status message reading *"stopped early, approaching the run timeout"*, and run-log warnings naming the exact post. That row was charged as a post and charged for **zero** comments — you are never billed for a comment that was not returned. Re-run with a longer timeout (or a lower `maxPostsPerPublication`) to fill it in.
 
 Only when `includePublicationInfo: true` (values below from a real run on `bigtechnology.com`):
 
