@@ -6331,3 +6331,31 @@ Also re-confirmed, so no future cycle re-tries it: **TMview is unreachable from 
 layer** (`nslookup www.tmdn.org` → SERVFAIL, curl exit 6 on the plain GET). The cookie-jar recipe in
 that Actor's `main.js:26-34` is for the Apify runtime only; every local "free prediction" attempt on
 this one Actor must be a platform run instead.
+
+## Cycle 3925 — widening a static checker safely: tune against real false positives, not just the one real bug
+
+Closed `NEW c3924a`: `bin/check-zero-row-message` missed the trademark-search-scraper `!searchTerm`
+bug because the checker only recognized `pushed === 0`-style conditions, not flag tests. The obvious
+generalization — flag MISS any `if (!someInputField) {...}` with no `setStatusMessage` — was tried
+first as a throwaway dry-run and immediately produced 2 FALSE POSITIVES on real, correct Actors:
+`ats-jobs-scraper:2029` (`if (!includeDescriptions)` is a per-job field-nulling toggle, not a
+search-skip guard) and `eu-ted-tenders-scraper:176` (`if (!expertQueryInput)` is an upfront
+informational `log.warning`, with no `else` at all — the real cascade lives elsewhere in the file).
+
+**The fix was to find what actually distinguished the real bug from the false positives, not to
+ship the first generalization that worked on one example.** The real bug's shape has an `else`-arm
+that does the actual async search work (`else { const first = await fetchPage(1); ... }`); neither
+false positive has that. Requiring `if (!IDENT) {...} else {...await...}` closed the real gap and
+produced 0 false positives fleet-wide. Verified both directions before shipping: ran the new pass
+against the pre-fix git revision of the Actor (correctly flags the known bug) and against the live
+post-fix code (correctly clears it, via a second same-identifier scan that credits a *different*,
+later cascade branch for handling the same cause — mirroring how pass 1 already tolerates a
+zero-row cause being handled by any one of several `pushed`-branches in the file, not necessarily
+the one under inspection).
+
+**Generalizable lesson:** when a checker misses a real bug and the fix is "broaden the pattern it
+matches," always dry-run the broadened pattern across the whole fleet BEFORE wiring it into the real
+checker, and manually inspect every new hit — a pattern tuned on n=1 is a guess, not a fix. The
+blind-spot list a checker's own docstring carries is the right place to record which generalization
+was tried, why it was rejected, and exactly which real files proved it too broad, so a future cycle
+doesn't re-propose the same over-broad version.

@@ -29,11 +29,28 @@ dataset Actor):
 Known blind spots, do not read a clean run as proof the class is fully closed: (1) this does
 not trace real control flow, so a message-like variable declared ANYWHERE in the file counts
 as reaching ANY branch that assigns it, even across unrelated functions -- a false PASS is
-possible if the same variable name is reused for an unrelated purpose; (2) a zero-row branch
-expressed as a flag test rather than literally `pushed`-something (e.g. `rows.length === 0`)
-is invisible to this pass, same class of gap check-cascade-causes documents for its own
-`.length` requirement; (3) only catches the "no message at all" shape, not a wrong-cause
-message (that needs the live-reproduce-before-editing method, not a grep).
+possible if the same variable name is reused for an unrelated purpose; (2) PARTIALLY CLOSED
+cycle 3925, see pass 2 below -- a zero-row branch expressed as a flag test rather than
+literally `pushed`-something (e.g. `rows.length === 0`) is still invisible UNLESS it has the
+specific if/else-with-await shape pass 2 looks for; (3) only catches the "no message at all"
+shape, not a wrong-cause message (that needs the live-reproduce-before-editing method, not a
+grep).
+
+Pass 2 (cycle 3925, closes the trademark-search-scraper c3924 bug class): an input-derived
+flag test -- `if (!IDENT) { ... } else { ...await... }` where IDENT is a `const`/`let`/`var`
+assigned from `input.<field>` -- is the shape of "the buyer left a required search field
+blank, so this run never searches at all," the exact gap the `!searchTerm` branch fell
+through. Flagged only when the if-body has no reachable message AND the else-body contains
+an `await`, i.e. the guard is gating real async fetch work, not a small synchronous toggle.
+That `await`-in-else requirement was tuned against two real false positives found while
+building this pass and is load-bearing, not cosmetic -- do not drop it without re-checking
+both: `ats-jobs-scraper:2029` (`if (!includeDescriptions) {...} else job.descriptionHtml =
+...`, a per-job field-nulling toggle with no fetch in its else, not a search-skip) and
+`eu-ted-tenders-scraper:176` (`if (!expertQueryInput) { ...log.warning... }`, an upfront
+informational aside with NO else at all -- the real empty-result cascade lives in a separate
+function). Still only catches an if/else pair textually adjacent in the source; a flag test
+whose "real work" branch is reached some other way (a guard clause / early return instead of
+an else) remains blind spot (2).
 
 Exit 1 if any MISS found. Usage: check-zero-row-message [slug ...]
 """
@@ -47,6 +64,7 @@ ACTORS = os.path.join(ROOT, "actors")
 
 ZERO_TEST = re.compile(r"\bpushed\s*===\s*0\b|\bpushed\s*<\s*1\b|!pushed\b(?!\.\w)")
 MESSAGE_VAR = re.compile(r"\b([A-Za-z_$][\w$]*(?:Msg|Message))\b")
+INPUT_IDENT = re.compile(r"\b(?:const|let|var)\s+(\w+)\s*=\s*[^;\n]*\binput\.")
 
 
 def balanced(src, i, open_ch="{", close_ch="}"):
@@ -78,6 +96,66 @@ def zero_branches(src):
         if body is not None:
             out.append((cond, body, m.start()))
     return out
+
+
+def flag_branches(src):
+    """(ident, cond, body, cond_start) for every `if (!IDENT) {...} else {...await...}`
+    where IDENT is an input-derived identifier -- see pass 2 in the module docstring."""
+    input_idents = set(INPUT_IDENT.findall(src))
+    out = []
+    for m in re.finditer(r"\bif\s*\(", src):
+        open_paren = m.end() - 1
+        cond, close = balanced(src, open_paren, "(", ")")
+        if cond is None:
+            continue
+        ident_m = re.fullmatch(r"!\s*(\w+)", cond.strip())
+        if not ident_m or ident_m.group(1) not in input_idents or ident_m.group(1) == "pushed":
+            continue
+        rest = src[close + 1:]
+        stripped = rest.lstrip()
+        if not stripped.startswith("{"):
+            continue
+        lead = len(rest) - len(stripped)
+        if_body, if_close = balanced(src, close + 1 + lead, "{", "}")
+        if if_body is None:
+            continue
+        after_if = src[if_close + 1:]
+        else_m = re.match(r"\s*else\s*", after_if)
+        if not else_m:
+            continue  # no else: not the if/else-skips-the-search shape this pass targets
+        else_rest = after_if[else_m.end():]
+        else_stripped = else_rest.lstrip()
+        if not else_stripped.startswith("{"):
+            continue  # single-statement else, never a real fetch arm in this fleet's style
+        else_lead = len(else_rest) - len(else_stripped)
+        else_body, _ = balanced(after_if, else_m.end() + else_lead, "{", "}")
+        if else_body is None or "await" not in else_body:
+            continue  # else-arm does no async work -> a toggle, not a search-skip guard
+        out.append((ident_m.group(1), cond, if_body, m.start()))
+    return out
+
+
+def ident_covered_elsewhere(src, ident, call_args):
+    """True if some OTHER `if` branch anywhere in the file tests the bare `!IDENT` token (alone
+    or inside a compound condition) and reaches a message -- e.g. a later, separate cascade
+    branch for the same cause, like trademark-search-scraper's fixed line-1328 branch. Mirrors
+    pass 1's per-ACTOR (not per-branch) leniency: a flag test's else-await arm failing to set a
+    message is not itself a MISS if the file demonstrably handles that cause somewhere else."""
+    token = re.compile(r"!\s*" + re.escape(ident) + r"\b(?!\.\w)")
+    for m in re.finditer(r"\bif\s*\(", src):
+        open_paren = m.end() - 1
+        cond, close = balanced(src, open_paren, "(", ")")
+        if cond is None or not token.search(cond):
+            continue
+        rest = src[close + 1:]
+        stripped = rest.lstrip()
+        if not stripped.startswith("{"):
+            continue
+        lead = len(rest) - len(stripped)
+        body, _ = balanced(src, close + 1 + lead, "{", "}")
+        if body is not None and branch_passes(body, call_args):
+            return True
+    return False
 
 
 def status_message_args(src):
@@ -116,7 +194,7 @@ def main():
         live = [s for s in live if s in args]
 
     misses = []
-    actors_checked = branches_checked = 0
+    actors_checked = branches_checked = flag_branches_checked = 0
 
     for slug in live:
         main_js = os.path.join(ACTORS, slug, "src/main.js")
@@ -129,26 +207,35 @@ def main():
         call_args = status_message_args(src)
         branches = zero_branches(src)
         branches_checked += len(branches)
-        if not branches:
-            continue
         # Per-ACTOR, not per-branch: the fleet bug class is "NOTHING in this file reaches a
         # message on a zero-row path" -- a narrower diagnostic sub-branch (e.g. one more specific
         # condition nested inside a broader `!pushed` block that already sets a message a few
         # lines later) is not itself required to repeat the message, so flagging every branch
         # independently over-reports (confirmed cycle 1758 on sec-insider-trades-scraper's
         # already-fixed `!pushed && dropped && !derivativeCodesBlocked` detail log).
-        if not any(branch_passes(body, call_args) for _, body, _ in branches):
+        if branches and not any(branch_passes(body, call_args) for _, body, _ in branches):
             cond, _, pos = branches[0]
             line = src.count("\n", 0, pos) + 1
-            misses.append((slug, line, cond.strip()))
+            misses.append((slug, line, cond.strip(), "pushed"))
 
-    for slug, line, cond in misses:
-        print(f"MISS? {slug}:{line} branch on `{cond}` has no reachable Actor.setStatusMessage "
+        flag_checked = flag_branches(src)
+        flag_branches_checked += len(flag_checked)
+        for ident, cond, body, pos in flag_checked:
+            if not branch_passes(body, call_args) and not ident_covered_elsewhere(src, ident, call_args):
+                line = src.count("\n", 0, pos) + 1
+                misses.append((slug, line, cond.strip(), "flag"))
+
+    for slug, line, cond, kind in misses:
+        label = "no reachable Actor.setStatusMessage" if kind == "pushed" else (
+            "guards an else-arm that does async search work, but this if-arm has no "
+            "reachable Actor.setStatusMessage")
+        print(f"MISS? {slug}:{line} branch on `{cond}` {label} "
               f"-- confirm live (every filter valid, this branch's cause forced, run finishes "
               f"SUCCEEDED) before fixing, same method as cycles 1752-1757")
 
     print(f"check-zero-row-message: {actors_checked} dataset Actor(s) checked "
-          f"({branches_checked} pushed===0 branch(es) scanned), {len(misses)} MISS?")
+          f"({branches_checked} pushed===0 branch(es), {flag_branches_checked} flag-test "
+          f"if/else-await branch(es) scanned), {len(misses)} MISS?")
     return 1 if misses else 0
 
 
