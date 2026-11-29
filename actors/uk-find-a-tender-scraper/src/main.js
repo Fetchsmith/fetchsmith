@@ -321,8 +321,11 @@ const PAGE_SIZE = 100; // hard API cap on both portals: limit=200 returns HTTP 4
 const FTS_STAGES = new Set(['planning', 'tender', 'award']);
 
 // The two official UK procurement portals. Find a Tender carries above-threshold notices
-// (a thin feed, ~7-8 tender-stage notices/day); Contracts Finder carries the much larger
-// sub-threshold flow (~18 tender-stage and 100+ award notices/day). Both publish the same
+// (a thin feed, ~5 tender-stage notices/day); Contracts Finder carries the much larger
+// sub-threshold flow (~7 tender-stage and ~65 award notices/day). Re-measured cycle 3896 from
+// naturally-exhausted walks (FTS 150/28d, CF tender 185/28d, CF award 933 releases/14d) --
+// the previous ~7-8 / ~18 / 100+ figures were all high, and note the shape they hid: CF's
+// volume lead is in AWARDS, at the TENDER stage it is only ~1.2x FTS. Both publish the same
 // OCDS 1.1 release shape, so one normalizer handles both.
 const SOURCES = {
     fts: {
@@ -967,7 +970,7 @@ let keepGoing = true;
 // `fetchPage` returns null on a 4xx/5xx, a non-JSON body, or four failed retries; `fillBuffer`
 // then drops that cursor and the run carries on with the OTHER portal, ends SUCCEEDED, and the
 // final log line reads "Find a Tender: 0, Contracts Finder: 47". Find a Tender is a genuinely
-// thin feed (~7-8 tender-stage notices/day), so "0" is a completely ordinary number — a dead
+// thin feed (~5 tender-stage notices/day, re-measured cycle 3896), so "0" is a completely ordinary number — a dead
 // portal and an empty portal were indistinguishable, in the log and in the dataset alike. The
 // shared `page < effectivePageCap` budget and `maxResults` end the walk just as quietly.
 //
@@ -997,8 +1000,10 @@ if (!sources.length) {
 // Row-level round-robin across sources, not page-level. A single Find a Tender page already
 // returns up to 100 releases — with both sources on and a small maxResults (the common case),
 // draining FTS's first page before ever fetching Contracts Finder meant a "both sources" run
-// could come back 100% FTS with no CF rows at all, since FTS is the much thinner feed
-// (~7-8 tender-stage notices/day vs CF's ~18+100/day). Buffer each source's current page and
+// could come back 100% FTS with no CF rows at all, since FTS is the thinner feed
+// (~5 tender-stage notices/day vs CF's ~7 tender + ~65 award, re-measured cycle 3896; the gap
+// is wide on award-stage runs and only ~1.2x on tender-only ones, so round-robin matters most
+// on the former and is harmless on the latter). Buffer each source's current page and
 // pop one release at a time round-robin, only fetching a source's next page when its buffer
 // empties, so both sources contribute from the very first pushed rows.
 const cursors = sources.map((key) => ({
@@ -1369,7 +1374,9 @@ if (pushed === 0 && !seeding) {
             + '(3) "openOnly" is true but the notices found are award notices, which have no future deadline — set '
             + '"stages" to ["tender"]. (4) "updatedWithinDays" is too short. (5) "sources" excludes the portal your '
             + 'notices are on — Find a Tender is above-threshold only and is a thin feed; Contracts Finder carries the '
-            + 'much larger sub-threshold flow. Filtered rows are never charged.',
+            + 'much larger sub-threshold flow, but that lead is in AWARD notices (~65/day vs Find a Tender\'s ~5 '
+            + 'tender-stage/day): at the TENDER stage Contracts Finder runs only ~1.2x Find a Tender (~7/day), so '
+            + 'adding "cf" to a tender-only search widens the net modestly, not hugely. Filtered rows are never charged.',
         );
         // Compact rendering for the status message: the same causes in the same order, written
         // to fit whole under the 500-char cap. Measured in `node` across all 10 variants before

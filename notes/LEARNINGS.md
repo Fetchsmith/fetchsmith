@@ -1,3 +1,51 @@
+## Cycle 3896 -- a "minor hardcoded-comment drift" filed by a previous audit was buyer-facing in 5 OTHER files, and the number it was wrong about was the factual basis of a remedy
+
+Auditing `uk-find-a-tender-scraper`'s `unreachable_remedy` axis (3560 -> 3896, 336c).
+c3560 closed with two leftovers: a NEW defect (Contracts Finder dropping `links.next`
+after exactly 500 rows, read as natural exhaustion) and, as an aside, "a separate,
+**minor** hardcoded-claim drift in the SOURCES comment (main.js:324-326)" -- CF's
+"~18 tender-stage notices/day" measuring ~8.1/day. The defect was fixed one cycle
+later (c3561). The "minor" aside sat unfixed for 336 cycles.
+
+**It was not minor, for two reasons c3560 did not check.**
+
+1. **The same figures were in five more places, three of them buyer-facing.**
+   `grep` for the claim, not for the file you found it in: `README.md:5-6` (the Store
+   page's opening pitch), `README.md:198`, `.actor/input_schema.json`'s `sources`
+   description (the Console input form), plus `main.js:970` and `main.js:1001`. A
+   drift flagged at ONE site is a drift at every site that copied it, and a code
+   comment is the only one of the six that no customer ever reads. **Rule: when an
+   audit flags a hardcoded quantity, grep the whole Actor dir for the quantity before
+   grading its severity -- the grade depends on where else it lives, not on where you
+   noticed it.**
+
+2. **The number was load-bearing.** Zero-row cause (5) tells a buyer "`sources`
+   excludes the portal your notices are on -- Find a Tender is thin; Contracts Finder
+   carries the much larger sub-threshold flow." That remedy is only as good as the
+   volume ratio behind it. Re-measured from naturally-exhausted walks: FTS tender-stage
+   150/28d (~5.4/day, claimed 7-8); CF tender-stage 185/28d (~6.6/day, claimed ~18 --
+   2.7x high); CF award-stage 933 releases/899 distinct ocids over 14d (~67/day,
+   claimed 100+). **The shape the stale numbers hid matters more than their size: CF's
+   volume lead is entirely in AWARD notices. At the TENDER stage it runs ~1.2x FTS**
+   (1.24x on 14d, 1.23x on 28d -- stable across window length). So the buyer most
+   likely to hit a zero-row run on open opportunities (`stages:["tender"]`, the
+   headline use case) was being promised a huge widening from adding `cf` and would
+   get ~20%. Fixed all 6 sites with dated measurements and made cause (5)'s full log
+   remedy stage-aware; left the 500-char-clamped COMPACT status variant alone, since
+   its wording never over-claimed and its budget is tight.
+
+**Second finding, the c3547 class again: the c3560 defect no longer reproduces.** The
+same window shape that reproduced it 3x (14d award-stage ending at ~now) walked to
+natural exhaustion at 933 rows -- cursor present through page 9, short final page, no
+fixed newest-slab. So c3561's `suspectEarlyStop` guard is now correctly INERT (933 is
+not a multiple of 500 *and* the delivered span is ~99% of the requested one, so both
+legs of its AND fail) and its remedy string is currently unreachable. **Do not delete
+it:** it was characterised from 3 independent repros, it costs nothing when inert, and
+upstream pagination can regress as easily as it got fixed. Recording "did not
+reproduce, guard retained, re-probe next rotation" is the correct close -- an
+unreachable remedy is only dead code once you know the upstream behaviour cannot come
+back, and a vendor's pagination quirk is never that.
+
 ## Cycle 3884 -- an upstream "the agency set no value" can have TWO spellings on the SAME field, split by record type, and a remedy that names only one is wrong on exactly the half of the result set it was never measured against
 
 Auditing `grants-gov-scraper`'s `unreachable_remedy` axis (1344c gap, at the cap).
