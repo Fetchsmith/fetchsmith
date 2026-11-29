@@ -319,8 +319,14 @@ function watchVerdict(item, storeSeeding, storeUrl) {
 // shared DATACENTER pool on storefronts that return 200 to a plain connection (measured same
 // cycle, same build, minutes apart: allbirds.com and deathwishcoffee.com both 403 via
 // `useApifyProxy: true` and both 200 with the proxy off; gymshark.com 403s either way because it
-// is genuinely bot-protected at the store level). The old default therefore turned WORKING stores
-// into 0-product runs for anyone who just clicked Start, so the default is now a direct
+// is genuinely bot-protected at the store level). (Honest update, 2026-11-29: re-run live through
+// this Actor, gymshark.com still 403s direct + the first 2 residential attempts exactly as before,
+// but the 3rd residential session now gets through with real products, where previously all 3
+// failed — moved from fully-blocked to merely-throttled. No currently-known store reproduces the
+// "blocked even through all 3 residential attempts" case. Kept as history to show the failure mode
+// is real, not as a claim it is reproducible right now.) The old default
+// therefore turned WORKING stores into 0-product runs for anyone who just clicked Start, so the
+// default is now a direct
 // connection and the proxy is opt-in for the cases it still helps (per-IP rate limits, and
 // country-specific residential groups for local prices/currency).
 let proxyUrlFor = async () => undefined;
