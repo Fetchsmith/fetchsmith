@@ -25,6 +25,12 @@ the established house style for disclosing a dead dependency (see c2752's 4 fixe
 Fault-injection tested (c2755): against `git show HEAD~5:<path>` for the 4 posts
 c2752 fixed (pre-fix, no banner), this flags 4/4; against the current tree it flags
 0 -- see worker notes for the exact commands run.
+
+Re-tested c3912 after widening the source glob (see SRC_GLOBS): in a scratch tree, a
+planted notice in a `.mjs` file is flagged (the old glob found 0 files there), one in a
+nested `src/lib/*.js` is flagged, and a second post disclosing the same token with a
+dated banner is correctly NOT flagged. On the real tree the result is byte-identical
+before and after the widening (1 endpoint / 4 mentions / 0 undisclosed).
 """
 import glob
 import os
@@ -56,11 +62,22 @@ def token_from_url(url):
     return parts[-1] if len(parts) > 1 else None  # parts[0] alone is just the host
 
 
+# Recursive, and .mjs as well as .js: the original `actors/*/src/*.js` glob missed both a
+# nested src/ subdir (none exist today) and `.mjs` modules (one does -- steam-reviews-scraper's
+# `_reviews_html_selftest.mjs`, in the very Actor that owns the fleet's only retirement notice).
+# Verified a strict superset when swapped: 31 -> 32 files, none lost (c3912).
+SRC_GLOBS = ("actors/*/src/**/*.js", "actors/*/src/**/*.mjs")
+
+
+def actor_sources():
+    return {p for g in SRC_GLOBS for p in glob.glob(os.path.join(ROOT, g), recursive=True)}
+
+
 def harvest_dead_endpoints():
     """token (lowercased) -> (date, source file:line) for every retirement notice found
     in Actor source comments."""
     found = {}
-    for path in sorted(glob.glob(os.path.join(ROOT, "actors/*/src/*.js"))):
+    for path in sorted(actor_sources()):
         rel = os.path.relpath(path, ROOT)
         text = open(path, encoding="utf-8", errors="replace").read()
         for m in PHRASE_URL.finditer(text):

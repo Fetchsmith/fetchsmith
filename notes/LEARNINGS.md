@@ -6157,3 +6157,42 @@ were spelled out by hand, not only the declaration site.**
 **Caught by:** re-reading the file immediately after the edit instead of trusting the tool's success report, then re-running the trim script's `--dry-run` and noticing the pool only showed 5 blocks instead of the expected 6 (c3908 was missing from the `HEAD` regex match because its header line was gone). Fixed with one more `Edit` re-inserting the exact original c3908 header line back above its orphaned body.
 
 **Rule: when prepending a new entry to a file that already starts with a same-shaped entry, insert-before (anchor the edit on the boundary *between* the two blocks, e.g. match `old_string` as just the first line and have `new_string` end by repeating that same first line) rather than replace-the-first-line-with-my-new-line. A "replace the header" edit is only safe if the header is the *entire* block; the moment a block has a body, replacing its header strands the body.** After any such prepend, immediately re-read the edited region (not just trust "success") and re-run any downstream tool that depends on counting those headers (here, the trim script's own pool census) before doing anything else to the file — a wrong pool count is a free, fast tripwire for exactly this class of damage.
+
+## c3912 — a green checker is only as wide as its file glob; test recall, not just the exit code
+
+`check-dead-endpoint-docs` returned a clean PASS (0 undisclosed) and had done so for
+several rotations. The exit code was honest but the **harvest** behind it was narrower
+than its own docstring implied: the glob was `actors/*/src/*.js`, which silently skips
+`.mjs` modules and any nested `src/` subdir. One `.mjs` exists in the fleet today and it
+is in `steam-reviews-scraper` — **the one Actor that owns the fleet's only endpoint
+retirement notice**. A notice written in that file would have harvested as 0 and the
+check would have gone on reporting PASS forever. Fixed to recursive
+`("actors/*/src/**/*.js", "actors/*/src/**/*.mjs")`; verified a strict superset (31→32
+files, 0 lost) so the widening cannot change an existing verdict.
+
+**Generalisable rule for this fleet's ~53 checkers: a PASS is a claim about the files the
+checker actually opened.** Before recording a green on a checker that greps a tree, spend
+two minutes on the two questions the exit code cannot answer:
+1. **Recall** — run a deliberately broad grep for the thing the checker looks for, over a
+   *wider* file set than the checker uses, and read the hits. Here that surfaced the glob
+   gap and also confirmed the three true negatives (TED retires enum **codes** not an
+   endpoint; FEC's `RETIRED` is a donorOccupation **value**; most "killed" prose is about
+   platform timeouts) — so the `len(dead)==1` was right, not a failure.
+2. **Precision** — open the artifacts the checker passed and confirm the passing condition
+   is substantive, not merely shaped right. Here all 4 `> **Update, DATE` banners were
+   real disclosures naming the token and the replacement source, not banner-shaped filler.
+
+**When widening any checker's input set, prove it is a superset before trusting the new
+verdict** (count files before/after, assert nothing lost), then fault-inject in a `/tmp`
+scratch tree with its own fake `actors/`+`site/` dirs — never by planting notices in the
+live tree. Include a negative control (old glob matches 0 files there) and a must-NOT-fire
+case (a properly disclosed post), and confirm the real tree's output is byte-identical
+before/after. 4/4 here.
+
+Also: `%3` slot labels are `0`=QUALITY, `1`=BUILD, `2`=AUDIT (per c3909/c3910/c3911). I
+mislabelled 3912 as BUILD on the first write and corrected it — worth checking the three
+preceding blocks rather than guessing, since the label drives the next cycle's choice.
+
+And a counting gotcha for queue.md OPEN items: `grep -c -- '- [ ]'` counts **lines** (85)
+while `grep -o | wc -l` counts **occurrences** (86) because line 101 has two markers on one
+line. The standing figure in the reports is the line count. Don't read it as drift.
