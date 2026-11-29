@@ -19,12 +19,21 @@ const STATUS_MESSAGE_MAX = 500;
 // `suffix` is RESERVED out of the budget rather than appended after clamping (same reasoning as
 // sec-insider-trades-scraper c2428): the suffix carries the one disclosure worth keeping intact,
 // so the base truncates first. Guards budget at 0 in case a future suffix ever grows unbounded.
+// `lastStatusMessage` records the exact clamped text of the most recent status set anywhere in the
+// run (c3928 fleet shape), so the webhook payload can carry the same words the Apify console shows
+// instead of counts only. Captured HERE rather than at the call sites because every
+// setStatusMessage/Actor.fail site in this file already routes its text through this helper.
+let lastStatusMessage = null;
 const clampStatusMessage = (msg, suffix = '') => {
     const budget = Math.max(STATUS_MESSAGE_MAX - suffix.length, 0);
-    if (msg.length <= budget) return msg + suffix;
+    if (msg.length <= budget) {
+        lastStatusMessage = msg + suffix;
+        return lastStatusMessage;
+    }
     const cut = msg.slice(0, Math.max(budget - 4, 0));
     const lastSpace = cut.lastIndexOf(' ');
-    return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+    lastStatusMessage = `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+    return lastStatusMessage;
 };
 // Raw caller-supplied text echoed into a note must be capped independently of the backstop above:
 // the backstop reserves room FOR the suffix, which only works if the suffix itself is bounded.
@@ -1081,6 +1090,32 @@ if (!complete) {
     await Actor.setStatusMessage(clampStatusMessage(`Pushed ${pushed.toLocaleString('en-US')} document(s).`, unknownAgencyNote()));
 }
 
+// The watch-baseline failure at the bottom of this file is the ONLY path on which this run ends
+// FAILED, and it is deliberately deferred to the very last statement (h287) -- i.e. after the
+// webhook POST below. So its message is BUILT here, before the webhook, and only *sent* down
+// there: without this, a webhook consumer received a body byte-identical to a clean baseline's
+// and could not tell a dead baseline from a good one (c3928, same defect fixed on
+// trademark-search-scraper). Building it also routes it through clampStatusMessage, which is what
+// puts the verbatim text into `lastStatusMessage` for the payload.
+//   Length note (c2437): measured at 511 chars under a full-length upstream detail -- the silent
+// 500-char cut landed inside the "No baseline was saved / nothing was charged" disclosure and the
+// remediation clause. Both are reserved as the clampStatusMessage suffix (c2442); the upstream
+// detail (already capped at 120 chars on the HTTP-body paths, see `lastError` assignments above)
+// is the base that truncates first if anything still has to give.
+let willFailMessage = null;
+if (watchMode && seeding && runState.failed) {
+    const isInputError = INPUT_ERROR_STATUS.has(runState.lastErrorStatus);
+    willFailMessage = clampStatusMessage(
+        `The watch baseline could not be completed: ${runState.lastError ?? 'unknown API error'}.`,
+        ' No baseline was saved (a partial one would cause you to be charged twice for the same documents '
+        + `later) and nothing was charged. ${isInputError
+            ? 'This is the Federal Register API rejecting your input (e.g. an unrecognised agency, CFR title or '
+                + 'document type) — re-running with the same input will fail the same way; fix the filter values '
+                + 'above and re-run.'
+            : 'Please re-run in a few minutes.'}`,
+    );
+}
+
 // Fires after every row is already pushed and charged, so a slow or failing webhook can never
 // affect the result set or the bill -- best-effort only, one attempt, short timeout, failures are
 // a warning not a thrown error.
@@ -1096,6 +1131,15 @@ if (webhookUrl) {
         watchLabel: watchMode ? watchLabel : null,
         watchSeeding: watchMode ? seeding : null,
         watchNewCount: watchMode && !seeding ? pushed : null,
+        // c3928 fleet shape. `failed` is the RUN OUTCOME: true only when this run is about to end
+        // FAILED. Deliberately NOT the same thing as `summary.failed` below (that is the walk-level
+        // "at least one API request errored" flag, which is true on plenty of runs that still
+        // SUCCEED with every row they did get already charged and delivered).
+        failed: willFailMessage !== null,
+        errorMessage: willFailMessage !== null ? (runState.lastError ?? 'unknown API error') : null,
+        // Verbatim clamped text of the status the Console carries for this run, including the
+        // not-yet-sent failure message built just above.
+        statusMessage: lastStatusMessage,
         // Same object as the RUN_SUMMARY key-value record, so a webhook consumer and a
         // console/API consumer read the identical completeness facts.
         summary: runSummary,
@@ -1122,22 +1166,7 @@ if (webhookUrl) {
 // RUN_SUMMARY write and the webhook above. Nothing was charged this run (a seed pushes no
 // rows), so failing is free -- and failing loudly, instead of exiting 0 with an unsaved
 // baseline, stops a scheduled run from quietly reading "seeded" and moving on to incremental.
-if (watchMode && seeding && runState.failed) {
-    const isInputError = INPUT_ERROR_STATUS.has(runState.lastErrorStatus);
-    // Measured at 511 chars under a full-length upstream detail (c2437) -- the silent 500-char cut
-    // landed inside the "No baseline was saved / nothing was charged" disclosure and the
-    // remediation clause. Both are reserved as the clampStatusMessage suffix (c2442); the upstream
-    // detail (already capped at 120 chars on the HTTP-body paths, see `lastError` assignments
-    // above) is the base that truncates first if anything still has to give.
-    await Actor.fail(clampStatusMessage(
-        `The watch baseline could not be completed: ${runState.lastError ?? 'unknown API error'}.`,
-        ' No baseline was saved (a partial one would cause you to be charged twice for the same documents '
-        + `later) and nothing was charged. ${isInputError
-            ? 'This is the Federal Register API rejecting your input (e.g. an unrecognised agency, CFR title or '
-                + 'document type) — re-running with the same input will fail the same way; fix the filter values '
-                + 'above and re-run.'
-            : 'Please re-run in a few minutes.'}`,
-    ));
-}
+// Message already built above the webhook block (see there for why); this only sends it.
+if (willFailMessage !== null) await Actor.fail(willFailMessage);
 
 await Actor.exit();

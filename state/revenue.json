@@ -1,5 +1,5 @@
 {
- "ts": 1795988185,
+ "ts": 1795989940,
  "date": "2026-11-29",
  "apify": {
   "google-news-scraper": {
@@ -254,7 +254,7 @@
    "users": 2,
    "users30d": 1,
    "runs30d": 29,
-   "runs": 895,
+   "runs": 897,
    "ext_ok30d": 29,
    "ext_bad30d": 0,
    "ext_stats30d": {
