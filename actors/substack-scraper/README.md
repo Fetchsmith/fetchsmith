@@ -43,7 +43,7 @@ It talks to Substack's own public JSON endpoints — no login, no cookies, no he
 | `includeBodyText` | boolean | `true` | Fetch the full body and return clean plain text (one extra request per post). |
 | `includeBodyHtml` | boolean | `false` | Also return the original HTML body. |
 | `includeComments` | boolean | `false` | Also return each post's comments (charged at the lower `comment` rate, not the post rate). |
-| `maxCommentsPerPost` | integer | `50` | Cap on comments per post. |
+| `maxCommentsPerPost` | integer | `50` | Cap on comments per post. It caps what you **pay** for, not just what you receive — see the pricing note below. |
 | `includePublicationInfo` | boolean | `false` | Add the `publication*` profile fields (subscriber count, plan prices, author, bestseller tier) to every post row. One cached request per publication, not per post — and no extra charge. |
 | `audienceFilter` | string | `all` | `all`, `free` (public posts only) or `paid` (subscriber-only posts). |
 | `contentType` | string | `all` | `all`, `newsletter` (text posts only) or `podcast` (episodes only). Also works on `postUrls`, not just publication archives. A `thread` value exists for compatibility, but live testing across many publications (2026-09-29) found no post of that type in Substack's archive API — it's very likely to return 0 rows; use `all` and check `postType` on your results instead. |
@@ -199,7 +199,7 @@ Pay per result, split by item type so metadata-only and comment-heavy runs aren'
 | Leaderboard row (`leaderboardOnly`) | $0.0015 | $0.0013 | $0.001 | $0.0005 |
 
 - **Metadata-only** is charged automatically whenever `includeBodyText` and `includeBodyHtml` are both off. You still get all 20+ non-body fields (title, subtitle, dates, audience/paywall status, reactions, restacks, comment counts, tags, section, podcast URL and duration, cover image). Turn the body off when you only need an index of a publication's archive — it's also much faster, because no per-post request is made.
-- **Comments** are only charged when `includeComments` is on.
+- **Comments** are only charged when `includeComments` is on, and `maxCommentsPerPost` is a hard billing cap, not just an output cap: you are charged for the comments actually returned to you, never for the ones we fetched and discarded. A post with 287 comments scraped at `maxCommentsPerPost: 3` bills 3 comment events, not 287 — so a comment-heavy publication can't produce a surprise bill. (Verified live 2026-11-29.)
 - **Leaderboard rows** are the only event charged when `leaderboardOnly` is on — no article/detail requests happen in this mode at all.
 
 `maxResults` is a hard cap across every event type, so a run can never cost more than `maxResults × $0.002`. Nothing is charged for items that are filtered out or for failed requests.
