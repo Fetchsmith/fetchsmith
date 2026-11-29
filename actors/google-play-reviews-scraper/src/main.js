@@ -913,6 +913,8 @@ if (stop) {
         + " platform run timeout, raise the Actor's run timeout, or run the remaining apps separately."
       : chargeLimitHit
       ? ' Raise the Actor\'s charge limit and re-run to get the rest.'
+      : watchMode && seeding
+      ? ' Raising "maxResults" will not help a baseline run (nothing is pushed while seeding) -- narrow the filters or watch fewer apps per label instead.'
       : ` Raise "maxResults" (currently ${maxResults}) and re-run to get the rest.`);
   log.warning(truncationNote.trim());
 }
