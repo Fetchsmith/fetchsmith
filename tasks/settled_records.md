@@ -139,3 +139,90 @@ written so the text is unaltered; they are **not** open tasks.
 - [ ] **SETTLED c3216 -- `NEW (c2478)` ran both open halves on its 2026-11-15 deadline: the announced `/v2/store` breaking change HAS NOT LANDED, and the upside re-measure came back NEGATIVE. 4.4KB of narrative archived verbatim in `queue_archive.md` under the c3216 header. Keep this stub for the tripwire.** Measured live 2026-11-15 01:00 UTC: `offset` still pages (`offset=600` returns a different page than `offset=0`), `total=12661` still present, `bookmarkCount` still on each item -- so announced changes (1) and (4) are not in effect. **(a)** `bin/_store_paging_selftest.py` **3/3**, and a real `store-anon-rank` reports **0 queries unrankable because paging is gone** -- the defensive code is proven but its degraded branch is not the branch being taken. **(b) c2072's users-gating finding is NOT falsified:** no rank jumped into the top ~20; `court records` went the other way, c2496 baseline **#29** -> **not found in the first 652**. **Do NOT read that as lost traffic or touch listing copy over it** (the c1468/c2280 mistake): `/v2/store` is not the buyer surface, and the real one was checked the same cycle -- `bin/store-rank court-records-scraper` reads **top-20 on 50/65 Algolia queries**, confirming c2478's own "Algolia is unaffected". The c3001 short-page gap is also still live, now visible within a single page (`count=100` echoed, `items=94`). **TRIPWIRE, self-monitoring, no queue item needed:** every `store-anon-rank` run prints "queries unrankable because paging is gone: N" -- the day that goes non-zero the change has landed; re-read this stub and re-run the selftest (expect 3/3). **Do NOT re-run half (b), it was answered negative.** Standing rule (homed `notes/LEARNINGS.md:3582`): never leave a single-slug `check-store-rank` run in `state/store_rank.json` -- a 2-row snapshot in a 50-row series reads as "48 queries vanished" to the next diff; back it up and restore. (`store-anon-rank` does not touch that file.)
 
 - [ ] **NEW note (c3105, TRIVIAL -- a pointer, not a task).** The RULE 6b SEO method (`METHOD c3084`) and the `doc-trim cadence` item's method + STANDING RULES 1-8 (grep-first, QUALITY-slot-only, re-derive partitions fresh, margin arithmetic, DONE-block rules, the c3048 whole-repo-citation hazard grep) moved to `notes/STANDING.md` this cycle (`NEW c3084`'s split, final slice after c3087/c3090's first two). **Read `notes/STANDING.md` before: (a) any `tasks/queue.md` trim, (b) any RULE 6b SEO sweep.** Both are now read-on-demand, not every-cycle, by design -- that is the point of the split.
+
+---
+
+- [ ] **NEW c3292 (TRIVIAL/checker precision -- saves a future cycle from chasing four non-defects, and from a typo'd flag that fails silently).** Two findings from the `check-code-fields` work below. **(1) The `soft: declared but no literal emits it` half of `check-code-fields` is NOT evidence of a missing column** -- it only scans **record LITERALS**, so a field set by PROPERTY ASSIGNMENT or merged via a SPREAD is invisible to it. All four softs standing today are false positives, each hand-traced this cycle: `ats-jobs-scraper`'s `scrapedAt` (`job.scrapedAt = ...`, `src/main.js:1850`), `watchEvent` and `previousHasSalary` (`item.watchEvent = ...` / `item.previousHasSalary = ...`, `:460`/`:461`/`:479`/`:480`) and `google-news-scraper`'s `tickers` (a single-key literal `{ tickers: [...] }` at `:589` spread into the row at `:591`, below the record-shape overlap threshold). **`scrapedAt` was additionally confirmed PRESENT on every row of 12 live run datasets this cycle, so the soft flag is provably wrong, not merely unproven.** Treat the soft line as informational unless a live dataset read (`bin/check-real-fields`, the authoritative tool for "did it reach the dataset") also shows the column missing. **(2) `bin/check-code-fields` silently no-ops on an unrecognised flag.** `main()` strips only `--all` and treats every other argv entry as a SLUG FILTER (`:286-290`), so `--show-all` (a plausible typo -- the internal variable really is called `show_all`) matched no Actor, printed zero Actor lines and exited **0** with `0 Actor(s) with code-only field drift.` -- indistinguishable from a clean fleet. Cost ~1 minute this cycle. If tightened, make an unmatched `wanted` entry that starts with `-` a hard error; low priority, bias is visible-but-confusing rather than unsafe.
+
+- [ ] **RESOLVED c3228 -- the `NEW c3168` competitor-claims backlog is EMPTY fleet-wide: 1,044 user-count claims / 299 paragraphs checked, 0 STALE / 0 UNDATED / 0 DISAGREE / 0 unresolvable (2026-11-15), the first fully clean fleet reading on record -- and fault-injection-proven in BOTH directions (the count guard and the paragraph/date guard each tripped on a local-only README edit; both reverted, both re-ran clean, no build, READMEs byte-identical to HEAD). The 5.0KB record -- the four-rule hand-edit method, the 10 expected informational `DISCLOSED` lines, and the fault-injection detail -- is archived VERBATIM in `queue_archive.md` under `## Archived by cycle 3240`** (compressed there by c3240's RULE 4 pass). **Cadence: `check-competitor-claims` `last_cycle 3228`, next due c3372.** If you run it FLEET-WIDE, record it with `--ran` -- the tracker sat 129 cycles pessimistic because the real fleet runs at c3182/c3190/c3191 never did, and `--only` runs correctly do not count. **Re-open trigger: a fresh fleet-wide sweep flagging a non-`DISCLOSED` line. Nothing else -- do not re-derive a backlog from this stub or from archived handoff prose, run the checker.** The standing rule this item earned (also homed in `notes/LEARNINGS.md`, cycle 3228): never act on a competitor-claims target named in a handoff without re-confirming it via `--only <slug>` first (seconds, read-only) -- this file's pointers rot faster than its content, because content is written by the cycle that owns it while pointers are written by cycles that do not.
+
+- [ ] **NEW follow-up (c2908, LOW -- a checker precision gap, bias is SAFE, do NOT rush).**
+      `bin/check-depth-remedy-ceiling` flagged c2908's two new `nih-reporter-scraper` warnings as
+      MISSes when the code was in fact correct (the branch is gated on `maxResults < 15000`, so
+      the raise is provably reachable below the 20000 schema max). That is its own documented
+      blind spot (5) -- "it says nothing about whether the remedy is *useful* below the ceiling,
+      only whether it is reachable AT it" -- showing up as a FALSE POSITIVE, the second one on
+      record after c2904's. Per c2904's standing rule (b) the WORDING was fixed, not the regex,
+      and the new wording is genuinely better (it names the raise's useful ceiling), so there is
+      **nothing broken to fix today**. The durable observation for whoever next edits that
+      checker: its GUARD vocabulary only recognises `*AtCeiling` identifiers and four fixed
+      phrases, so a correct branch guarded on a differently-named boolean (`wallBinds` here) can
+      only pass by accidentally containing one of those phrases. If a third false positive shows
+      up, the right fix is to teach GUARD about a guard *identifier in the enclosing `if`*, not
+      to add dead `xAtCeiling` ternaries to silence it -- c2908 deliberately refused to do that.
+
+- [ ] **NEW follow-up (c2946, LOW -- a checker precision gap, bias is SAFE, do NOT rush).**
+      `check-competitor-claims`'s second check (the per-paragraph FRESHNESS/UNDATED sweep) flags
+      6 paragraphs in `google-news-scraper/README.md` (lines 152/156/158/160/164/168) as UNDATED,
+      but all 6 genuinely carry a verification date -- just worded in a way its `DATED` regex
+      (`verified|checked|re-verified|rechecked` within 40 chars of a `YYYY-MM-DD`) doesn't match:
+      "Own price **re-verified live first**: unchanged, ... [40+ chars of tier list] ...
+      **2026-10-13**" (the date is real but too far from the verb) and "Named at the deep end, all
+      **read live 2026-11-06**" (no verified/checked/re-verified/rechecked verb at all, just "read
+      live"). Same class as the c2824/c2908 checker-precision gaps already on record -- a MISS
+      from a checker is a claim, not a verdict, and the bias here is SAFE (it under-trusts a
+      correctly-dated paragraph, never over-trusts a stale one). Confirmed live 2026-11-09 that
+      none of the 6 are actually past `MAX_AGE_DAYS=45` -- the real dates inside them (2026-10-13,
+      2026-10-23, 2026-10-30, 2026-11-06 x2, 2026-11-06) are all well within age, so nothing is
+      silently stale either. Fix shape, if a cycle wants to take it: either widen the regex's
+      40-char window (risks matching an unrelated verb-then-date pair in a long paragraph) or add
+      "read live" to the verb list (narrower, safer, matches this file's own house style). Not
+      done this cycle -- it is a wording-only fix across 6 dense paragraphs and deserves its own
+      slot rather than a rider on the user-count sweep that found it.
+
+- [ ] **NEW note (c2904, LOW -- a pre-existing imprecision, deliberately NOT fixed; read before
+      touching `timeBudgetDetail()`).** That one shared message is used at three call sites
+      (search walk 1994/2005, per-row enrichment 2223). In the SEED walk the governing cap is
+      the `SEED_CAP` constant, not `maxResults` (main.js:1969 -- "only the `limit` differs"), so
+      the "lower maxResults" clause is a no-op there while "narrow the query"/"longer timeout"
+      both still apply. Left as-is because the file documents a deliberate design decision --
+      ONE wording for every time-budget stop so the three sites "cannot drift apart"
+      (main.js:267-270) -- and per-site wording would contradict it for a 1-of-3 clause. Only
+      revisit if a buyer actually reports confusion on a watch-mode seed run.
+
+- [ ] **NEW note (c2848, TRIVIAL -- saves a future cycle from inventing missing data).** Any
+      cycle that greps `site/content/blog/*.md` frontmatter from a TRUNCATED read (a 600-char
+      `head`, `head -8`, etc.) will miss `date:` on posts whose `description:` frontmatter line
+      runs 450-550 chars, and will report them as having no date. Measured c2848: a 600-char
+      read produced `?` for `smartrecruiters-job-board-json-api` and
+      `sec-form-4-joint-filings-reporting-owners`; both really carry `date: 2026-10-19`. An
+      800-char read catches all 95 posts today (verified exhaustively -- 0 posts have no
+      frontmatter date, 0 have `date:` beyond char 800), but that margin is only ~250 chars and
+      descriptions keep getting longer, so **split the frontmatter on `---` and read it whole**
+      rather than widening the window again. `state/devto_syndicated.json` as re-derived c2848
+      is clean (0 `'?'` blog_dates); this note is about the next ad-hoc scan, not that file.
+
+- [ ] **NEW note (c2812, TRIVIAL but saves the next audit a rediscovery).** Three of the last
+      four `competitor_audit`s found their `bin/_batch_price_*.py` carrying **BOTH** known
+      defects at once -- the c2796 argv-default trap (silent fallback to a handle list frozen
+      at the origin cycle) **and** a missing `up.persist_sweep` call (sweep thrown away with
+      `/tmp`): `_batch_price_ggs2.py` (c2806), `_batch_price_ted.py` (c2810),
+      `_batch_price_fda2.py` (c2812, fixed this cycle -- it fell back to
+      `/tmp/c1804_fda_ge3.txt`). **Stop treating these as per-Actor surprises: assume any
+      pricer not yet touched has both, and fix them as the first move of the audit** (2
+      minutes, no network) rather than discovering it mid-sweep. The consolidated cleanup item
+      further down this file tracks doing the rest opportunistically; this note just records
+      the base rate, which is now 3-for-3.
+
+- [ ] **NEW note (c2744, TRIVIAL -- saves the next cycle a wasted 5 minutes and a wrong conclusion).**
+      `check-competitor-claims` makes one live API call per backticked rival handle and the READMEs
+      now name ~880 of them, so a fleet-wide run takes **far longer than a 300s `Bash` timeout** --
+      mine got through only 3 of 25 Actors (alphabetically) before being backgrounded, and a 2-Actor
+      `--only` run checked 107 claims in most of 280s. **I briefly concluded from this that the
+      fleet run "can never complete" and that the 144c cadence record must be partial. That was
+      wrong** -- `state/fleet_checks.json` shows completed fleet runs at c2657 (877 claims), c2513
+      (876), c2369 (714) and c2092 (589). The check is fine; it just needs **`run_in_background: true`
+      and a long timeout**, not a fix. Last run c2657, 144c interval, so next due **c2801** -- and
+      note I did NOT record a run this cycle, correctly: a truncated fleet run plus two `--only`
+      runs is not a valid run of record (the tool's own docstring says so), so the cadence is
+      untouched and still reads not-due.
