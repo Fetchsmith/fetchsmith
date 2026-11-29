@@ -79,7 +79,7 @@ const FIELDS = [
   'contract-nature', 'classification-cpv', 'description-lot',
   'total-value', 'total-value-cur',
   'deadline-date-lot', 'deadline-receipt-tender-date-lot', 'deadline-receipt-expressions-date-lot',
-  'deadline-receipt-request-date-lot', 'links',
+  'deadline-receipt-request-date-lot', 'links', 'submission-url-lot',
   'procedure-identifier', 'change-reason-description',
 ];
 
@@ -288,7 +288,7 @@ function pickNoticeUrl(links) {
 
 // Apify's CSV/Excel export splits an array field into numbered columns
 // (field/0, field/1, ...), which is awkward to read and shifts columns
-// between rows with different array lengths. `flatten` joins these 4
+// between rows with different array lengths. `flatten` joins these 5
 // array fields into a single comma-separated string instead, at the cost
 // of losing the ability to reference individual entries in JSON.
 function maybeFlatten(arr) {
@@ -361,6 +361,15 @@ function normalize(notice) {
     pdfUrl: pickLink(notice.links, 'pdf'),
     htmlUrl: pickLink(notice.links, 'html'),
     xmlUrl: pickLink(notice.links, 'xml'),
+    // The buyer's own e-procurement portal link(s) for THIS procedure — where the
+    // tender specification documents actually live and where a bid is submitted.
+    // TED publishes it per lot, so a multi-lot notice repeats the same URL once per
+    // lot (34/250 notices carried >1 entry in a 2026-11-29 measurement, and the
+    // extras were usually byte-identical duplicates) -- hence dedupe(). Populated
+    // only on call-for-competition notices, which is the point: 126/129 cn-standard
+    // vs 0/98 can-standard (award notices, nothing left to submit to) in the same
+    // sample. See the submission-portal FAQ for the full fill-rate breakdown.
+    submissionUrls: maybeFlatten(dedupe(notice['submission-url-lot'])),
     procedureIdentifier: notice['procedure-identifier'] ?? null,
     changeReasonDescription,
   };

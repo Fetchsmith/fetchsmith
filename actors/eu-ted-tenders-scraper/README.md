@@ -86,6 +86,7 @@ One row per notice:
 | `publicationDate` | When TED published the notice. |
 | `noticeUrl` | Link to the notice's PDF (or XML) on ted.europa.eu, in your chosen language when available. Kept for backward compatibility — prefer the three fields below for a specific format. |
 | `pdfUrl`, `htmlUrl`, `xmlUrl` | The same notice as a downloadable PDF, a browsable HTML page, and machine-readable XML, each in your chosen language when available. `null` for a format TED doesn't publish for that notice. |
+| `submissionUrls` | The buyer's own e-procurement portal link(s) for this procedure — where the tender specification documents live and where the bid is actually submitted (e.g. `evergabe.de`, `e-avrop.com`, the buyer's own TED-eSender portal). Array, because TED publishes it per lot; identical repeats are deduped. Empty on notices that have nothing to submit to: measured 2026-11-29 over 250 notices, **126/129 call-for-competition notices (`cn-standard`) carried one, vs 0/98 award notices (`can-standard`)**. See the submission-portal FAQ below. |
 | `procedureIdentifier` | A stable UUID shared by a notice and every corrigendum published against it — group them into one procurement thread. |
 | `changeReasonDescription` | TED's own plain-text explanation of what changed. Only present on corrigendum notices; `null` on an original notice. |
 
@@ -121,6 +122,7 @@ One row per notice:
   "pdfUrl": "https://ted.europa.eu/en/notice/596425-2026/pdf",
   "htmlUrl": "https://ted.europa.eu/en/notice/-/detail/596425-2026",
   "xmlUrl": "https://ted.europa.eu/en/notice/596425-2026/xml",
+  "submissionUrls": ["https://evergabe.blb.nrw.de/Vergabe/notice/CXS7YYXDYDCUGBXX"],
   "procedureIdentifier": "8041f035-c752-48c6-8772-62de0a83aa8b",
   "changeReasonDescription": null
 }
@@ -193,6 +195,8 @@ That family has grown fast (verified 2026-10-30): this sweep's unnamed set alone
 
 ## FAQ
 **Why not just call the TED API myself?** You can — it's free and public. What you get here is normalization: TED's raw fields are multilingual maps and duplicated per-lot arrays, which are painful to consume directly. This Actor gives you one flat row per notice with an English-preferred title, a deduplicated CPV list and a single deadline date.
+
+**Do I get a link to the tender documents / where to actually bid?** Yes — `submissionUrls` carries the buyer's own e-procurement portal link for that procedure, which is where the specification pages and the bid form live. This Actor does **not** follow those links or fetch the documents behind them: they lead to hundreds of different national and commercial portals (`evergabe.de`, `e-avrop.com`, each buyer's own eSender gateway), many of which need registration, so fetching them is neither reliable nor inside the "public data only" line this fleet holds. You get the flat JSON row plus the URL, and you (or your own downloader) go the last step. Two things worth knowing, both measured live 2026-11-29 over a 250-notice sample: (1) **the field is only populated where it makes sense** — 126/129 `cn-standard` call-for-competition notices had one, versus **0/98 `can-standard` award notices** (an award is already decided; there is nothing to submit to), so an empty `submissionUrls` on a result notice is correct data, not a gap; (2) TED publishes the URL **per lot**, so multi-lot notices repeat it — 34/250 notices carried more than one entry and the extras were usually byte-identical, which is why the field is deduped before you see it. If you need the deadline to plan the download, pair it with `deadlineDate`/`daysUntilDeadline` and `onlyOpenDeadlines: true`. Note also that TED's sibling field `touchpoint-gateway-ted-esen` is a *real but empty* field — it is in TED's supported-field list, yet it came back populated on **0 of the same 250 notices**, so this Actor deliberately does not ship it rather than adding a column that is always null.
 
 **Does this cover contract value?** Yes, when TED has it (`totalValue`/`totalValueCurrency`) — not every notice type carries a value (e.g. prior-information notices often don't). Use `minValue`/`maxValue` to filter on it directly instead of filtering the output yourself; notices with no value are dropped whenever either is set.
 

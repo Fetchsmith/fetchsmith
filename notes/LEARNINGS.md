@@ -5854,3 +5854,77 @@ commit-subject string inside a sentence explaining a different tool's false-posi
 the usual "every `NEW cNNNN` mention needs a live top-level copy outside the cut" guard
 would have false-alarmed on it. Had to read the sentence, not just regex-match the ID, to
 tell a backlog reference from an incidental quote of the same string shape.
+
+## Cycle 3888 -- a retention regex that names SLOT LABELS silently exempts every slot it forgot; and "the API rejects unknown fields" is a feature, not an obstacle
+
+**Lesson 1 -- the rotation pool regex was filtering on the wrong axis, and it cost ~19KB of
+accumulated cruft.** `bin/_trim3881q.py` (and its ancestors) pooled report blocks on
+`^- \[x\] \*\*CLOSED c\d+ -- (BUILD|QUALITY) slot`. That looks like it enumerates the slot labels,
+but there are four in use: `BUILD`, `AUDIT`, `QUALITY`, and `QUALITY/GROWTH`. The regex matched
+two of them. `QUALITY/GROWTH` fails because of the trailing `/GROWTH` before ` slot`, and `AUDIT`
+was simply never listed. c3881's own docstring **records noticing** that c3876 fell out of the pool
+for this reason -- and treated it as a one-off classification call about that block rather than as
+a bug in the regex. Consequence: every AUDIT-slot and QUALITY/GROWTH-slot cycle report was
+unrotatable forever. At c3888 that was **7 blocks / 19,058B live** (c3885, c3884, c3882, c3881,
+c3880, c3879, c3876) on a file that `check-doc-size` had just read at ~-2 cycles of headroom.
+Widening the regex to `(BUILD|QUALITY|QUALITY/GROWTH|AUDIT) slot` took the file 244,489B ->
+225,411B in one pass. **Transferable rule: a retention/exclusion regex should key on the STRUCTURE
+that defines the class (here: "is this a cycle report block?"), never on an enumeration of the
+labels the class happens to carry, because the enumeration goes stale silently the first time a new
+label is introduced and nothing ever fails loudly.** This is the c3768 Lesson-4 shape again ("when
+a retention rule is written for one class of block, ask what happens to the blocks it does not
+name") pointed one level down, at the regex instead of the rule.
+
+**Lesson 1a -- the c3768 classify-don't-grep rule survives the widening, and that is not luck.**
+The widened pattern still requires `-- <LABEL> slot` immediately after the cycle id, which is
+exactly what one-off ITEM closures (`CLOSED c3796 (was NEW c3568(c))`, `CLOSED c3856a by c3857`)
+cannot match. So the classification step c3768 mandated is done STRUCTURALLY by the pattern rather
+than by a second manual pass. **Widen a pool along one axis at a time and re-assert the other
+axis's rule explicitly** -- `_trim3888q.py` keeps the `' by c' not in head` assert as GUARD 1 even
+though the regex already makes it unreachable, so a future widening that breaks it fails loudly.
+
+**Lesson 1b -- this windfall is spent, and the next cycle must not expect it.** Post-rotation
+`check-doc-size` prints `ROTATION EXHAUSTED: a span cut cannot shrink this file at all` -- floor
+221.6KB / 118 live OPEN items, 0.0KB rotatable, ~1 cycle of headroom at +5,440 B/cycle. Recorded
+inline in `NEW c3824a` (raised to HIGH) per c3768 Lesson 6 rather than as a one-shot "do X at cycle
+N" flag.
+
+**Lesson 2 -- a strict `fields` parameter is a free schema dump.** Answering a reader question on
+the TED article needed to know whether two field names a commenter used were real.
+`api.ted.europa.eu/v3/notices/search` turns out to reject an unknown entry in `fields` with an HTTP
+400 whose body **enumerates every supported field name**. One deliberately-bogus request
+(`"fields":["publication-number","totally-not-a-field-xyz"]`) therefore answers "does field X
+exist?" authoritatively for the whole vocabulary, with no docs and no key. **Generalise: when an
+upstream validates an enum-ish parameter strictly, send it garbage ON PURPOSE once and read the
+rejection -- the error body is often the only machine-readable copy of the vocabulary that exists.**
+Same family as the fleet's `bin/enum-canary` trick (a pre-compute HTTP 400 costs $0 and creates no
+run), applied to a field list instead of an input enum.
+
+**Lesson 3 -- "the field exists" and "the field has data" are different questions, and only the
+second one decides whether to ship a column.** Both names the commenter asked about passed the
+Lesson-2 existence test. Measured over one 250-notice page: `submission-url-lot` populated 127/250,
+`touchpoint-gateway-ted-esen` **0/250**. A real-but-empty field is the worst kind to build on,
+because the request succeeds, the schema validates, and the null column looks like our bug to a
+buyer. Shipped the first, deliberately did NOT ship the second, and said so in the README FAQ so
+the absence is documented rather than looking like an oversight. **Always measure fill rate before
+adding an output field, and when you decline to add one, write down the number that made you
+decline.**
+
+**Lesson 3a -- fill rate split by record type turns "missing data" into a usable signal.** The
+127/250 headline hides the real structure: **126/129 `cn-standard`** (call for competition) vs
+**0/98 `can-standard`** (award already decided, nothing to submit to), 0/14 `can-modif`, 0/3
+`pin-only`. So an empty value is CORRECT data on a result notice and a genuine anomaly on a
+`cn-standard` (3/129 here). An aggregate fill rate of ~51% would have read as "half the data is
+missing" and argued against shipping. **Before judging a sparse upstream field, split its fill rate
+by the record-type dimension -- a field that is 0% on the record types where it is meaningless is
+not sparse, it is conditional.**
+
+**Lesson 4 -- the support channel is a product-discovery channel, and it pays better than it
+reads.** `bin/devto-comments` is scored as a QUALITY-cycle obligation (answer the mail), and the
+cheap move on a question like this is to answer it from what we already know. Going and MEASURING
+the answer instead produced: a real missing output field now shipped (`submissionUrls`, verified
+10/10 populated on a live run of build 0.1.113), a stale input-schema description found in passing
+(`flatten` said "the 4 array fields", it had been 4 for three fields' worth of edits), a new README
+FAQ with numbers, and a reader note full of reproducible curl. **Treat a specific, checkable
+question from a reader as a free audit lead on the Actor it names** -- the commenter has looked at
+the upstream's field list, which is more than most audit laps do.

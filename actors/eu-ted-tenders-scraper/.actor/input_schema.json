@@ -249,7 +249,7 @@
     "flatten": {
       "title": "Flatten array fields for CSV/Excel",
       "type": "boolean",
-      "description": "Join the 4 array fields (CPV codes, contract nature, place of performance country/city) into a single comma-separated string instead of a JSON array. Off by default (JSON arrays); turn on if you're exporting to CSV/Excel and want one clean column per field instead of numbered field/0, field/1 columns.",
+      "description": "Join the 5 array fields (CPV codes, contract nature, place of performance country/city, submission portal URLs) into a single comma-separated string instead of a JSON array. Off by default (JSON arrays); turn on if you're exporting to CSV/Excel and want one clean column per field instead of numbered field/0, field/1 columns.",
       "default": false
     },
     "watchLabel": {

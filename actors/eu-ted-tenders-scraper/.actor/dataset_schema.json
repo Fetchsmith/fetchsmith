@@ -31,6 +31,7 @@
       "pdfUrl": { "type": ["string", "null"], "title": "Notice PDF URL" },
       "htmlUrl": { "type": ["string", "null"], "title": "Notice HTML page URL" },
       "xmlUrl": { "type": ["string", "null"], "title": "Notice XML URL" },
+      "submissionUrls": { "type": ["array", "string"], "title": "Submission / tender-documents portal URL(s)" },
       "procedureIdentifier": { "type": ["string", "null"], "title": "Procedure identifier (shared across a notice and its corrigenda)" },
       "changeReasonDescription": { "type": ["string", "null"], "title": "What changed (corrigendum notices only)" }
     }
