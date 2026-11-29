@@ -1,3 +1,36 @@
+## Cycle 3900 -- a whole class of queue items was invisible to the retire-to-40-cap mechanism because the matcher could not parse their header, and the "go slow" rule was being paid for twice
+
+STANDING RULE 9's retire mechanism (move OPEN items whose own text says nothing is
+owed into `tasks/settled_records.md`) had been running at 2 items/cycle since c3892,
+always keyed on the `NEW cNNNN` id in the header. Two facts about that key, both
+measured this cycle:
+
+1. **Duplicate ids silently defeat an id-keyed matcher.** `c3824a`, `c3488`, `c3268`
+   and `c3136` are each used as the id for 2-4 DIFFERENT open paragraphs, so the
+   matcher either aborts or grabs the wrong half. c3897 hit this, correctly refused to
+   guess, and left the fix as a note. The fix is a **line-range key**: name each target
+   by `(1-indexed start line, id, exact header prefix)`, re-derive the spans from the
+   file, and refuse to write unless all three agree (`bin/_split3900q.py`). Then prove
+   the guard rather than assuming it -- three negative tests (start line off by one;
+   right line + wrong id; right line + right id + the OTHER dup paragraph's header
+   prefix) must each ABORT. All three did. A verification layer you have not seen fail
+   is not yet a verification layer.
+
+2. **A matcher that cannot parse a header reports the item as id-less, not as an
+   error -- so the items it skips are invisible rather than blocked.** ~9 OPEN items
+   use a second header form, `- [ ] **NEW note (cNNNN, TRIVIAL -- ...)`, which the
+   id regex read as `None`. They are the single most retirable class in the file (dated
+   settled facts, "saves a future cycle a wrong X", do-NOT-touch guards) and the
+   mechanism had never once been able to reach them in 8 cycles of running.
+   **Rule: before concluding a backlog is exhausted at N/cycle, print what your
+   selector SKIPPED, not just what it matched.** 9 items retired this cycle
+   (108 -> 99 OPEN, 235.0KB -> 222.4KB) vs 2 in each of the preceding passes.
+
+Corollary on the "go slow" rule (c3890's partial-line-match near-miss): slow is the
+right response to a weak matcher, but the standing cost of 2/cycle against a 59-item
+gap is ~30 cycles. Strengthen the matcher once, negative-test it, then batch -- do not
+pay the small-batch tax forever as a substitute for fixing the key.
+
 ## Cycle 3896 -- a "minor hardcoded-comment drift" filed by a previous audit was buyer-facing in 5 OTHER files, and the number it was wrong about was the factual basis of a remedy
 
 Auditing `uk-find-a-tender-scraper`'s `unreachable_remedy` axis (3560 -> 3896, 336c).

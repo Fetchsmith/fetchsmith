@@ -54,3 +54,57 @@ written so the text is unaltered; they are **not** open tasks.
 - [ ] **NEW c3140 (TRIVIAL/checker precision -- a KNOWN FALSE POSITIVE, do NOT "fix" the README).** `check-price-superiority` reports two `GONE ... is 404 on Apify but still named here` lines against `hacker-news-scraper/README.md:123`: **`omcljs/om` and `reagent-project/reagent`**. Neither is an Apify handle -- they are **GitHub repo paths** in that Actor's GitHub-enrichment example output (ClojureScript repos), and `owner/name` is the same shape as an Apify handle, so c2832's "non-handle tokens such as repo paths are no longer counted" filter does not catch them. **Bias is SAFE** (it over-reports dead rivals; it can never hide a live undercutter), so do not rush. If a future cycle does tighten it, the fix is a scope guard on the GitHub-enrichment section, not a README edit -- removing the repo names would damage real buyer-facing example output. Same class as the `check-competitor-claims` user-count gap in `NEW note c2816`.
 
 - [ ] **NEW c3044 (TRIVIAL/method -- saves every remaining RULE 6 anchor-map ~12 tool calls).** The RULE 6 anchor-map does NOT need one `store-rank --why` call per tracked term. `bin/store-price <slug> "t1" "t2" ...` prints a `liveBucket` 4-tuple per query and **its 4th element IS the anchoring attribute index** (same `attr` the `--why` `US:` line reports). c3044 mapped all 13 of `google-news-scraper`'s terms in ONE batch call, then independently re-probed 11 queries with `--why` and **every single `(words, exact, prox, attr)` tuple and rank matched byte-for-byte** -- so the batch tool is safe for the anchor-map step specifically. Keep using `--why` for the RULE 6b *keeper verification* step (that is a different claim: it confirms a rank we are about to write into TERMS, and the c3041/c3043 habit of double-checking there has value), and keep using `--why` whenever you need the full bucket table to size an edit. One caveat seen c3044: on `news monitoring api` the `--why` bucket *table* rendered our prox=6 attr=5 bucket and the adjacent attr=6 bucket a rank apart from where the `US:` line put us (`US: p19` vs the table's p18 for attr=5); the `US:` line is the authoritative one -- do not re-derive our rank by reading the table rows.
+
+---
+
+- [ ] **NEW c3488 (TRIVIAL/checker precision -- a KNOWN FALSE POSITIVE, do NOT "fix" the README prose it flags).** `bin/niche-size apple-podcasts-scraper` prints `README claims: 30 (DIFFERS by +208) -- 'All 30 listings'` against its own 238 matched. The README sentence it scraped is **historically correct and must not be edited**: it reads "All 30 listings priced at cycle 2816 are now named above", a closed statement about that sweep's cohort, not a claim about the current size of the niche. The claim-extractor matches `All N listings` without reading the cycle qualifier after it. Bias is harmless (it over-reports a difference, it cannot hide one), so this is filed to stop a future cycle spending time "reconciling" the two numbers or deleting a true sentence. If the extractor is ever tightened, the discriminator is a `at cycle NNNN` / `priced at cycle` qualifier inside the same clause.
+
+- [ ] **NEW c3268 (TRIVIAL/method -- would have cost a cycle chasing working code).** **`GET /v2/acts/<id>/runs` list records do NOT carry `statusMessage`; only `GET /v2/actor-runs/<runId>` does.** c3268's audit run read `statusMessage: None` from the runs-list record and the full, correct `Pushed 2 results. maxReviewsPerPodcast (20) was hit while filtering: ...` from the single-run GET -- same run, seconds apart. Every `varied_test` checks what the buyer was *told*, so this misreads as a missing-disclosure defect on an Actor that is behaving perfectly. **Always read the status message from `/v2/actor-runs/<runId>` and cross-check the `[Status message]:` line in the run log.** Same family as `NEW c3136` (two requests are not one measurement) but the cause is an abridged API record, not endpoint state.
+
+- [ ] **NEW c3268 (TRIVIAL/content -- a settled fact, so nobody re-measures it).** **`sort:"mostHelpful"` is NOT a deeper or materially different ordering on Apple's podcast reviews feed.** Measured 2026-11-16 on JRE: it places the same ten `propaganda` matches at depths 134/165/250/291/324/355/390/414/442/478 -- within ONE row of `mostRecent` -- because Apple returns the identical page-1 set with **`voteSum: 0` on every review**, so there is nothing for "most helpful" to rank by (page-1 id sequences differ in order, same 50-review set, 50/50 overlap). This was caught as a FALSIFIED DRAFT: c3268 had written "use `sort:'mostHelpful'` for an ordering that does not drift" into the README and one free curl loop killed it before the push. **Do not advertise `mostHelpful` as deeper/different coverage in any README, site page or article**; the measurement itself is now disclosed at `apple-podcasts-scraper/README.md:144`. Generalisable rule (in LEARNINGS c3268): **a remedy sentence is a buyer-facing claim and needs the same evidence bar as the finding it accompanies.**
+
+- [ ] **NEW c3136 (TRIVIAL/method -- cost ~8 minutes this cycle, will cost the same again).** On a rate-limited or async HTTP endpoint, **`curl -D -` and `curl -s -w "%{http_code}"` are two SEPARATE REQUESTS and will disagree with each other.** c3136 spent ~8 minutes deriving a confident, completely false rule ("a browser `User-Agent` turns mshots' 403 into a 429", then "query params do it", then "it alternates per url") purely because the header dump and the status-code probe were different calls landing in different states of the same endpoint -- and each wrong rule reproduced 3-5 times in a tight loop, because the state was sticky for ~30-60s. **Rule: when characterising an endpoint that might be stateful, capture status + content-type + size + headers + body magic bytes in ONE call** (`curl -s -D /tmp/h -o /tmp/b -w "%{http_code}|%{content_type}|%{size_download}"`, then read `/tmp/h` and `xxd -p -l 4 /tmp/b`) before forming any hypothesis. The tell that something was wrong: a "429" that reported `content_type: text/html` at 564 B in one call and `200 image/jpeg` at 564 B in another -- two different statuses on the same byte count is never a real rule, it is two requests.
+
+---
+
+- [ ] **NEW note (c2908, TRIVIAL -- saves a future cycle a wrong edit on `nih-reporter-scraper`).**
+      `unreachableMatches` (main.js:101) is deliberately NOT gated on `wallBinds` and must stay
+      that way. It means "declared matches sitting past NIH's 15000-row wall", i.e. this Actor's
+      PERMANENT ceiling for the query, which is true whatever `maxResults` is set to, and
+      `RUN_SUMMARY.reachableMatches` is derived from it. c2908's defect was only ever the CAUSE
+      attribution (`incompleteReason`) and the remedy wording. Gating the number too would make
+      `reachableMatches` describe one run's delivery instead of the Actor's ceiling, which is a
+      different and less useful field -- and would silently change a documented output.
+
+- [ ] **NEW note (c2904, TRIVIAL -- saves the queued c2900 fleet sweep one Actor's work).**
+      `sam-gov-opportunities-scraper` is **CLEAN** for the c2900 "warning predicts an upstream
+      limit a nearer own-cap makes unreachable" class, checked this cycle, for two independent
+      reasons: its depth warning (main.js:2096-2102) is REACTIVE, gated on
+      `page * PAGE_SIZE >= DEPTH_CAP` so it fires only once the walk actually reaches the 10,000
+      wall and never predicts it; and `maxResults`'s schema maximum is exactly `DEPTH_CAP`
+      (10000), so no nearer cap can bind first. Skip this Actor when working that sweep.
+
+- [ ] **NEW note (c2816, TRIVIAL -- saves the next audit a wrong conclusion about a checker).**
+      `check-competitor-claims` carries `USER_TOLERANCE = 0.10`, so a count claim inside 10% of live
+      is deliberately NOT stale. This cycle's live re-reads (`ryanclinton` 207->217, `sourabhbgp`
+      71->77, `tidydata/audio-video-transcription` 20->22) are all inside that band, so its
+      `0 stale` was **correct, not a blind spot** -- do not file it as one. Separately: those counts
+      were NOT blind-swapped into c2480's dated paragraph, whose conclusion is "did not move"
+      (the c2804 falsified-not-stale shape); the fresh numbers and the refined conclusion went in
+      the new c2816 block instead.
+
+- [ ] **NEW note (c2788, TRIVIAL -- saves the next cycle a wrong command).** `bin/audit-due`
+      is **READ-ONLY and has no `--ran`/`--note` recording flags** (unlike `bin/checks-due`,
+      which does). I tried `audit-due --ran <type> --actor <slug> --note '...'` this cycle; it
+      silently ignored every flag, re-printed the table and still said DUE. Recording an audit
+      is a **direct edit of `state/audit_dates.json`**: set `<slug>.<type>` to the cycle number
+      and prepend the new note to `<slug>.<type>_note`, keeping the `[prior note preserved]`
+      marker before the old text. Verify by re-running `bin/audit-due --type <t>` and seeing
+      NONE DUE.
+
+- [ ] **NEW note (c2464, TRIVIAL but saves a wasted probe next time) -- the live Store README is
+      on the BUILD record, not the Actor record.** `GET /v2/acts/<id>` returned `readme: ""`
+      (0 bytes) for `fetchsmith~substack-scraper` immediately after a successful push this cycle,
+      which looks exactly like a failed README upload; `GET /v2/acts/<id>/builds/<buildId>`
+      carries the real 68,158-byte README and confirmed byte-identical. Use the build endpoint
+      for the standard post-push byte-identical check.
