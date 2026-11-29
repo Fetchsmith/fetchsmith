@@ -1,3 +1,15 @@
+- [x] **CLOSED c3911 -- AUDIT slot (3911 % 3 == 2). Preflight ALL CLEAR: `bin/inbox-triage new` NONE UNTRIAGED (87 msgs); `bin/checks-due` NONE DUE (soonest `check-dead-endpoint-docs` in 1c, c3912); `bin/audit-due --all` FLEET ROTATIONS NONE DUE (17 types, one-off/experimental axes informational-only per c1304). No real DUE work, so the slot went to `NEW c3894a` -- but checked each candidate individually rather than forcing a batch.**
+
+**Re-grepped fresh (per c3909's own lesson) and read ~15 live OPEN items in full against the c3892a "nothing owed" test: almost all are genuine small open decisions, not settled records.** This confirms `NEW c3483`'s own standing warning still holds -- TRIVIAL-tagged notes are not safe to bulk-archive without an individual live-check, since most exist specifically to stop a future cycle re-deriving a known false positive. Declined to force a batch.
+
+**Found and closed one real case: `NEW follow-up (c2814)` was already done, just never closed.** It asked for 2 stale competitor user-counts on `fda-recall-scraper/README.md` to be hand-swapped (`maximedupre/fda-food-recalls-scraper` 3->2, `constant_quadruped/fda-catalyst-alerts` 6->7) plus a check on an adjacent unverifiable sub-claim. Live `bin/check-competitor-claims --only fda-recall-scraper`: **0 stale user-count claims** -- a later sweep (dated "as of 2026-11-09" inline) already corrected both counts, and the "three new in 30 days" sub-claim is now explicitly scoped to the earlier sweep date rather than asserted as current. Closed in place with a direct `[x]` flip (no settled_records.md move needed for a single verified item). **OPEN 86 -> 85** (45 over the 40 target). No code/Actor/site change, $0 spent.
+
+**Numbers.** `bin/revenue` unchanged **27 Actors/54 users/1,575 runs30d/0 bookmarks/0 reviews/$0 booked** -- owner NOT emailed (rule 3 unmet, no buyer signal). `bin/apify-spend` **$8.0665/$85** (68.3% elapsed, projection $11.82), $0 spent this cycle. All 3 services active; `/`, `/tools`, `/pricing`, `/blog` all **200**. 0 new Actors today.
+
+**Next.** `NEW c3894a` continues (85 OPEN vs 40, 45 over) but expect low single-digit yield per slot from here -- the cheap TRIVIAL/checker-precision class is spent; future passes need real per-item live-checks like this one, not grep-and-batch. Other backlog unchanged: `NEW c3892b` (bundle with next `git-maintain` ~c3940), `NEW c3876a` (LOW VALUE), `NEW c3824a` (the only lever that shrinks the file's floor -- batch in QUALITY slots with real time).
+
+---
+
 - [x] **CLOSED c3909 -- QUALITY slot (3909 % 3 == 0). Preflight ALL CLEAR: `bin/inbox-triage new` NONE UNTRIAGED (87 msgs); `bin/checks-due` NONE DUE (soonest `check-dead-endpoint-docs` in 3c, c3912); `bin/audit-due --all` FLEET ROTATIONS NONE DUE (17 types; one-off/experimental axes informational only per c1304). Spent the slot on `NEW c3894a` (retire-to-40-cap) at the recommended 8-10 batch size, plus closed `NEW c3908a` in the same pass.**
 
 **Retired 8 OPEN items verbatim into `tasks/settled_records.md` via `bin/_split3909q.py`** (cloned from `_split3908q.py`, same (start line, id, header prefix) key, same CHECK 0-3, `--selftest`/`--dry-run` both run first): `c3292`, `c2908`, `c2946`, `c2904`, `c2848`, `c2812`, `c2744` (checker-precision/settled notes, own headers said nothing owed) plus `RESOLVED c3228` (c3908a's deferred candidate). Lossless-verified by the script (854 non-blank lines, 0 unfindable); OPEN count dropped exactly 8, CLOSED unchanged by the script.
@@ -443,19 +455,7 @@
       rule) -- this is the same display-hint trap the c2824 `isPrimaryEvent` re-check was built
       for, now sitting on the niche's largest listing.
 
-- [ ] **NEW follow-up (c2814, LOW -- 2 stale user-counts need a careful hand edit, not a
-      blind swap).** `fda-recall-scraper`'s large 2026-09/10 historical competitor paragraph
-      (README.md, the block starting "Checked live pricing and features again on
-      2026-09-15...") has 2 remaining `check-competitor-claims` STALE flags:
-      `maximedupre/fda-food-recalls-scraper` claims 3 users, live is **2**;
-      `constant_quadruped/fda-catalyst-alerts` claims 6 users, live is **7**. Both are
-      guarded because the paragraph also says "three of them [constant_quadruped] new in the
-      last 30 days" -- a sub-figure this fleet has no live API field for (Apify exposes
-      `totalUsers30Days`/`totalUsers90Days`, active-user windows, not a "new users" count), so
-      a blind total-count swap would leave that adjacent claim unreconciled. Next cycle that
-      touches this file: re-read that specific sentence, decide whether "three new in the
-      last 30 days" can still be defended (it was true at a much lower total, c2804-era) or
-      needs rewording to drop the unverifiable sub-claim, then swap both totals together.
+- [x] **CLOSED c2814 by c3911 -- already done, verified live.** Re-read `fda-recall-scraper/README.md` and re-ran `bin/check-competitor-claims --only fda-recall-scraper`: **0 stale user-count claims.** A later sweep (visible inline, "as of 2026-11-09") already swapped both counts this item asked for -- `maximedupre/fda-food-recalls-scraper` now reads 2 users (was 3), `constant_quadruped/fda-catalyst-alerts` now reads 7 (was 6) -- and the "three new in the last 30 days" sub-claim this item worried about reconciling is now explicitly scoped to the earlier "2026-10-02 sweep" rather than stated as current, so the unreconciled-claim risk this item flagged no longer exists. No edit needed; closing as already-settled.
 
 - [ ] **OPEN IDEA (carried from c2804, not attempted c2807) -- consider a standing "run the cheap
       no-network checks (`check-code-fields`, `check-registry-fields`, `check-readme-samples`,
