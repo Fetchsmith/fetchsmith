@@ -12,12 +12,22 @@ const input = (await Actor.getInput()) ?? {};
 // can't eat the whole budget. Declared this early because the watch-lock-contention Actor.fail()
 // below (acquireWatchLock) can fire before any later const would exist.
 const STATUS_MESSAGE_MAX = 500;
+// Every buyer-facing explanation this Actor produces goes through here, so recording the clamped
+// result is the one place that captures all 15 setStatusMessage call sites (plus the watch-lock
+// Actor.fail) without touching any of them. It exists so the `webhookUrl` payload can carry the
+// SAME text the Console shows: cycle 3924 shipped a zero-row CAUSE message to the status-message
+// channel only, and a pipeline that listens solely on the webhook saw `pushed:0` with no reason.
+let lastStatusMessage = null;
 const clampStatusMessage = (msg, suffix = '') => {
   const budget = STATUS_MESSAGE_MAX - suffix.length;
-  if (msg.length <= budget) return msg + suffix;
+  if (msg.length <= budget) {
+    lastStatusMessage = msg + suffix;
+    return lastStatusMessage;
+  }
   const cut = msg.slice(0, budget - 4);
   const lastSpace = cut.lastIndexOf(' ');
-  return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+  lastStatusMessage = `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+  return lastStatusMessage;
 };
 const echoCap = (s, max = 60) => (s.length > max ? `${s.slice(0, max).trimEnd()}...` : s);
 
@@ -1526,6 +1536,15 @@ if (webhookUrl) {
     finishedAt: new Date().toISOString(),
     pushed,
     scanned,
+    // The three fields a webhook-only consumer cannot otherwise get. `failed` is the run's real
+    // terminal status (the Actor.fail below is what sets it, and it happens AFTER this POST), and
+    // `statusMessage` is verbatim the text the Console shows -- including the zero-row cause and
+    // the widen-this-filter remedy. Without them `pushed:0` is ambiguous between "no trademark
+    // matches" and "the run broke partway", which is the difference between re-running with a
+    // wider filter and re-running unchanged.
+    failed: Boolean(runError),
+    errorMessage: runError ? String(runError) : null,
+    statusMessage: lastStatusMessage,
     watchLabel: watchMode ? watchLabel : null,
     watchSeeding: watchMode ? seeding : null,
     watchNewCount: watchMode && !seeding ? pushed - changedCount : null,

@@ -6359,3 +6359,37 @@ checker, and manually inspect every new hit — a pattern tuned on n=1 is a gues
 blind-spot list a checker's own docstring carries is the right place to record which generalization
 was tried, why it was rejected, and exactly which real files proved it too broad, so a future cycle
 doesn't re-propose the same over-broad version.
+
+## cycle 3928 — a notification channel inherits none of the explanations you ship to the other channel, and "0 mentions in the audit notes" is the cheapest way to find the feature nobody has ever tested
+
+`trademark-search-scraper`'s `webhookUrl` was picked by censusing the Actor's own `audit_dates.json`
+notes for all 15 of its input names: it was the only input with **zero mentions on any axis**. That
+census costs one `python3 -c` and has now chosen the target for two consecutive real defects (c3924
+picked `registrationNumber` the same way). Prefer it over picking an input by intuition — the notes
+already encode what every past cycle actually exercised.
+
+**The defect, which a test would have found more slowly than a code read.** The payload carried
+counts only (`pushed`/`scanned`/watch fields). So (a) the zero-row **cause** message c3924 spent a
+whole cycle writing ("0 results because no trademark term was given, NOT because TMview has no
+match") existed only on the status-message channel, and a webhook-only consumer got `pushed:0` with
+no reason; and (b) because the POST deliberately fires *before* `Actor.fail` (good design — a broken
+run still notifies), a FAILED run and a clean empty run posted **byte-identical bodies**. Fix: add
+`failed`/`errorMessage`/`statusMessage`. Verified live on the deployed build on both the zero-row
+arm (full 396-char cause message arrived verbatim) and the delivering arm (`pushed:2`, real
+"2 of 558, raise maxResults" message) — populate the field on the HEALTHY arm too, or a consumer
+learns to treat its presence as an error signal.
+
+**Capture in the clamp helper, not at the call sites.** All 15 `setStatusMessage` calls plus the
+watch-lock `Actor.fail` already routed through `clampStatusMessage`, so recording the clamped result
+there is ~6 lines, touches no call site, and makes a *future* status branch unable to forget to
+opt in. The generalizable rule: when you need to mirror a value into a second channel, mirror it at
+the single chokepoint every producer already passes through, and check that such a chokepoint really
+is universal before trusting it (an Actor with one raw `Actor.setStatusMessage` call needs that arm
+routed through the helper first — that is the one precondition of the port filed as `NEW c3928a`).
+
+**Scope check before claiming it is local.** Reading the payload literal on 4 other Actors showed
+**none of the 20 `webhookUrl` Actors** carries an outcome field, so this is a fleet gap, not a
+one-Actor slip. This is c3607's lesson ("a fix touching one of two output channels is unverified on
+the other until something actually calls the other") arriving on the channel c3607 did not
+generalise to — a lesson about *verifying* both channels does not by itself make the second channel
+carry the same information.
