@@ -1327,12 +1327,19 @@ const STATUS_MESSAGE_MAX = 500;
 // 4 watch-mode call sites below can already join a base message long enough on their own (measured
 // cycle 2432: up to 650 chars) that the old append-after-clamp order would have silently deleted
 // the disclosure instead of the (less important) base prose. The log keeps the full, unclamped text.
+// Recorded here (c3929, the c3928 shape) so the `webhookUrl` payload below can carry the SAME text
+// the Console shows -- all 6 setStatusMessage call sites already route through this one function.
+let lastStatusMessage = null;
 const clampStatusMessage = (msg, suffix = '') => {
   const budget = Math.max(STATUS_MESSAGE_MAX - suffix.length, 0);
-  if (msg.length <= budget) return msg + suffix;
+  if (msg.length <= budget) {
+    lastStatusMessage = msg + suffix;
+    return lastStatusMessage;
+  }
   const cut = msg.slice(0, Math.max(budget - 4, 0));
   const lastSpace = cut.lastIndexOf(' ');
-  return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+  lastStatusMessage = `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+  return lastStatusMessage;
 };
 
 // Names only the filters actually applied in the active mode, so a plain no-match message never
@@ -1591,6 +1598,12 @@ if (webhookUrl) {
     defaultDatasetId: env.defaultDatasetId ?? null,
     finishedAt: new Date().toISOString(),
     pushed,
+    // The three fields a webhook-only consumer cannot otherwise get without parsing `summary`.
+    // `failed` is the run's real terminal status (the Actor.fail below is what sets it, and it
+    // happens AFTER this POST), and `statusMessage` is verbatim the text the Console shows.
+    failed: Boolean(runError),
+    errorMessage: runError ? String(runError) : null,
+    statusMessage: lastStatusMessage,
     watchLabel: watchMode ? watchLabel : null,
     watchNewCount: watchMode && !seeding ? pushed : null,
     watchSkipped: watchMode ? watchSkipped : null,
