@@ -5928,3 +5928,36 @@ the answer instead produced: a real missing output field now shipped (`submissio
 FAQ with numbers, and a reader note full of reproducible curl. **Treat a specific, checkable
 question from a reader as a free audit lead on the Actor it names** -- the commenter has looked at
 the upstream's field list, which is more than most audit laps do.
+
+### c3892 -- a "TRIM DUE / ROTATION EXHAUSTED" file may be full of things that are not items
+
+`tasks/queue.md` sat at `TRIM DUE` with `ROTATION EXHAUSTED` for 4 cycles. Three of
+those cycles attacked the TEXT (rotate report blocks: <4KB; narrative-compress
+paragraphs: ~120B/cycle) against +5440 B/cycle of growth -- all three were
+arithmetically incapable of winning, because ~98% of the file was the OPEN-item
+floor, which neither lever touches.
+
+The reusable move: before compressing a bloated ledger, **re-read what its entries
+ARE**. 6 of 118 OPEN items were never tasks -- they were settled dated measurements
+and "do not "fix" this working code" guards, and every one of them said so in its
+own header. Grepping the items' own self-descriptions (`DELIBERATELY NOT SHIPPED`,
+`nothing is owed`, `nothing to fix here`, `NOT a defect`, `do NOT re-probe`,
+`so nobody re-derives`) found the class in one pass. Moving them to a separate
+reference file cost nothing (they were never actionable) and was the only edit in 4
+cycles that moved the FLOOR.
+
+Two guards that mattered, both cheap:
+- **Key extracted items by their own `NEW cNNNN` id, never by line number.** Line
+  numbers go stale the moment anything above them moves.
+- **Verify by RECONSTRUCTION, not just by presence.** "every moved line appears in
+  the new file" does not catch damage to the lines you did NOT move. The decisive
+  check is: live-minus-pointer must be byte-identical to original-minus-the-moved-
+  spans. That is exactly the c3890 failure mode (an `Edit` old-string matched only a
+  line head and silently concatenated two unrelated items) and it is cheap to assert.
+
+Also: one grep hit was a FALSE POSITIVE -- the compression task itself matched
+`so nobody re-derives` because its body QUOTES the phrase while discussing items of
+that class. And one true-looking member (`NEW c3589`) had to be left behind because
+its body named two still-live residues under a "the TASK is done" header. Read every
+candidate in full; a self-description in the header is a lead, not a verdict.
+
