@@ -118,7 +118,12 @@ def main():
     # c3387's block by hand for exactly that reason).
     disorder = order_violations(live_seq)
 
-    print(f"Retained block window: cycle {lo}..{hi} ({len(retained)} blocks found).")
+    in_window = {c for c in retained if lo <= c <= hi}
+    print(
+        f"Retained block window: cycle {lo}..{hi} ({len(in_window)} block(s) found in window; "
+        f"{len(retained)} total distinct cycle numbers across STATUS.md+ARCHIVE, most from older "
+        f"trimmed-off ranges outside this window)."
+    )
     print(f"Successfully-completed cycles in that window (worker.log rc=0): {len(expected)}.")
     print(f"STATUS.md block order: {len(live_seq)} header(s) read in file order.")
     bad = False
