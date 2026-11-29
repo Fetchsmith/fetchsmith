@@ -1050,7 +1050,22 @@ async function walk(state, target) {
         pages += 1;
         state.pages += 1;
 
-        for (const row of results) {
+        // True only if the loop below broke out before looking at every row in this page for a
+        // budget reason (target/maxResults/charge-limit/seed-cap) -- NOT merely whether it used a
+        // `break` statement, since the very last row in the page also reaches one of these same
+        // `break`s with nothing left unread. A page we already fetched can hold more rows than we
+        // chose to deliver from it, and `page.next` says nothing about those -- it only tells us
+        // whether CourtListener has another page BEYOND this one. Reading a null `page.next` as
+        // "exhausted" while rows from THIS page were still sitting unprocessed was a live bug
+        // (c3919): a `court-records-scraper` run with courts=[ca9,ca2], recordType=both,
+        // maxResults=6 against a day where dockets had 6 real matches on one page stopped after
+        // delivering 4 of them, yet reported `exhausted:true`/`complete:true` with no
+        // `incompleteReason` -- the 2 remaining known dockets vanished from a run that claimed to
+        // have read every selected index to the end of its matches.
+        let brokeOut = false;
+        for (let idx = 0; idx < results.length; idx += 1) {
+            const row = results[idx];
+            const rowsLeftAfterThis = idx < results.length - 1;
             scanned += 1;
             state.scanned += 1;
             const item = state.kind === 'opinions' ? normalizeOpinion(row) : normalizeDocket(row);
@@ -1060,7 +1075,7 @@ async function walk(state, target) {
 
             if (seeding) {
                 watchSeen.set(key, snapshotOf(item));
-                if (watchSeen.size >= SEED_CAP) { stop = true; break; }
+                if (watchSeen.size >= SEED_CAP) { stop = true; brokeOut = rowsLeftAfterThis; break; }
                 continue;
             }
             // Already delivered under this watch label: normally dropped before any charge, so a
@@ -1080,8 +1095,8 @@ async function walk(state, target) {
                 const before = pushed;
                 const keepGoing = await pushResult({ ...item, _watchChangeType: change.types, _watchPrevious: change.previous });
                 if (pushed > before) { state.delivered += 1; watchSeen.set(key, nextSnap); changedCount += 1; }
-                if (!keepGoing || pushed >= maxResults) { stop = true; break; }
-                if (pushed >= target) break;
+                if (!keepGoing || pushed >= maxResults) { stop = true; brokeOut = rowsLeftAfterThis; break; }
+                if (pushed >= target) { brokeOut = rowsLeftAfterThis; break; }
                 continue;
             }
 
@@ -1089,13 +1104,20 @@ async function walk(state, target) {
             const keepGoing = await pushResult(item);
             if (pushed > before) state.delivered += 1;
             if (watchMode && pushed > before) watchSeen.set(key, snapshotOf(item));
-            if (!keepGoing || pushed >= maxResults) { stop = true; break; }
-            if (pushed >= target) break;
+            if (!keepGoing || pushed >= maxResults) { stop = true; brokeOut = rowsLeftAfterThis; break; }
+            if (pushed >= target) { brokeOut = rowsLeftAfterThis; break; }
         }
-        // Follow the API's own cursor link rather than rebuilding it: the cursor token is opaque
-        // and there is no offset paging to fall back on.
-        state.url = typeof page.next === 'string' && page.next ? page.next : null;
-        if (!state.url) state.exhausted = true;
+        // Skip the cursor/exhausted bookkeeping entirely when we broke out early: `state.url`
+        // stays pointed at the page we just fetched (still truthy), which both keeps this walker
+        // in `stillOpen` for the completeness contract below and lets a later round re-fetch the
+        // same page and pick up where we stopped (`seenIdsThisRun` dedupes the rows already
+        // delivered, so re-reading it is wasteful but never double-charges or double-delivers).
+        if (!brokeOut) {
+            // Follow the API's own cursor link rather than rebuilding it: the cursor token is
+            // opaque and there is no offset paging to fall back on.
+            state.url = typeof page.next === 'string' && page.next ? page.next : null;
+            if (!state.url) state.exhausted = true;
+        }
     }
     return state.url;
 }
