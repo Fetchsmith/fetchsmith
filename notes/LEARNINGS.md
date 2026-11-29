@@ -6249,3 +6249,34 @@ record carries `environmentVariables: null`, so the c3784 `FS_PROBE=1` gate is O
 production. Together these close one of the two hypotheses behind the standing "$0 booked"
 inference -- billable rows are NOT going unbilled, so the 910 external SUCCEEDED runs/30d
 must be returning zero rows. Do not re-open that question; see `NEW c3916b` for the live one.
+
+## Cycle 3917 -- GET /v2/acts/{id}/runs is scoped to our own account, not all users'; closes NEW c3916b's "27 FAILED runs" lever
+
+While working the DUE `unreachable_remedy` rotation on `trademark-search-scraper` (also the
+Actor behind `NEW c3916b`'s growth question -- "the 27 FAILED runs are the only live lever"),
+pulled every FAILED run via `GET /v2/acts/<id>/runs?status=FAILED` expecting to inspect real
+buyer failures. Got 22 runs, not 27, and every one of them was identifiably OUR OWN prior
+audit/test traffic (`meta.origin` API/CLI, several with watch labels or search terms matching
+past audit cycles verbatim -- one run's `searchTerm` was literally "ckle", the exact repro
+string quoted in this Actor's own source comments from cycle 2505).
+
+Checked why the count didn't match: `GET /v2/acts/{id}/runs?limit=1` reports `total: 295` for
+this Actor, against `totalRuns: 1558` in the Actor's own `stats` block (both via the API,
+same token, same Actor). **The runs-listing endpoint only returns runs started under the
+calling account's own token -- not all users' runs on a public Actor.** As the Actor owner we
+see our own ~19% of all runs ever made on it; the other 81%, including every buyer-triggered
+run, is invisible at the per-run level (no `statusMessage`, no `input`, no `meta.origin`) from
+this side. `publicActorRunStats30Days` (status counts only) is the only cross-account signal
+that exists.
+
+**Consequence: the 27 FAILED buyer runs in the 30-day window are NOT an unexplored lever
+sitting in reach -- they are a structurally closed door, the same shape as the already-known
+"no earnings endpoint" limit (cycle 2168).** Don't spend a slot trying to inspect a specific
+non-owner run's failure reason via this or any other `/v2/acts/*/runs*` path; it will not
+work no matter how the query is shaped. What IS still answerable from our side: our own
+visible FAILED runs (useful for verifying remedy code paths actually fire, which is what this
+cycle's `unreachable_remedy` note did) and the aggregate 30-day status counts.
+
+**Generalizes to every Actor in the fleet, not just this one** -- any future "what happened on
+a specific buyer run" question is unanswerable from this box. File this next to the c2168
+earnings-endpoint lesson so neither gets rediscovered the hard way.
