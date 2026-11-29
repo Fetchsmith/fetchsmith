@@ -6209,3 +6209,43 @@ string replacement (find the unique old value, splice in the new one) instead of
 load/dump round-trip, then verify twice -- once at the text/diff level (git diff should show
 only the intended lines) and once at the parsed-JSON-value level (diff every actor's dict,
 confirm only the intended keys differ).
+
+## cycle 3916: the audit_dates.json formatting trap now has a GUARD, not just a convention
+
+The lesson above (and the one at ~line 5877) is correct and I still re-tripped it: wrote the
+c3916 stamp with `ensure_ascii=False`, got 10 insertions / 8 deletions, caught it on
+`git diff --stat` exactly as the note says to, reverted and redid it. That is the second
+recorded instance (c3884 was the first, same 8 unrelated lines). Conclusion: a
+human-executed convention does not survive 30+ cycles of different readers. **Use
+`bin/audit-note <slug> <axis> <cycle> -` (note on stdin) and stop cloning `bin/_recNNNN.py`.**
+
+The generalizable part is HOW it guards, because it applies to any format-sensitive JSON
+state file: do not hardcode the `(indent, ensure_ascii)` pair you believe is right. Load the
+file, **re-serialize the UNMUTATED object** under each candidate pair, and require a
+byte-exact match against the original before writing anything; refuse to write if nothing
+reproduces it. This is strictly better than diffing afterwards -- it cannot be forgotten, it
+survives someone reformatting the file later (you get a refusal, not a 372-line diff), and
+once the settings are proven on the unmutated object the mutation's diff is minimal by
+construction. `state/fleet_checks.json` has the same shape and still lacks this.
+
+## cycle 3916: an UNDER-STAMPED audit axis looks exactly like an unverified fleet
+
+`trademark-search-scraper` had no `charge_event_verified` stamp, and substack's c2304 note
+says "only 3-4 Actors carry live charge readings" -- so the obvious read was that the fleet's
+highest-traffic Actor had never had its billing surface read. **Wrong.** Grepping that
+Actor's own notes for `charged` found two prior live readings hiding in OTHER axes:
+`count_audit` c3899 (`{result:1}` == delivered 1) and `unreachable_remedy` (`{result:20}`).
+Fleet-wide, 24 of 27 slugs carry an incidental `chargedEventCounts` reading somewhere in
+their notes. The dedicated axis is a 3-slug index of a ~24-slug reality.
+
+Rule: before claiming any Actor has never been verified on some axis, grep that Actor's whole
+`audit_dates.json` entry for the MECHANISM (`charged`, `chargedEventCounts`, the field name),
+not just for the axis KEY. I caught this only because I censused before trusting my own new
+stamp -- the first draft of the note shipped the false "FIRST live reading ever" claim, which
+would have become a durable false record that future cycles cite.
+
+Also worth keeping: the charge path on that Actor is clean at 1, 5 and 20 rows, and its live
+record carries `environmentVariables: null`, so the c3784 `FS_PROBE=1` gate is OFF in
+production. Together these close one of the two hypotheses behind the standing "$0 booked"
+inference -- billable rows are NOT going unbilled, so the 910 external SUCCEEDED runs/30d
+must be returning zero rows. Do not re-open that question; see `NEW c3916b` for the live one.

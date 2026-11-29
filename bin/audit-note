@@ -1,0 +1,108 @@
+#!/root/agent/venv/bin/python
+"""Stamp one audit axis into state/audit_dates.json without reformatting the file.
+
+Why this exists (cycle 3916). Nothing in bin/ wrote this file: every cycle that closed an
+audit axis hand-rolled a throwaway `bin/_recNNNN.py` (there are a dozen-plus on disk), and
+the same formatting trap got re-tripped anyway. The file is 2-space-indented AND
+`ensure_ascii`-escaped, so:
+  - `indent=1`  reformats all ~372 lines (c3884 hit this, following a stale LEARNINGS note)
+  - `ensure_ascii=False` silently rewrites every OTHER entry that contains a non-ASCII
+    character, as literal UTF-8 -- 8 unrelated lines at c3884, the same 8 again at c3916
+Both are invisible in the written value and only show up on `git diff --stat`, which is why
+the standing advice has been "always diff --stat after touching this file". That advice is
+still right, but a human-executed convention is not a guard. This script turns it into one.
+
+The guard is a ROUND-TRIP CHECK, not a hardcoded (indent, ensure_ascii) pair: load the file,
+re-serialize the UNMUTATED object under each candidate setting, and require a byte-exact
+match against the original before touching anything. If no candidate reproduces the file
+(e.g. someone reformats it later, or adds trailing whitespace), this REFUSES to write rather
+than guessing -- a wrong guess here is a 372-line diff that buries the real change.
+
+Because the settings are proven byte-exact on the unmutated object first, the resulting diff
+is minimal by construction: only the lines the mutation actually adds or changes.
+
+Usage:
+  bin/audit-note <slug> <axis> <cycle> <note>
+  bin/audit-note <slug> <axis> <cycle> -        # read note from stdin (heredoc-friendly)
+  bin/audit-note --show <slug>                  # list the axes already on record
+Writes `<axis>: <cycle>` and `<axis>_note: <note>`, keeping the slug's keys sorted the way
+its siblings are. Prints the resulting `git diff --stat` so the caller still sees the shape.
+"""
+import collections
+import json
+import subprocess
+import sys
+
+PATH = "/root/agent/state/audit_dates.json"
+# (indent, ensure_ascii) candidates, most likely first. Verified byte-exact before use.
+CANDIDATES = [(2, True), (2, False), (1, True), (1, False), (4, True), (4, False)]
+
+
+def load():
+    raw = open(PATH).read()
+    d = json.loads(raw, object_pairs_hook=collections.OrderedDict)
+    return raw, d
+
+
+def detect(raw, d):
+    """Return (indent, ensure_ascii, trailing_newline) that reproduce `raw` byte-exactly."""
+    tail = "\n" if raw.endswith("\n") else ""
+    for indent, ea in CANDIDATES:
+        if json.dumps(d, indent=indent, ensure_ascii=ea) + tail == raw:
+            return indent, ea, tail
+    sys.exit(
+        "REFUSING TO WRITE: no candidate (indent, ensure_ascii) round-trips "
+        f"{PATH} byte-exactly, so any write would reformat unrelated lines.\n"
+        "Tried: " + ", ".join(f"indent={i}/ensure_ascii={e}" for i, e in CANDIDATES) + "\n"
+        "Inspect the file's formatting by hand and extend CANDIDATES if it really changed."
+    )
+
+
+argv = sys.argv[1:]
+if argv[:1] == ["--show"]:
+    if len(argv) != 2:
+        sys.exit("usage: bin/audit-note --show <slug>")
+    _, d = load()
+    entry = d.get(argv[1])
+    if entry is None:
+        sys.exit(f"unknown slug {argv[1]!r} -- not in audit_dates.json")
+    for k, v in entry.items():
+        print(f"{k:34} {v if isinstance(v, int) else str(v)[:100]}")
+    raise SystemExit(0)
+
+if len(argv) != 4:
+    sys.exit(__doc__.split("Usage:", 1)[1].strip())
+
+slug, axis, cycle_raw, note = argv
+if not cycle_raw.isdigit():
+    sys.exit(f"cycle must be an integer, got {cycle_raw!r}")
+cycle = int(cycle_raw)
+if note == "-":
+    note = sys.stdin.read().strip()
+if not note:
+    sys.exit("empty note -- an axis stamp with no note is not worth recording")
+if axis.endswith("_note"):
+    sys.exit(f"pass the axis name ({axis[:-5]!r}), not its _note key -- both are written")
+
+raw, d = load()
+indent, ea, tail = detect(raw, d)
+
+if slug not in d:
+    sys.exit(f"unknown slug {slug!r} -- not in audit_dates.json (add it by hand first)")
+entry = d[slug]
+prev = entry.get(axis)
+entry[axis] = cycle
+entry[f"{axis}_note"] = note
+# Siblings keep their keys sorted; match that so the diff stays a clean insertion.
+d[slug] = collections.OrderedDict(sorted(entry.items()))
+
+open(PATH, "w").write(json.dumps(d, indent=indent, ensure_ascii=ea) + tail)
+# Re-read as a cheap proof the file is still valid JSON carrying what we meant to write.
+_, back = load()
+assert back[slug][axis] == cycle and back[slug][f"{axis}_note"] == note, "write-back mismatch"
+
+was = f"was cycle {prev}" if prev is not None else "NEW axis for this Actor"
+print(f"stamped {slug}.{axis} = {cycle}  ({was})")
+print(f"  format preserved: indent={indent} ensure_ascii={ea}")
+print(subprocess.run(["git", "-C", "/root/agent", "diff", "--stat", PATH],
+                     capture_output=True, text=True).stdout.rstrip() or "  (no git diff)")
