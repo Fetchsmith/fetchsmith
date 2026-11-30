@@ -804,7 +804,35 @@ let detailBudgetOk = true;
 // generic "Verify your browser"/"Attention Required", "Access denied") that come back over
 // HTTP 200 — found live on allbirds.com from this box's datacenter IP (c3967). A match means
 // treat the whole detail fetch as if it had failed, not as real page content.
-const BOT_CHALLENGE_TITLE_RE = /^(just a moment|verify (you('re|r browser)|your (connection|identity))|attention required|access denied|checking your browser|are you (a )?human|one more step|please wait)\b/i;
+// SECONDARY defence only, since a title denylist can never be complete — the primary gate is
+// the 2xx status check below. c3968 measured two live stores and the denylist missed one of
+// them ("Verifying your connection..." on magicspoon.com — the shipped pattern required the
+// literal "verify", so the present participle walked straight past it), which is exactly why
+// the status check, not this list, is what the charge decision now rests on. Broadened to
+// verif(y|ying|ication) and to PerimeterX's "Access to this page has been denied" (the shipped
+// `^access denied` missed that wording too).
+// The three bare-phrase patterns ("just a moment", "one more step", "please wait") are anchored
+// at BOTH ends (allowing only a trailing ellipsis, which is how Cloudflare actually renders
+// them) because as shipped they were ^-anchored only, and a unit test over plausible product
+// titles found that let real products through the gate: "Just A Moment Candle | Soy Wax" and
+// "Please Wait Here Doormat" both matched, which would null out a real seoTitle and silently
+// DROP a legitimate productDetail charge. That direction of error loses revenue and data rather
+// than mischarging, so it was never going to show up in a billing check — only in a test like
+// this one. The phrases that are implausible as a product-name prefix ("attention required",
+// "checking your browser", the verif* family) stay ^-anchored so they still catch the real
+// interstitials, which append their own trailing copy.
+// (The \b only applies to the second group — the end-anchored phrases above it already bound
+// their own match, and a \b after $ can never hold.)
+const BOT_CHALLENGE_TITLE_RE = /^(?:just a moment\.{0,3}$|one more step\.{0,3}$|please wait\.{0,3}$|(?:verif(?:y|ying|ication)(?: of)? (?:you(?:'re|r browser)|your (?:connection|identity|browser))|attention required|access (?:to this page has been )?denied|checking your browser|are you (?:a )?human)\b)/i;
+// A detail page is only trustworthy at 2xx. got-scraping does NOT throw on 4xx/5xx (see the
+// comment in http() above), and enrichWithDetail calls request() directly rather than going
+// through http()/throwIfStorefrontError, so before c3968 a 403/429 bot-block or error page
+// resolved as `fulfilled` and its body went straight into cheerio — the block page's own <title>
+// became seoTitle, which was non-null, which passed the "nothing found" gate and charged
+// `productDetail` for a row carrying zero real detail data. Measured live c3968: magicspoon.com
+// 403 "Verifying your connection...", rothys.com 403 "Verify your browser" — both fulfilled, and
+// both with a null meta description, i.e. no real content behind the title at all.
+const detailPageOk = (res) => res.statusCode >= 200 && res.statusCode < 300;
 async function enrichWithDetail(item, origin, handle) {
   if (!detailBudgetOk || !timeBudgetOk()) return;
   let seoTitle = null, seoDescription = null, ratingValue = null, reviewCount = null;
@@ -825,6 +853,10 @@ async function enrichWithDetail(item, origin, handle) {
   ]);
   if (pageRes.status === 'rejected') {
     log.warning(`${origin}/products/${handle}: detail fetch failed (${pageRes.reason.message}) — seoTitle/seoDescription/rating left null for this product.`);
+  } else if (!detailPageOk(pageRes.value)) {
+    // Same null-and-warn path as a thrown fetch: a non-2xx body is an error/block page, never
+    // the product page, so nothing in it may be trusted or charged for.
+    log.warning(`${origin}/products/${handle}: detail page answered HTTP ${pageRes.value.statusCode} (not the product page — bot block or storefront error) — seoTitle/seoDescription/rating left null for this product.`);
   } else {
     try {
       const $ = cheerio.load(pageRes.value.body);
@@ -860,6 +892,13 @@ async function enrichWithDetail(item, origin, handle) {
   }
   if (jsRes.status === 'rejected') {
     log.warning(`${origin}/products/${handle}.js: stock/subscription fields unavailable (${jsRes.reason.message}).`);
+  } else if (jsRes.value && !detailPageOk(jsRes.value)) {
+    // An HTML block page usually makes JSON.parse throw into the catch below anyway, but a
+    // storefront that answers 429/503 with a JSON error envelope would parse cleanly and then
+    // read as "a product with no variants and no subscription plans" — indistinguishable from a
+    // real product that genuinely has neither. Gate on the status instead of relying on the
+    // parse failing (c3968).
+    log.warning(`${origin}/products/${handle}.js: answered HTTP ${jsRes.value.statusCode} — stock/subscription fields unavailable.`);
   } else if (jsRes.value) {
     try {
       const productJs = JSON.parse(jsRes.value.body);

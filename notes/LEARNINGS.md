@@ -6601,3 +6601,73 @@ rivals, so novelty matching must require the cycle/date-anchored form.
 - **c3963 -- the floor-3 rotation template's two guards each caught a real near-miss, proving the guards earn their keep.** Rotating `tasks/queue.md` at c3963 tripped GUARD 2 (a nested open item with no `---` separator) and GUARD 3 (an unrecognized resolution-head form) on the *same pass* -- both were real, not false positives, and both would have corrupted the file silently if the script had no guards at all. (1) `NEW c3960a` sat directly after `CLOSED c3960`'s prose with no separator between them (every other OPEN item in this file is separated from its preceding block); the span computation (header to next bare `---` or next pool head) would have archived the live item along with the closed block it happened to follow. Fix: add the missing `---`, not loosen the guard. (2) `NEW c3840a` was genuinely resolved, but via a `- [x] **DONE c3840a (CLOSED by c3958...)` head -- GUARD 3's resolution check only recognized `CLOSED cNNN` and `` NEW cNNN` ``, so it flagged a real closure as unresolved. Fix: add `DONE c<id>` as a third recognized marker. **General lesson: when a mechanical guard trips, read the specific line it names before assuming either "the guard is buggy" or "the data is corrupt" -- here one trip was a real data hazard (fix the data) and the other was a guard coverage gap (fix the guard), and treating them the same way (e.g. bypassing both) would have been wrong in both directions.**
 - **c3964 -- `bin/run-charged`'s `RUN_SUMMARY` line is NOT a health signal, and 9 of 27 public Actors will always print `none (HTTP 404)` there.** c3964 ran the DUE `charge_event_verified` axis on `eu-ted-tenders-scraper` (last stamped c3318, 646 cycles earlier) and got the clean result it was looking for -- 5 rows pushed, `chargedEventCounts` settle-polled to `{result:5}`, `VERDICT: clean` -- alongside a loud-looking `RUN_SUMMARY: none (HTTP 404)`. **That 404 is documented design, not drift:** `actors/eu-ted-tenders-scraper/src/main.js:6-8` states in so many words that this Actor "has no RUN_SUMMARY/incompleteReason framework at all" and deliberately ports only the soft-deadline guard its shape needs (the thing it protects is the post-walk `watchStore.setValue` flush, because a hard kill there costs a watch-mode buyer their baseline and re-charges them for the whole result set -- the per-row `pushResult` charge is never the loss). Measured the real split rather than assuming, with `grep -rE "setValue\(\s*['\"]RUN_SUMMARY"` over each `src` tree (a bare `grep -rl RUN_SUMMARY` is WRONG here -- it matches the explanatory *comment* in this very Actor and scores it as a writer): **18 of 27 public Actors write the record; 9 do not** -- `ats-jobs-scraper`, `clinicaltrials-mcp-server`, `eu-ted-tenders-scraper`, `google-news-mcp-server`, `google-news-scraper`, `google-play-reviews-scraper`, `remote-jobs-scraper`, `scholarship-scraper`, `us-federal-awards-scraper`. So for a third of the fleet that line is permanently `404` and filing it as a missing-summary bug would be a false P0 on an Actor whose billing is provably correct. **Also worth knowing before anyone "fixes" the gap: `_template` does NOT write one either**, i.e. RUN_SUMMARY is a convention added *after* the template was frozen and never back-ported, which is why the 9 are mostly early/late-rollout Actors rather than a random scatter -- treat it as an un-rolled-out feature with a deliberate per-Actor opt-in, not as 9 regressions.
 - **c3964 -- the static charge check and the live charge check answer different questions; a $0-revenue business should run both before concluding anything about billing.** With $0 ever booked against 1,544 successful external runs in 30d, the obvious suspicion is that the cash register is unplugged. `bin/check-charges` (static, free, no platform runs) said no: **27 priced Actors, 0 missing `Actor.charge()`, 0 event-name drift** -- but by construction it only proves the *source* contains a correctly-named charge call, which is exactly the state cycle 2224 showed can still coexist with a charge count that reads short. Only the live `bin/run-charged` settle-poll closes it, and it did: charged == pushed on a real platform run. **Conclusion to carry forward so no future cycle re-derives it: the $0 is NOT a billing defect at any layer we can test -- code, event names, and live settled charge counts are all correct -- so it is a DEMAND problem, and cycle 1608's finding stands as the only lever (distinct first-time users, which come from off-platform traffic, not from more runs, more Actors, or any text edit).**
+
+## Cycle 3968 — "got-scraping doesn't throw on 4xx" is a FLEET-WIDE charge-gate trap, and a title denylist is the wrong primary defence
+
+**The lesson that generalises, in one line: any charge gate whose condition is "did we extract a
+non-null field from this HTML" is only as sound as the proof that the HTML is the page you asked
+for — and an HTTP status check is that proof, while a `<title>` denylist never is.**
+
+`shopify-products-scraper`'s `enrichWithDetail` calls `request()` directly rather than going
+through `http()`/`throwIfStorefrontError`. **`gotScraping` does not throw on 4xx/5xx** — the
+Actor's own `http()` comment has said so since cycle 616 — so inside `Promise.allSettled` a
+403/429 block page resolves as `fulfilled`, not `rejected`, and the existing
+`pageRes.status === 'rejected'` branch never fires. The block page's own `<title>` was then
+cheerio-extracted into `seoTitle`, which was non-null, which satisfied the
+`seoTitle == null && seoDescription == null && ...` "nothing found, nothing charged" gate — so
+the Actor charged `productDetail` for a row carrying no detail data at all.
+
+**c3967 found this bug at HTTP 200 and fixed only the 200 case.** It added `BOT_CHALLENGE_TITLE_RE`,
+a denylist of interstitial titles. c3968 re-measured and the fix was incomplete in both directions:
+
+- **Under-match, measured live:** `magicspoon.com` serves a 403 interstitial titled
+  `"Verifying your connection..."`. The shipped pattern required the literal `verify`, so the
+  present participle walked straight past it. 2 stores reachable from this box, 1 missed — a 50%
+  miss rate on the first independent sample. *A denylist of adversary-controlled strings cannot be
+  completed; do not make one load-bearing for a billing decision.*
+- **Over-match, found only by a unit test:** `just a moment` / `one more step` / `please wait` were
+  `^`-anchored only, so `"Just A Moment Candle | Soy Wax"` matched. That direction nulls a REAL
+  `seoTitle` and silently **drops** a legitimate `productDetail` charge. **No billing check can
+  ever see this**: `bin/check-charges` and `bin/run-charged`'s settle-poll both only detect
+  charges that are too HIGH relative to rows. Under-charging is invisible to the whole toolchain,
+  so an over-broad quality gate is a permanent silent revenue leak. Anchor both ends, and
+  unit-test the negative cases.
+
+**Fix shipped (build 0.1.145):** `detailPageOk(res) = res.statusCode >= 200 && < 300`, applied to
+**both** the rendered page and the `.js` route, as the primary gate; the denylist stays as
+defence-in-depth for the 200 case. The `.js` route needed its own gate for a reason worth
+remembering: an HTML error body makes `JSON.parse` throw into the existing catch, but a storefront
+answering `429` with a *JSON* error envelope parses cleanly and then reads as "a product with no
+variants and no subscription plans" — indistinguishable from a real product that has neither.
+**Relying on a parse failure as an error detector only works while the error body stays malformed.**
+
+**Live verification (run `icJjOns1Z4iEQLDnu`, rothys.com):** both new branches logged by name
+(page 403, `.js` 429), `chargedEventCounts` `{result:2, productDetail:0}` — the 2 base rows paid
+for, the empty detail not — and both dataset rows' detail fields `null`. Note this reproduced on a
+**different store and a different status code** than c3967's, which is why the sample-of-one stamp
+was not enough.
+
+**Fleet generalisation — checked, and the class is confined to this one Actor.** Surveyed all 27
+for `cheerio` + `Actor.charge`. The others are safe for a structural reason, not by luck: every
+one of them parses either a **JSON API** response (`ats-jobs-scraper`'s 15 ATS fetches,
+`substack-scraper`'s post API — an interstitial breaks `JSON.parse` and errors loudly) or an
+**RSS/XML feed** keyed on a container element (`google-news-scraper`, `remote-jobs-scraper`'s
+`fromWWR`, `apple-podcasts-scraper`, `google-news-mcp-server` — all `$('item').each(...)`, so an
+interstitial yields **zero** `<item>`s, zero rows and zero charges). `shopify-products-scraper` is
+the only Actor that fetches an arbitrary user-supplied third-party **HTML** page and gates a charge
+on a field extracted from it. *The risky shape is specifically: arbitrary third-party HTML + a
+field-presence charge gate.* Re-run that survey before adding an Actor of that shape.
+
+**Dead end, so nobody re-ships it:** the obvious structural alternative — require a POSITIVE
+"this is really a Shopify product page" marker before trusting the body — was probed and
+**rejected on measurement**. `corpus/probe-interstitial.mjs` scored 5 candidate markers and
+`cdn.shopify.com`/`Shopify.*` globals were present **in rothys.com's challenge page itself**: a WAF
+interstitial served on a Shopify-fronted domain still references Shopify's CDN. The marker cannot
+discriminate. The status check is both simpler and actually sound.
+
+**Method note (this is the third cycle running that it paid off):** `bin/run-charged`'s one-line
+`VERDICT: clean` was clean on the *pre-fix* build too. c3904/c3964/c3967 all cross-checked the
+dataset row instead of trusting the verdict, and so did this cycle — plus reading the run LOG to
+confirm *which* branch fired, rather than inferring it from a `productDetail: 0` that several
+different causes could produce. A zero charge is not evidence your gate works; a named warning in
+the log is.
