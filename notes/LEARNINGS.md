@@ -6445,3 +6445,29 @@ webhook is not evidence the payload is correct; only reading the captured body b
 own `/token/<uuid>/requests` endpoint) proves it, exactly as c3924/c3928 already established for the
 message content itself — this cycle is the same principle catching a defect one layer upstream, in
 the capture plumbing rather than the message text.
+
+## cycle 3940 — a long-lived OPEN queue item that accretes a paragraph per cycle is itself a trim target, and its hand-carried per-item lists go stale in BOTH directions
+
+`tasks/queue.md` hit the 225KB trim line with a 219.1KB *floor* of live OPEN items, so the standard
+floor-3 DONE-block rotation could only reclaim 3.4KB — cosmetic. The real weight was in ONE open
+item: `NEW c3928a` was **12.2KB**, four accumulated per-cycle narration paragraphs all describing
+the same recipe, now proven on 11 Actors. Archiving that text verbatim to `queue_archive.md` under
+a `## Compressed by cycle NNNN` header and replacing it live with a derived ~5KB summary freed
+**7,483B from a single item** — more than two full rotations — and the existing lossless rule
+(every non-blank live line findable in live+archive) transfers unchanged, so the same guard applies.
+**Generalizable:** when `check-doc-size` reports a floor larger than the rotatable remainder, sort
+the live OPEN items by byte size and compress the biggest one instead of rotating; narration of HOW
+a repeated task was done N times belongs in the archive, the recipe and the remaining-work list
+belong live.
+
+The second half is the sharper lesson. That item's hand-maintained "10 remaining" list was wrong
+twice over: it still named `nih-reporter` as to-do (c3934 had ported it) and had silently dropped
+`court-records`/`fda-recall` from the list (c3935 ported both, so they read as done when they were
+not, until a grep settled it). A per-cycle narration chain is exactly where this drift hides,
+because each cycle copies the previous cycle's list and edits only its own entry. **Fix the shape,
+not the list: state fleet-wide progress as a COMMAND that re-derives it** (here a one-line
+`grep -q "errorMessage:"` over every `src/main.js` with a `webhookUrl`), and write the count as
+"as of cNNNN" so a stale number is self-evidently stale. Note the derivation itself must be chosen
+carefully — my first pattern (`statusMessage: lastStatusMessage`) under-reported by 2, because
+`court-records`/`fda-recall` use the variant `statusMessage: willFailMessage ?? lastStatusMessage`;
+grep for the field that every variant must carry (`errorMessage:`), not for one Actor's phrasing.

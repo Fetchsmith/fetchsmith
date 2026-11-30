@@ -922,6 +922,32 @@ if (filteredOutDeadline > 0) {
     + 'notices usually have none). None of them were charged.',
   );
 }
+const STATUS_MESSAGE_MAX = 500;
+// Apify silently truncates `statusMessage` (and the message passed to `Actor.fail()`, which sets
+// the same field) at 500 chars -- fleet-wide clamp-reservation sweep, cycle 2428 onward. `suffix`
+// is RESERVED out of the budget rather than appended after clamping: every fail branch below
+// carries a billing-critical disclosure (nothing was charged / rows already charged are kept and
+// not re-billed) that must never be the part silently dropped, so it goes in `suffix` while the
+// upstream-error prose (now capped at 120 chars above, but still potentially the longest part)
+// goes in `msg` and absorbs any further cut. Reference impl: fec-campaign-finance-scraper
+// main.js (same name, same shape).
+// Defined HERE (above the status arms and the webhook block) rather than next to the fail sites at
+// the bottom of the file, so `lastStatusMessage` can capture the exact text the console will show
+// for the webhook payload below -- cycle 3928 shape, ported in cycle 3940.
+let lastStatusMessage = null;
+const clampStatusMessage = (msg, suffix = '') => {
+  const budget = Math.max(STATUS_MESSAGE_MAX - suffix.length, 0);
+  let out;
+  if (msg.length <= budget) out = msg + suffix;
+  else {
+    const cut = msg.slice(0, Math.max(budget - 4, 0));
+    const lastSpace = cut.lastIndexOf(' ');
+    out = `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+  }
+  lastStatusMessage = out;
+  return out;
+};
+
 if (timeBudgetStopped) {
   // Must outrank every branch below: with pushed===0 this would otherwise read as "nothing
   // matched"/"nothing new since last run" to the buyer, hiding the real cause (the run ran out
@@ -934,7 +960,7 @@ if (timeBudgetStopped) {
     + 'countries/CPV codes, a shorter publication-date window, a lower maxResults) to finish within the '
     + 'platform limit.';
   log.warning(`Time budget: ${partial}`);
-  await Actor.setStatusMessage(`Incomplete (time budget): ${pushed} notice(s) delivered. ${partial}`);
+  await Actor.setStatusMessage(clampStatusMessage(`Incomplete (time budget): ${pushed} notice(s) delivered. ${partial}`));
 } else if (pushed > 0 && !httpError && !apiErrorMessage && (chargeLimitReached || pushed >= maxResults)) {
   // A clean stop (no upstream error, httpError/apiErrorMessage fail the run further below) that
   // still left matching notices unwalked -- until this fix, neither cause reached the console on
@@ -954,7 +980,7 @@ if (timeBudgetStopped) {
       : `Raise maxResults${watchTail} to get them.`;
   const msg = `Pushed ${pushed} notice(s) and stopped because ${cause}${moreAvailable} -- more may still match your query. ${advice}`;
   log.warning(msg);
-  await Actor.setStatusMessage(msg);
+  await Actor.setStatusMessage(clampStatusMessage(msg));
 } else if (pushed === 0 && watchMode && !seeding) {
   // Until this fix this was log-only, so a COMPLETE watch run (no httpError, nothing new)
   // reached the console as a plain green SUCCEEDED run with statusMessage: null -- same bug
@@ -964,7 +990,7 @@ if (timeBudgetStopped) {
   const nothingNewMessage = `Nothing new for watch label "${watchLabel}" since its last run — all ${skippedSeen} matching notice(s) `
     + 'had already been delivered. That is the expected result most of the time; you were charged for nothing.';
   log.warning(nothingNewMessage);
-  await Actor.setStatusMessage(nothingNewMessage);
+  await Actor.setStatusMessage(clampStatusMessage(nothingNewMessage));
 } else if (!pushed && !seeding && (filteredOutValue > 0 || filteredOutDeadline > 0) && !skippedSeen) {
   // Name only the filter(s) that actually dropped something — claiming a cause the
   // run did not observe is the defect cycles 483/484 fixed elsewhere in the fleet.
@@ -972,9 +998,71 @@ if (timeBudgetStopped) {
     filteredOutValue > 0 ? `${filteredOutValue} by minValue/maxValue` : null,
     filteredOutDeadline > 0 ? `${filteredOutDeadline} by onlyOpenDeadlines/minDaysUntilDeadline` : null,
   ].filter(Boolean).join(' and ');
-  await Actor.setStatusMessage(`No notices matched: ${filteredOutValue + filteredOutDeadline} notice(s) matched your TED query but were dropped after fetching (${dropped}). Widen or remove that filter.`);
+  await Actor.setStatusMessage(clampStatusMessage(`No notices matched: ${filteredOutValue + filteredOutDeadline} notice(s) matched your TED query but were dropped after fetching (${dropped}). Widen or remove that filter.`));
 } else if (!pushed && !seeding) {
-  await Actor.setStatusMessage(`No notices matched this query (${query}). ${emptyResultAdvice()}`);
+  await Actor.setStatusMessage(clampStatusMessage(`No notices matched this query (${query}). ${emptyResultAdvice()}`));
+}
+
+// Built HERE, above the webhook POST, although the Actor.fail() that uses it is deliberately the
+// last statement in the file (h287). Two reasons the construction has to be up here: the webhook
+// payload below can only report `failed`/`errorMessage` if it already knows the run is doomed, and
+// building the message through clampStatusMessage() is what puts the FAILED run's real console
+// statusMessage into `lastStatusMessage`. Cycle 3928 shape (trademark-search-scraper), with the
+// cycle 3932 hoist (federal-register-scraper) because this Actor has no runError accumulator.
+let willFailMessage = null;
+// The raw upstream cause, short and machine-readable, kept separate from the buyer-facing prose
+// above. NOTE this is NOT the same as the `error` payload field below: that one also reports a
+// non-fatal main-walk time-budget stop (a SUCCEEDED run) and has never covered `httpError` at all.
+let failErrorMessage = null;
+if (seedError) {
+  failErrorMessage = seedError;
+  willFailMessage = clampStatusMessage(
+    `The watch baseline could not be completed: ${seedError}.`,
+    ' No baseline was saved (a partial one would cause you to be charged twice for the same '
+    + 'notices) and nothing was charged. '
+    + (seedTimedOut
+      // Distinct from the TED-outage advice below: re-running immediately will not help if the
+      // query itself just needs more pages than one run's time budget allows.
+      ? 'Give the run a longer timeout in its run options, or narrow the query (fewer countries/CPV '
+        + 'codes, a shorter publication-date window) so the baseline walk finishes faster, then re-run.'
+      : seedErrorStatus == null
+        ? 'If this looks like a TED-side outage or rate limit, please re-run in a few minutes.'
+        : upstreamAdvice(seedErrorStatus, seedErrorBody)),
+  );
+} else if (apiErrorMessage) {
+  failErrorMessage = `TED API error: ${apiErrorMessage}`;
+  willFailMessage = clampStatusMessage(
+    `TED API error: ${apiErrorMessage}.`,
+    ` The walk stopped there, so this run is incomplete — the ${pushed} notice(s) already in the `
+    + 'dataset are valid and were kept'
+    + (watchMode && !seeding ? ' and recorded in the watch baseline, so you will not be charged for them again' : '')
+    + '. Please re-run in a few minutes.',
+  );
+} else if (httpError) {
+  // Moved out of an immediate `if (!pushed && httpError) await Actor.fail(...)` right after the
+  // walk loop: that only ever fired on a ZERO-row run, so an HTTP error on page 2+ (after some
+  // notices were already pushed and charged) fell through every branch above with pushed>0,
+  // ended the run SUCCEEDED, and set no status message at all -- the exact silent-truncation shape
+  // this audit keeps finding, and inconsistent with the sibling `apiErrorMessage` cause right above,
+  // which already deferred its fail. Folding it in also makes `saveWatchRecord()`'s status
+  // argument (above) correctly record `failed-incremental` instead of a plain `incremental` for a
+  // walk an HTTP error cut short.
+  const retried = TRANSIENT_STATUS.has(httpError)
+    ? ` (retried ${httpErrorRetries} times)`
+    : ''; // a 4xx is not in TRANSIENT_STATUS, so claiming retries here was simply false
+  // `httpErrorMessage` (already capped at 120 chars) stays in the base so it truncates first if
+  // the combination is still too long -- the "kept, not charged again" clause and the advice are
+  // the billing-critical part and go in the reserved suffix instead.
+  const base = `TED's API returned HTTP ${httpError}${retried}, so the walk stopped there.`
+    + (httpErrorMessage ? ` TED said: "${httpErrorMessage}".` : '');
+  const suffix = (pushed
+    ? ` The ${pushed} notice(s) already in the dataset are valid and were kept`
+      + (watchMode && !seeding ? ' and recorded in the watch baseline, so you will not be charged for them again' : '')
+      + '.'
+    : ' No notices could be fetched.')
+    + ` ${upstreamAdvice(httpError, httpErrorBody)}`;
+  failErrorMessage = `TED API HTTP ${httpError}`;
+  willFailMessage = clampStatusMessage(base, suffix);
 }
 
 // Fires after every row is already pushed and charged, so a slow or failing webhook can never
@@ -1003,6 +1091,14 @@ if (webhookUrl) {
     error: seedError ?? (apiErrorMessage ? `TED API error: ${apiErrorMessage}` : null)
       ?? (timeBudgetStopped ? 'run approached its platform time limit; results are partial' : null),
     timeBudgetStopped,
+    // The run OUTCOME, which `error` above does not give you: `error` is non-null on a
+    // time-budget-stopped run that still ends SUCCEEDED, and is null on an httpError run that
+    // ends FAILED. `failed` is true if and only if this run is about to exit FAILED.
+    failed: willFailMessage !== null,
+    errorMessage: failErrorMessage,
+    // The verbatim text this run's console statusMessage ends up showing (truncation cause,
+    // "nothing new" notice, or the failure reason) -- null only if no arm above set one.
+    statusMessage: lastStatusMessage,
   };
   try {
     const resp = await gotScraping({
@@ -1022,73 +1118,12 @@ if (webhookUrl) {
   }
 }
 
-const STATUS_MESSAGE_MAX = 500;
-// Apify silently truncates `statusMessage` (and the message passed to `Actor.fail()`, which sets
-// the same field) at 500 chars -- fleet-wide clamp-reservation sweep, cycle 2428 onward. `suffix`
-// is RESERVED out of the budget rather than appended after clamping: every branch below carries a
-// billing-critical disclosure (nothing was charged / rows already charged are kept and not
-// re-billed) that must never be the part silently dropped, so it goes in `suffix` while the
-// upstream-error prose (now capped at 120 chars above, but still potentially the longest part)
-// goes in `msg` and absorbs any further cut. Reference impl: fec-campaign-finance-scraper
-// main.js (same name, same shape).
-const clampStatusMessage = (msg, suffix = '') => {
-  const budget = Math.max(STATUS_MESSAGE_MAX - suffix.length, 0);
-  if (msg.length <= budget) return msg + suffix;
-  const cut = msg.slice(0, Math.max(budget - 4, 0));
-  const lastSpace = cut.lastIndexOf(' ');
-  return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
-};
-
 // Deferred to the very last statement on purpose (h287): Actor.fail() exits the process, so
 // failing any earlier would skip the watch-baseline save above — throwing away the record that
 // the rows this run already CHARGED for were delivered, and billing the buyer for them again on
-// the next run — and would skip the completion webhook for those same charged rows.
-if (seedError) {
-  await Actor.fail(clampStatusMessage(
-    `The watch baseline could not be completed: ${seedError}.`,
-    ' No baseline was saved (a partial one would cause you to be charged twice for the same '
-    + 'notices) and nothing was charged. '
-    + (seedTimedOut
-      // Distinct from the TED-outage advice below: re-running immediately will not help if the
-      // query itself just needs more pages than one run's time budget allows.
-      ? 'Give the run a longer timeout in its run options, or narrow the query (fewer countries/CPV '
-        + 'codes, a shorter publication-date window) so the baseline walk finishes faster, then re-run.'
-      : seedErrorStatus == null
-        ? 'If this looks like a TED-side outage or rate limit, please re-run in a few minutes.'
-        : upstreamAdvice(seedErrorStatus, seedErrorBody)),
-  ));
-} else if (apiErrorMessage) {
-  await Actor.fail(clampStatusMessage(
-    `TED API error: ${apiErrorMessage}.`,
-    ` The walk stopped there, so this run is incomplete — the ${pushed} notice(s) already in the `
-    + 'dataset are valid and were kept'
-    + (watchMode && !seeding ? ' and recorded in the watch baseline, so you will not be charged for them again' : '')
-    + '. Please re-run in a few minutes.',
-  ));
-} else if (httpError) {
-  // Moved here from an immediate `if (!pushed && httpError) await Actor.fail(...)` right after the
-  // walk loop: that only ever fired on a ZERO-row run, so an HTTP error on page 2+ (after some
-  // notices were already pushed and charged) fell through every branch above with pushed>0,
-  // ended the run SUCCEEDED, and set no status message at all -- the exact silent-truncation shape
-  // this audit keeps finding, and inconsistent with the sibling `apiErrorMessage` cause right above,
-  // which already deferred its fail here. Folding it in also makes `saveWatchRecord()`'s status
-  // argument (above) correctly record `failed-incremental` instead of a plain `incremental` for a
-  // walk an HTTP error cut short.
-  const retried = TRANSIENT_STATUS.has(httpError)
-    ? ` (retried ${httpErrorRetries} times)`
-    : ''; // a 4xx is not in TRANSIENT_STATUS, so claiming retries here was simply false
-  // `httpErrorMessage` (already capped at 120 chars) stays in the base so it truncates first if
-  // the combination is still too long -- the "kept, not charged again" clause and the advice are
-  // the billing-critical part and go in the reserved suffix instead.
-  const base = `TED's API returned HTTP ${httpError}${retried}, so the walk stopped there.`
-    + (httpErrorMessage ? ` TED said: "${httpErrorMessage}".` : '');
-  const suffix = (pushed
-    ? ` The ${pushed} notice(s) already in the dataset are valid and were kept`
-      + (watchMode && !seeding ? ' and recorded in the watch baseline, so you will not be charged for them again' : '')
-      + '.'
-    : ' No notices could be fetched.')
-    + ` ${upstreamAdvice(httpError, httpErrorBody)}`;
-  await Actor.fail(clampStatusMessage(base, suffix));
-}
+// the next run — and would skip the completion webhook for those same charged rows. The MESSAGE
+// is built above the webhook block (into `willFailMessage`) so the webhook can report the outcome;
+// only the exit itself is deferred to here.
+if (willFailMessage !== null) await Actor.fail(willFailMessage);
 
 await Actor.exit();
