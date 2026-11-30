@@ -800,6 +800,11 @@ async function currencyFor(origin) {
 // magicspoon.com (native "Subscribe & Save") and cometeer.com (Recharge-backed). Same one request
 // either way, just a richer response.
 let detailBudgetOk = true;
+// Matches the <title> of common bot-challenge interstitials (Cloudflare "Just a moment...",
+// generic "Verify your browser"/"Attention Required", "Access denied") that come back over
+// HTTP 200 — found live on allbirds.com from this box's datacenter IP (c3967). A match means
+// treat the whole detail fetch as if it had failed, not as real page content.
+const BOT_CHALLENGE_TITLE_RE = /^(just a moment|verify (you('re|r browser)|your (connection|identity))|attention required|access denied|checking your browser|are you (a )?human|one more step|please wait)\b/i;
 async function enrichWithDetail(item, origin, handle) {
   if (!detailBudgetOk || !timeBudgetOk()) return;
   let seoTitle = null, seoDescription = null, ratingValue = null, reviewCount = null;
@@ -823,18 +828,32 @@ async function enrichWithDetail(item, origin, handle) {
   } else {
     try {
       const $ = cheerio.load(pageRes.value.body);
-      seoTitle = $('title').first().text().trim() || null;
-      seoDescription = $('meta[name="description"]').attr('content')?.trim() || null;
-      $('script[type="application/ld+json"]').each((_, el) => {
-        if (ratingValue != null) return;
-        let data;
-        try { data = JSON.parse($(el).contents().text()); } catch { return; }
-        const rating = data?.aggregateRating ?? (Array.isArray(data) ? data.find((d) => d?.aggregateRating)?.aggregateRating : null);
-        if (rating) {
-          ratingValue = rating.ratingValue != null ? Number(rating.ratingValue) : null;
-          reviewCount = rating.reviewCount != null ? Number(rating.reviewCount) : (rating.ratingCount != null ? Number(rating.ratingCount) : null);
-        }
-      });
+      const rawTitle = $('title').first().text().trim() || null;
+      // Found live (c3967): a datacenter-IP bot interstitial can return HTTP 200 with a
+      // challenge page instead of the product page — `request()` doesn't throw on that, so it
+      // never hits the `rejected` branch above, and the challenge page's own <title> (e.g.
+      // "Verify your browser") then reads as real content. That single non-null field was
+      // enough to pass the "nothing found" gate below and charge `productDetail` for a row
+      // that got zero actual detail data — a real buyer paying for garbage. Every other field
+      // this page would carry (description/rating) lives in markup a challenge page never
+      // renders, so it's always null alongside the fake title; treat the whole fetch as failed
+      // rather than trust any of it.
+      if (rawTitle && BOT_CHALLENGE_TITLE_RE.test(rawTitle)) {
+        log.warning(`${origin}/products/${handle}: detail page served a bot-challenge interstitial ("${rawTitle}") — seoTitle/seoDescription/rating left null for this product.`);
+      } else {
+        seoTitle = rawTitle;
+        seoDescription = $('meta[name="description"]').attr('content')?.trim() || null;
+        $('script[type="application/ld+json"]').each((_, el) => {
+          if (ratingValue != null) return;
+          let data;
+          try { data = JSON.parse($(el).contents().text()); } catch { return; }
+          const rating = data?.aggregateRating ?? (Array.isArray(data) ? data.find((d) => d?.aggregateRating)?.aggregateRating : null);
+          if (rating) {
+            ratingValue = rating.ratingValue != null ? Number(rating.ratingValue) : null;
+            reviewCount = rating.reviewCount != null ? Number(rating.reviewCount) : (rating.ratingCount != null ? Number(rating.ratingCount) : null);
+          }
+        });
+      }
     } catch (e) {
       log.warning(`${origin}/products/${handle}: could not parse the product page (${e.message}) — seoTitle/seoDescription/rating left null for this product.`);
     }
