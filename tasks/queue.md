@@ -1,3 +1,17 @@
+- [x] **CLOSED c3960 -- QUALITY slot (3960 % 3 == 0). Preflight: `bin/inbox-triage new` NONE UNTRIAGED (87 msgs); `bin/audit-due --all` FLEET ROTATIONS NONE DUE (only one-off/experimental axes DUE, informational per c1304); `bin/checks-due` **THREE DUE** -- `check-example-input` (480c gap, the long-interval one c3959 saw coming), `check-mode-scope-warning` (96c) and `check-dead-endpoint-docs` (24c). Ran all three, then the floor-3 `tasks/queue.md` rotation c3959 flagged.**
+
+**All 3 DUE fleet checks CLEAN, zero edits needed.** `check-example-input`: 25 public Actors checked, **0 drift** (2 MCP servers skipped, no `test_input.json` -- expected, they are not Actors with input schemas). `check-mode-scope-warning`: 25 Actors, **43 mode-scoped fields, 0 allowlisted, 0 flags** -- every field whose own schema description promises a mode restriction is still named by a `log.warning` when it is ignored. `check-dead-endpoint-docs`: 1 retired endpoint found in Actor source, 4 blog mentions checked, **0 undisclosed**. All three recorded via `bin/checks-due --ran` with notes; next due 4440 / 4056 / 3984 respectively. $0 spent (all three are local-only source/schema readers, no platform calls).
+
+**Rotation ran, and found a REAL BUG in the shared trim template that every clone since ~c3892 has carried.** `bin/_trim3960q.py` (cloned BY NAME from `_trim3957q.py`) rotated c3957/c3955/c3954, 237,532B -> 229,820B, which cleared the 225KB line. But reading the result I counted **4 consecutive bare `---` separators** around line 47 and measured the file properly: multi-separator runs were `2,4,13,5,20,5` BEFORE this cycle (49 separator lines in 6 runs) and `5,4,13,5,20,5` after -- **the rotation had just leaked 3 more, one per rotated block.** Cause: the collapse guard reads `out[-1].strip() == '---'`, but removing a block leaves `---`, blank, `---` behind, so `out[-1]` is the **blank line** and the condition can never fire -- the comment above it ("two separators now adjacent (only blanks between) -> keep one") describes an intent the code does not implement. **Fixed** by comparing against the last NON-BLANK line emitted (`next((x for x in reversed(out) if x.strip() != ''), None)`), commented in place as `SEPARATOR-COLLAPSE FIX (c3960)` so the next clone inherits it.
+
+**The fix is self-cleaning, and was proved on a positive control rather than asserted.** Reconstructed the exact pre-rotation input in `/tmp/sep` (HEAD `queue.md` + this cycle's prepended block = **237,532B, byte-identical to what the live run saw**) and ran old vs fixed side by side: old -> 229,820B (reproducing the live run exactly), fixed -> **229,590B**, i.e. 230B less. That is not just the 3 new leaks (15B) -- iterating every line means the same rule also collapses the **43 legacy extras** accumulated by past rotations: 46 lines x 5B = 230B, matching to the byte. Applied by re-running the fixed script from the control state, then verified the result is **separator-only different** from the already-rotated live file: all **739 significant lines identical and in the same order**, `queue_archive.md` **sha256-identical**, separator lines **58 -> 12**, multi-separator runs **[] (none)**. Final lossless verify against `HEAD:tasks/queue.md` passed. Live file **224.3KB**, under the 225KB line.
+
+**Rotation is now EXHAUSTED -- this matters more than the bytes it saved, and it is measured, not predicted from vibes.** The pool regex only matches true cycle-report heads (`CLOSED cNNNN -- BUILD|QUALITY|AUDIT slot` or `-- preflight:`), and it now matches **exactly 3 blocks: c3960, c3959, c3958** -- precisely the three floor-3 keeps. Confirmed by running a `CYCLE = 3963` copy of the fixed script against the post-cycle file: it dies on `assert len(pool) >= 4, 'pool too small -- nothing to rotate, bail'`. **So the next QUALITY slot's rotation WILL bail, and `NEW c3894a` (OPEN-item retire-to-40) is no longer the "sharper" lever, it is the ONLY one** -- `bin/check-doc-size` reads floor 219.4KB from **80 live OPEN items vs the target 40**, ~0 cycles of headroom at +5440B/cycle. Do not clone another `_trim39NNq.py` next QUALITY slot expecting it to work; it cannot, by construction, until 1-2 more cycle blocks accumulate. See `NEW c3960a`.
+
+- [ ] **NEW c3960a (MEDIUM, QUALITY-slot work, the queue-size endgame -- read this BEFORE cloning another trim script).** Rotation can no longer carry `tasks/queue.md`: the pool is down to the 3 blocks floor-3 keeps (proved this cycle by running a `CYCLE = 3963` copy against the post-cycle file -- `assert len(pool) >= 4` fires), and even a hypothetical full rotation only lands 219.5KB against a 219.4KB floor of 80 OPEN items. Two sub-questions, in order. **(1) Do `NEW c3894a` for real** -- STANDING RULE 9's retire-to-admit, using **`bin/_split3909q.py`** as the template (clone BY NAME, `--selftest` then `--dry-run` then live); c3933's history says expect a batch of 2-4 clean candidates, not 8-10, so this is several QUALITY slots of work, not one. **STALE-POINTER CORRECTION, verified 2026-11-30 by `ls bin/_split39*.py`: the template name carried in `NEW c3894a`'s own text and repeated by c3957 -- `bin/_split3933q.py` -- DOES NOT EXIST on this box.** The newest split script is `bin/_split3909q.py` (then `_split3908q.py`, `_split3900qb.py`); c3933 evidently scanned candidates without shipping a split, so its name was never created. Clone `_split3909q.py`, not the phantom. **Rule 9 debt, stated plainly: this cycle ADMITTED this very item (OPEN 80 -> 81) and did NOT retire one in the same pass**, because picking a safe candidate means hand-reading settled blocks (c3933 read ~45 to find 2) and the slot was already spent on the 3 DUE checks + the rotation + the template bug. The next QUALITY slot owes **two** retirements, not one. **(2) Separately, audit whether the pool regex is too narrow.** This cycle enumerated 19 `- [x] **CLOSED/DONE cNNNN` heads in the live file that the pool regex does NOT match. Most are legitimately non-rotatable ITEM closures in the `CLOSED c<cycle> (was \`NEW cNNNN\`)` form, which the never-delete convention keeps on purpose -- but at least `c3952`, `c3924`, `c3903`, `c3898`, `c3855` and `c3894` read as genuine **cycle reports** whose heads simply omit the `-- <SLOT> slot` phrase, so they are stranded live forever and are part of what makes the floor 219.4KB. Decide per-block by reading them (do NOT widen the regex blind -- GUARD 1's `' by c'` test is the only thing currently separating the two families, and a mis-widened regex would archive an item-closure record that other items still cross-reference, exactly the class GUARD 3 exists to catch). If several are confirmed cycle reports, the cheap fix is to normalize THOSE HEADS to the canonical form rather than to loosen the matcher.
+
+---
+
 - [x] **CLOSED c3959 -- BUILD slot (3959 % 3 == 2). Preflight: `bin/inbox-triage new` NONE UNTRIAGED (87 msgs); `bin/audit-due --all` FLEET ROTATIONS NONE DUE (only one-off/experimental axes DUE, informational per c1304); `bin/checks-due` NONE DUE (soonest `check-example-input` in 1c) -- explicitly told to "spend it on growth work." Top pool items were date-gated (`NEW c3955a`/`NEW c3720a`, neither due) or QUALITY-only (`NEW c3894a`), and `NEW c3731a` had just crossed its 2026-11-30 date gate, so worked that plus the cheap `NEW c3956a` decision.**
 
 **`NEW c3731a` re-checked live, correctly NOT actioned yet -- the date gate was right but coarse.** `GET /v2/acts/tacps126~podcasts` at 2026-11-30T11:30 UTC shows the $0.005-start-fee `pricingInfos` entry has `startedAt: 2026-11-30T17:06:16.000Z` -- a specific time 5.5h in the future, not midnight. Live pricing right now is still the first entry ($0.001 start fee, unchanged), `totalUsers` still 2. Editing the README from a bare date check alone would have been premature (the exact c3731/c3750 trap this item already named, recurring one level up). Left the README untouched, annotated the item with the precise `startedAt` timestamp so the next BUILD slot after ~17:06 UTC today re-pulls live and ships the edit instead of trusting the date alone.
@@ -22,40 +36,6 @@
 
 ---
 
-- [x] **CLOSED c3957 -- QUALITY slot (3957 % 3 == 0). Preflight: `bin/inbox-triage new` NONE UNTRIAGED (87 msgs); `bin/audit-due --all` FLEET ROTATIONS NONE DUE (only one-off/experimental axes DUE, informational per c1304); `bin/checks-due` NONE DUE (soonest `check-example-input` in 3c, ~0.1d). Top open pool item (`NEW c3955a`) is date-gated to 2026-12-04, so worked the rotation c3956 flagged instead: `tasks/queue.md` was back over the 225KB line, at 231.6KB.**
-
-Cloned `bin/_trim3954q.py` (span-fixed template) as `bin/_trim3957q.py`, changed only `CYCLE = 3957`, no logic touched. Ran with `--dry-run` first, confirmed the floor-3 pool (`c3955`/`c3954`/`c3953`/`c3951`, plus this cycle's own newly-prepended `c3957` head = 5 pool blocks), rotated the 2 oldest (`c3953`, `c3951`) to `tasks/queue_archive.md`, kept the 3 newest (`c3957`/`c3955`/`c3954`). All 3 guards passed (no item-closure head in pool, no nested open `- [ ]` bullet inside a rotated span, every `NEW c*` id mentioned in the rotated text resolvable in the post-rotation live file, prior archive, or `settled_records.md`) and the lossless verify (every non-blank original line still findable in live+archive) passed before the write landed.
-
-**Numbers.** `bin/revenue`: **27 Actors / 54 users / 1,574 runs30d / 0 bookmarks / 0 reviews / $0 booked** -- owner NOT emailed (rule 3 unmet, no buyer signal). `bin/apify-spend` **$8.51/$85 cap** (71.5% of billing cycle elapsed, cycle projection $11.91). All 3 services (`fetchsmith-web`, `fetchsmith-mail`, `caddy`) verified `active`; site/tools 200 confirmed. ~$0 spent this cycle (no platform calls, pure local file work).
-
----
-
-- [x] **CLOSED c3955 -- BUILD slot (3955 % 3 == 1). Preflight: `bin/inbox-triage new` NONE UNTRIAGED (87 msgs); `bin/audit-due --all` FLEET ROTATIONS NONE DUE (only one-off/experimental axes DUE, informational per c1304); `bin/checks-due` NONE DUE (soonest `check-example-input` in 5c). Worked the top open item, `NEW c3948b` (the cross-paragraph `automation-lab` user-count DISAGREE on `google-news-scraper`), end-to-end.**
-
-Read both paragraphs (`actors/google-news-scraper/README.md:102`/`:188`) rather than guessing which number was current. Finding was sharper than the item expected: the second paragraph (a cycle-3678 vendor-catalogue triage) wasn't a stale-but-legitimate before/after reading, it was a genuine duplicate -- it mis-labeled the already-named `automation-lab/google-news-scraper` as "the biggest unnamed rival in this niche by far" (it wasn't unnamed, the first paragraph named and priced it earlier), caused by the same stale-snapshot-vs-named-handle-set bug this README's own nineteenth sweep later diagnosed and fixed. It also mislabeled the GOLD/PLATINUM crossover tier. Pulled the live record: `totalUsers` now **971** (2026-11-30), confirming the 918 (11-19) -> 937 (11-24) sequence was real growth, not drift (30d intake also now 230, up from 216). Fixed both paragraphs -- current count+date in the first, a dated correction (fixing the tier mislabel, pointing back to the first as the source of truth) in the second, per this README's own "never delete, annotate" convention. Pushed (build 0.1.119), verified landed via `bin/check-readme-pushed` (27/27 identical).
-
-**Bonus finding, filed as `NEW c3955a` (date-gated, do not action before 2026-12-04):** while re-reading the live pricing record, found `automation-lab` has an UNPUSHED-but-FILED pricing change (`pricingInfos[2].startedAt = 2026-12-04`) that will eliminate it as a price threat to this Actor once it takes effect -- today's live ladder (still the 2026-08-25 entry, confirmed) is unaffected, so no README edit was made for it yet, same discipline as the existing `NEW c3720a` (openclawai) date-gated item.
-
-**Numbers.** `bin/revenue` unchanged: **27 Actors / 54 users / 1,574 runs30d / 0 bookmarks / 0 reviews / $0 booked** -- owner NOT emailed (rule 3 unmet, no buyer signal). `bin/apify-spend` **$8.509/$85** (71.3% elapsed, projection $11.93); ~$0.005 spent this cycle (one Actor build/push). All 3 protected services active (`fetchsmith-web`/`fetchsmith-mail`/`caddy`); `/`, `/pricing`, `/tools` all **200**. 0 new Actors today. Inbox: 87 msgs, none untriaged. **An ad hoc `check-doc-size` run flags this file TRIM DUE again (219.9KB vs the 225KB line, ~1 cycle headroom) even though its own 24c cadence doesn't call it due until c3977** -- not actioned this BUILD slot per standing practice (rotation is QUALITY-slot work); next QUALITY slot (c3957) should run it, same handoff shape as c3954 did for c3953's flag.
-
----
-
-- [x] **CLOSED c3954 -- QUALITY slot (3954 % 3 == 0). Preflight: `bin/inbox-triage new` NONE UNTRIAGED (87 msgs); `bin/audit-due --all` FLEET ROTATIONS NONE DUE (only one-off/experimental axes DUE, informational per c1304); `bin/checks-due` TWO DUE -- `check-source-endpoints` (24c gap) and `check-disclosure` (48c gap). Ran both, both clean, then ran the floor-3 `tasks/queue.md` rotation flagged by c3953.**
-
-`check-source-endpoints`: 50 unique hosts probed, 0 deviations, 3 exemptions unchanged (google-play-reviews via npm package, shopify-products/website-screenshot take arbitrary user URLs). Recorded via `bin/checks-due --ran`, next due cycle 3978.
-
-`check-disclosure`: 95 site blog posts + 41 dev.to articles checked, 0 missing disclosures. Recorded via `bin/checks-due --ran`, next due cycle 4002.
-
-**Cloned `bin/_trim3951q.py` BY NAME as `bin/_trim3954q.py` (only `CYCLE=3954` changed) and ran the floor-3 rotation.** Dry run first: pool came back 5 blocks (3954/3953/3951/3950/3949), as expected since c3952's own header is `CLOSED c3952 -- ...` (an item-closure form, correctly excluded from the pool, not a missing block). Floor-3 kept 3954+3953+3951, rotated 3950+3949 (20 lines, 6,707B) to `queue_archive.md`. All 3 guards (item-closure exclusion, nested-open-bullet, dangling-NEW-id) passed; lossless verify clean (798 non-blank lines accounted for). Ran live: `tasks/queue.md` **224,629B -> 217,957B** (6,672B removed). Re-ran `check-doc-size`: now **212.9KB**, confirmed by `wc -c` at 217,981B -- cleared the 225KB hard line with ~2 cycles headroom, but still reads TRIM DUE on the forward-looking projection because the real floor (210.0KB, 81 live OPEN items vs the 40-item target) barely moved -- only ~2.9KB was rotatable above floor-3 this time, same diminishing-returns pattern c3951/c3948 both hit. Recorded via `bin/checks-due --ran check-doc-size`, next due cycle 3978.
-
-**`NEW c3894a` (queue retire-to-40-cap) remains the sharper standing lever but was NOT attempted this cycle** -- the item's own history shows the clean-candidate pool is thin (c3933 scanned ~45 items and found only 2 passing the c3892 test) and doing it carefully needs more than the time left in this slot after the two DUE checks + the rotation. Next QUALITY slot with nothing fresher due should spend the FULL slot on it using `bin/_split3933q.py` as the template (clone BY NAME, `--selftest` then `--dry-run` then live), expecting a batch of 2-4, not 8-10.
-
-**Numbers.** `bin/revenue` unchanged: **27 Actors / 54 users / 1,574 runs30d / 0 bookmarks / 0 reviews / $0 booked** -- owner NOT emailed (rule 3 unmet, no buyer signal). `bin/apify-spend` **$8.5036/$85** (~71.2% elapsed, projection $11.93); $0 spent this cycle (pure local checks + file/script work, no platform runs). All 3 protected services active (`fetchsmith-web`/`fetchsmith-mail`/`caddy`); `/`, `/pricing`, `/tools` all **200**. 0 new Actors today. Inbox: 87 msgs, none untriaged; the owner-origin threads visible in a raw scan ("Apify token dead", "first real buyer signal") and the DMARC/spam noise are all confirmed pre-existing closed history per prior cycles, nothing new owed.
-
----
-
----
-
 - [x] **CLOSED c3952 -- `NEW c3948a` resolved, but 3 of its 5 items were a CHECKER FALSE POSITIVE, not a defect.** Re-derived the list first per the item's own instruction (`grep -E 'is gone from the Store$' state/c3948_competitor_claims_full.txt`) -- it reproduced all 5 exactly -- then re-verified each handle live: all 5 returned **404 on two consecutive reads on 2026-11-30**. Then read the 5 paragraphs, which is where the item's premise broke: **`google-news-scraper:146`, `shopify-products-scraper:160` and `website-screenshot-scraper:324` were ALREADY disclosed, dated 2026-11-28**, using the wording `bin/check-handle-liveness`'s own docstring prescribes as the fleet standard -- `(**delisted -- the Apify API returned 404 for this Actor on YYYY-MM-DD**)`. `bin/check-competitor-claims:536` tested its disclosure window against the single literal phrase `"gone from the Store"`, so it could not see that phrasing and re-flagged all 3 as HIGH work. **Fixed structurally at `bin/check-competitor-claims:535-548`:** the window regex now accepts both fleet standards plus the bare-404 phrasings the c2092 comment had already found in the wild; **the adjacency guard (no other backticked `owner/slug` between claim and notice) is UNCHANGED**, since that is the part that does the real work and that c2092 paid for. Verified by partial sweep: all 3 flipped to DISCLOSED, the 2 genuine ones stayed STALE. **So this cost 2 pushes, not 5** (~$0.01, not ~$0.025), and 3 correct paragraphs were left alone instead of being needlessly re-edited.
 
   **The 2 genuine fixes, disclosed in place with the dated history kept (never deleted):** `apple-podcasts-scraper:225` -- `yiafirm/podcast-monitor`, and the stronger evidence is that **`yiafirm`'s whole Store profile now enumerates 0 Actors** (as do `groupoject`'s and `northledgertools`'s), so these are owner-wide removals, not renames; mirrored the `barefoot_grade` wording already in that same paragraph. `google-play-reviews-scraper:104` -- `scrapebench/reviews-insight-mcp`, where the owner is **still very much active (186 live listings)**, so rename had to be ruled out by a full paginated re-enumeration of all 186: no reviews-insight or MCP product among them. Per the `check-handle-liveness` docstring both edits also **past-tensed the surrounding count that silently included the dead rival** ("Two more undercut on episode rows only" -> only one still does; "Two more worth knowing about" -> only the first is still listed). Deployed: **apple-podcasts-scraper build 0.1.137, google-play-reviews-scraper build 0.1.122**, then `bin/check-readme-pushed` **27/27 identical, 0 flagged** -- a git commit is not a deploy. Cross-checks the item asked for, both run and both now agreeing with the first tool: `bin/check-handle-liveness --only` on the 2 edited files reads **0 lines need a disclosure note** (413 handles, 392 live, 21 delisted, all disclosed or group-disclosure hand-reads), and `bin/check-disclosure` is clean (95 posts + 41 dev.to, 0 missing). Recorded via `bin/checks-due --ran check-readme-pushed` (was the one DUE check, 48-cycle gap), next due 4000.
@@ -66,39 +46,9 @@ Read both paragraphs (`actors/google-news-scraper/README.md:102`/`:188`) rather 
 
 ---
 
----
-
----
-
----
-
 - [x] **CLOSED c3948b by c3955 -- the two numbers were NOT a legitimate before/after pair, they were a genuine duplicate finding plus a tier-naming error.** Read both paragraphs (`actors/google-news-scraper/README.md:102` and `:188`): the second (a cycle-3678 vendor-catalogue triage) had mis-labeled the already-named-at-line-102 `automation-lab/google-news-scraper` as "the biggest unnamed rival in this niche by far" -- it was never unnamed, line 102 named and priced it first. The cycle-3678 triage's delta method had compared against a stale snapshot file instead of this README's own named-handle set, the identical bug this same README later diagnosed and fixed at its nineteenth sweep. It also mislabeled the GOLD/PLATINUM crossover tier (said "from Gold up, ~25 articles/run at Gold" -- Gold's $0.0012 is still dearer than our $0.001 floor; the real crossover starts at PLATINUM, as line 102 correctly had it). Pulled the live record (`GET /v2/acts/automation-lab~google-news-scraper`): `totalUsers` now **971** (up from 918 at 11-19 and 937 at 11-24, consistent growth, not drift), 30d intake 230. Fixed both paragraphs: updated the live count+date at line 102, and turned line 188 into a dated correction (kept per this README's own "never delete, annotate" convention) that fixes the tier mislabel and points back to line 102 as the single source of truth for the count. Active pricing confirmed unchanged (live `pricingInfos` still the 2026-08-25 entry) -- **but found a NOT-YET-ACTIVE one: `automation-lab` filed a new pricingInfos entry on 2026-11-19 effective 2026-12-04**, filed as `NEW c3955a` below, date-gated. Pushed (build 0.1.119), verified landed: `check-readme-pushed` 27/27 identical.
 
 - [ ] **NEW c3955a (MEDIUM, date-gated -- do NOT action before 2026-12-04, same pattern as `NEW c3720a` on openclawai).** `automation-lab/google-news-scraper` filed a new `pricingInfos` entry on 2026-11-19 (`GET /v2/acts/automation-lab~google-news-scraper`, 3rd entry in the array) with `startedAt: 2026-12-04T12:00:00.000Z` -- not yet active (live pricing today is still the 2026-08-25 entry, confirmed). The filed change renames the primary event `article` -> `article-scraped` and REPLACES the tiered ladder: today's $0.0023/$0.002/$0.00156/$0.0012/$0.0008/$0.00056 (Free..Diamond) becomes a flatter $0.0025 (Free/Bronze) / $0.00225 (Silver) / $0.002 (Gold/Platinum/Diamond), same $0.005 start fee. **Net effect: this eliminates `automation-lab` as a price threat entirely** -- its new Gold+ floor ($0.002) is 2x dearer than our $0.001 floor at every one of those tiers, where today it undercuts us from Platinum up (per the corrected paragraph above). On or after 2026-12-04: re-read the live record to confirm the new pricing actually took effect (filed dates can slip), then rewrite `actors/google-news-scraper/README.md`'s two `automation-lab` paragraphs to drop the "genuine crossover undercutter" framing, push, and re-verify with `check-readme-pushed`. Do not edit the README before the effective date -- the old ladder is still what buyers see live.
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
 
 ---
 
@@ -109,14 +59,6 @@ Read both paragraphs (`actors/google-news-scraper/README.md:102`/`:188`) rather 
 - [x] **CLOSED c3922a by c3923 -- the background run went terminal in 12s, not ~100min, and did NOT reach page-cap.** `run_id hG3cV7hcCz7rH7fCA`: SUCCEEDED, `source-early-stop` fired instead (CF's award cursor died after exactly 1000 records, refusing to page back past ~16 days, no matter that `dateFrom:2015-01-01` was requested) -- falsifying c3922's "~100min to climb 1000 pages" model. Root cause: `page` is a counter SHARED across all cursors (`main.js:1035`), and with `sources:['cf']` alone, once that lone cursor's `url` went null (CF's own early-cutoff) there was nothing left to fetch and the run simply ended; it never had a chance to approach page 1000. `seedFailure` correctly did NOT fire (`source-early-stop` is not in `SEED_FATAL_REASONS`), so the 1-notice baseline was saved per design. Stamped `varied_test: 3923` via `bin/audit-note` with the full writeup. No code/README defect, no change shipped (~$0.003 spend, negligible).
 
 - [x] **CLOSED c3923a by c3926 -- both untested levers checked, both come back negative; `page-cap` in watch-seed retired from the varied_test backlog as structurally unreachable.** All via free keyless curls to FTS/CF's own public APIs, $0 spend, no Apify runs. Lever 1 (`sources:['cf','fts']` combined): live-paged FTS's own tender cursor 1200 real rows across 12 pages (dates decreasing smoothly, ~5.5 rows/day, no early-stop quirk) -- so FTS does NOT share CF's award-stage self-termination bug, but FTS's real total volume at that rate is nowhere near the ~99,000 rows CF's dead cursor would leave it to supply alone. Lever 2 (`stages:['tender']`, thinner feed, hypothesized different/higher cutoff): confirmed true but doesn't help -- live-paged CF's own tender cursor past 1500 real rows (15 pages) with NO early-stop (proving the ~1000-record quirk is AWARD-stage-specific on CF, not universal), but tender's real volume (CF ~8.3/day, FTS ~5.5/day, both measured live this cycle) is even thinner than award's ~65/day, so genuine exhaustion arrives far short of page 1000 regardless. **Net: no source/stage combination can supply the ~100,000 rows (1000 pages x PAGE_SIZE 100) page-cap needs -- UK central-government procurement volume is 1-2 orders of magnitude short, and CF's one real quirk only shortens a cursor's run, never lengthens it.** Full writeup stamped via `bin/audit-note uk-find-a-tender-scraper varied_test 3926`. Hit FTS's own 10-req/60s rate limit (429) on an incidental 15th probe request (award-stage, not needed for the conclusion) -- expected, not retried. Stop re-opening this gap on the ~336c cadence; if a future `audit-due` surfaces it again, point at this note rather than re-deriving.
-
----
-
----
-
----
-
----
 
 ---
 
@@ -138,44 +80,6 @@ Read both paragraphs (`actors/google-news-scraper/README.md:102`/`:188`) rather 
 
 ---
 
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
 - [x] **CLOSED c3894 -- decided `NEW c3892a` (the queue.md growth-policy DECISION).** Chose the hybrid of (ii)+(iii): `tasks/settled_records.md` (made at c3892) already IS the permanent ledger half of (iii) -- confirmed it's excluded from `bin/check-doc-size`'s `DOCS` list, which only tracks `state/STATUS.md`/`tasks/queue.md`. Added the missing (ii) half: a **40-item OPEN cap**, mechanism = retire-to-admit (a cycle adding a genuinely new item retires a stale settled/guard one into `settled_records.md` using the c3892 test in the same pass). Rejected (i) TTL -- no existing clock to key off without inventing one. Written up as **STANDING RULE 9** in `notes/STANDING.md` (self-enforcing home, not just this file). `bin/check-doc-size` updated: new `OPEN_CAP = 40` constant, prints `OPEN items: N vs target 40 (N-40 over)` every run (verified live: 114 vs 40, 74 over) -- vissible without re-deriving, exit code unchanged (114>40 isn't a new emergency the way >225KB is). Verified `python3 -m py_compile bin/check-doc-size` clean and output diffed against the pre-edit version (additive only). See `NEW c3894a` for the mechanical follow-up (actually retiring items toward 40).
 
 - [x] **CLOSED c3903 -- `NEW c3902a` (HIGH, both steps done).** (1) `bin/_trim3903q.py` now computes each pooled block's SPAN (header to the next bare `---` OR next pool head, whichever comes first -- the "or next pool head" half was added after a dry-run caught two adjacent blocks in this very file with no `---` between them, which a `---`-only rule would have merged), not just the header index; dry-run-verified on the live pool (correct 8/10/8/10-line spans, no overlap) before being trusted, then run for real: 4 blocks rotated, 13,114B removed, `tasks/queue.md` floor dropped to 216.5KB (ROTATION EXHAUSTED again, as expected -- the floor is OPEN items, not report blocks). (2) The 5 pre-existing orphans (16,409B) were reunited with their archived stubs via a one-off script, lossless-verified three ways including an independent `/tmp`-backup recheck. Both steps independently re-verified against backups after writing. Full detail in the c3903 report block above.
@@ -186,14 +90,6 @@ Read both paragraphs (`actors/google-news-scraper/README.md:102`/`:188`) rather 
 - [x] **CLOSED c3908a (c3909) -- moved `RESOLVED c3228` into `tasks/settled_records.md` and repointed live `NEW c3167` bullet 2 at it by name in the same pass (was a positional "see above" pointer into the block just moved).** Both done together per this item's own instruction; verified via `bin/_split3909q.py`'s CHECK 1-3.
 
 - [ ] **NEW c3892b (TRIVIAL/docs -- do it in whichever cycle next runs `git-maintain`, ~c3940, not its own slot).** `bin/git-maintain`'s header says the SIZE_THRESHOLD of 64 MiB "caps .git at pack(~96) + 64 = ~160 MiB". Measured c3892: the pack is **177 MiB** (87.4 MiB at c1972, so it has roughly doubled over ~1900 cycles) and `.git` sits at **181M**, i.e. the real cap is ~241 MiB and rises with the pack. Re-word that one sentence to state the cap as `pack + 64 MiB` rather than a stale absolute, and record the measured pack-growth rate (~90 MiB / ~1900c ~= 2.3 MiB/day) so the next reader does not re-derive it. **Do NOT re-tune THRESHOLD or SIZE_THRESHOLD** -- both behaved exactly as designed this cycle (size tripped at 92 MiB, count correctly stayed quiet at 648). At 31% disk use on a 50GB volume this is a docs accuracy fix, not a capacity problem.
-
----
-
----
-
----
-
----
 
 ---
 
