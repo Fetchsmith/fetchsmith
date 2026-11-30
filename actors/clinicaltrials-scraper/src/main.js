@@ -33,13 +33,22 @@ const input = (await Actor.getInput()) ?? {};
 // `Actor.fail(msg)` ALSO sets the run's statusMessage, so it is under the same 500-char cut
 // (the fleet-wide blind spot found in cycle 2436) -- which is why this is declared up here rather
 // than beside the setStatusMessage sites: the all-ids-malformed fail() below needs it. (cycle 2440)
+//
+// `lastStatusMessage` records the exact clamped text of the most recent status set anywhere in
+// this file (c3928 fleet shape), so the webhook payload can carry the Console's own wording
+// verbatim instead of re-deriving it.
 const STATUS_MESSAGE_MAX = 500;
+let lastStatusMessage = null;
 const clampStatusMessage = (msg, suffix = '') => {
     const budget = Math.max(STATUS_MESSAGE_MAX - suffix.length, 0);
-    if (msg.length <= budget) return msg + suffix;
+    if (msg.length <= budget) {
+        lastStatusMessage = msg + suffix;
+        return lastStatusMessage;
+    }
     const cut = msg.slice(0, Math.max(budget - 4, 0));
     const lastSpace = cut.lastIndexOf(' ');
-    return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+    lastStatusMessage = `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+    return lastStatusMessage;
 };
 
 // ---------------------------------------------------------------------------
@@ -1748,6 +1757,28 @@ if (!complete) {
     log.info(`Complete: delivered every one of the ${declaredMatches.toLocaleString('en-US')} studies the registry declared for these filters.`);
 }
 
+// Built here, above the webhook block, rather than at the Actor.fail() call below it (c3928
+// shape, ported from us-federal-awards-scraper c3937): failing has to stay the LAST statement
+// (h289 -- failing earlier would skip the webhook and any later bookkeeping), but a webhook
+// consumer still needs to learn about a dead baseline from THIS POST, not a later one that never
+// comes. Building it here also routes it through clampStatusMessage, which is what puts the
+// verbatim text into `lastStatusMessage` for the payload below.
+let willFailMessage = null;
+if (watchMode && seedFailure) {
+    willFailMessage = clampStatusMessage(
+        `The watch baseline could not be completed: ${seedFailure.replace(/[.\s]*$/, '')}.`,
+        ' No baseline was saved (a partial one would cause you to be charged twice for the same '
+        + 'studies later) and nothing was charged. '
+        + (seedFailureIsInputError
+            ? 'This is ClinicalTrials.gov rejecting your input (an unrecognised filter value) -- re-running with '
+                + 'the same input will fail the same way; fix the filter values above and re-run.'
+            : seedFailureIsTimeBudget
+                ? 'The run hit its own time limit with ClinicalTrials.gov still answering -- re-running unchanged '
+                    + 'will stop at the same place; raise the run timeout or narrow the query, then re-run.'
+                : 'Please re-run in a few minutes.'),
+    );
+}
+
 // Fires after every row is already pushed and charged, so a slow or failing webhook can never
 // affect the result set or the bill -- best-effort only, one attempt, short timeout, failures are
 // a warning not a thrown error.
@@ -1767,6 +1798,14 @@ if (webhookUrl) {
         // Same object as the RUN_SUMMARY key-value record, for subscribers who would rather not
         // make a second call to find out whether the result set was complete.
         summary: runSummary,
+        // c3928 fleet shape. `failed` is the RUN OUTCOME: true only when this run is about to end
+        // FAILED (a dead watch baseline) -- not the same thing as a plain zero-match or
+        // truncated-but-successful run, which still reports `failed: false` here.
+        failed: willFailMessage !== null,
+        errorMessage: willFailMessage !== null ? seedFailure : null,
+        // Verbatim clamped text of the status the Console carries for this run, including the
+        // not-yet-sent failure message built just above.
+        statusMessage: lastStatusMessage,
     };
     try {
         const resp = await gotScraping({
@@ -1789,27 +1828,9 @@ if (webhookUrl) {
 // Deferred to the very last statement on purpose (h289): failing any earlier would skip the
 // RUN_SUMMARY write and the webhook above. A seed pushes no rows, so nothing was charged and
 // failing is free -- and failing loudly, instead of exiting 0 with no baseline saved, stops a
-// scheduled run from quietly reading "seeded" and moving on to incremental.
-if (watchMode && seedFailure) {
-    // Measured 580 chars (583 on the time-budget wording) once `seedFailure` carries a full-length
-    // upstream detail -- `lastApiError`'s worst bounded form is `HTTP <code>: <200 chars>
-    // (4 attempts exhausted)` = 233 -- so the silent cut landed inside the REMEDIATION clause and
-    // deleted it whole, leaving a FAILED run that says nothing was charged but not what to do
-    // about it. ("nothing was charged" itself sits early enough to survive at 580; it is reserved
-    // anyway so a longer detail can never reach it.) Base = the upstream detail, which is the
-    // least important part and the only unbounded one, so it absorbs the cut. (cycle 2440)
-    await Actor.fail(clampStatusMessage(
-        `The watch baseline could not be completed: ${seedFailure.replace(/[.\s]*$/, '')}.`,
-        ' No baseline was saved (a partial one would cause you to be charged twice for the same '
-        + 'studies later) and nothing was charged. '
-        + (seedFailureIsInputError
-            ? 'This is ClinicalTrials.gov rejecting your input (an unrecognised filter value) -- re-running with '
-                + 'the same input will fail the same way; fix the filter values above and re-run.'
-            : seedFailureIsTimeBudget
-                ? 'The run hit its own time limit with ClinicalTrials.gov still answering -- re-running unchanged '
-                    + 'will stop at the same place; raise the run timeout or narrow the query, then re-run.'
-                : 'Please re-run in a few minutes.'),
-    ));
-}
+// scheduled run from quietly reading "seeded" and moving on to incremental. Message already
+// built above the webhook block (see there for why, and for the 580-char clamp-budget note);
+// this only sends it.
+if (willFailMessage !== null) await Actor.fail(willFailMessage);
 
 await Actor.exit();
