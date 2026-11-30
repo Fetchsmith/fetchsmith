@@ -21,6 +21,19 @@ function timeBudgetOk() {
   return true;
 }
 const TIME_BUDGET_WARNING = 'Approaching the run timeout — stopping early and returning what has been collected so far.';
+// Apify hard-cuts any status message (including an Actor.fail() message, which becomes the run's
+// own statusMessage) at 500 chars with a mid-word "..." -- found live (c3947) when this Actor's own
+// multi-pair runError text ran to 578 chars and the Console showed a crudely truncated 500-char
+// version while an un-clamped webhookUrl payload carried the full, longer text instead, so the two
+// disagreed. Clamping runError ourselves, word-boundary, before it reaches Actor.fail keeps both
+// surfaces showing the exact same text, matching the rest of the fleet's `clampStatusMessage` shape.
+const STATUS_MESSAGE_MAX = 500;
+const clampStatusMessage = (msg) => {
+  if (msg.length <= STATUS_MESSAGE_MAX) return msg;
+  const cut = msg.slice(0, STATUS_MESSAGE_MAX - 4);
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...`;
+};
 const input = (await Actor.getInput()) ?? {};
 // The schema's "apps" field carries a default (Notion) so the Store's bare-{} auto-test has
 // something real to run. Verified live on the platform 2026-09-11 that this default gets silently
@@ -1445,6 +1458,10 @@ if (!runError && pairsAttempted > 0 && feedServed === 0 && !timeBudgetExceeded &
     + 'was charged for this run. It normally clears on its own — re-run later.'
   );
 }
+// Clamp here, once, right after runError is finalized by either branch above and before anything
+// downstream (the watch record message, the webhookUrl payload, Actor.fail itself) reads it -- see
+// the clampStatusMessage comment up top for why.
+if (runError) runError = clampStatusMessage(runError);
 // `failed-incremental` mirrors eu-ted-tenders-scraper: an incremental run that ended in failure must
 // not be recorded as a clean one, or the next run's own diagnostics read the wrong history. Seeding
 // keeps `seeded` -- refused pairs are deliberately never added to `seededPairs` (see the
@@ -1530,6 +1547,7 @@ const ceilingNote = feedCeilingPairs.length
     + ' Add more storefronts to "countries" for wider coverage, or schedule this Actor with "watchMode" to collect new reviews as they are posted.'
   : '';
 
+let lastStatusMessage = null;
 let statusMsg;
 if (watchMode && storefrontErrorPairs.length) {
   // Said first in watch mode: a scheduled run whose storefront is broken must not be summarised as
@@ -1579,7 +1597,16 @@ if (watchMode && storefrontErrorPairs.length) {
   // returned 500 of an app's 1.8M reviews read exactly like a complete one.
   statusMsg = `Pushed ${pushed} reviews.`;
 }
-if (statusMsg) await Actor.setStatusMessage((statusMsg + truncationNote + ceilingNote + evictionNote).slice(0, 1000));
+if (statusMsg) {
+  lastStatusMessage = (statusMsg + truncationNote + ceilingNote + evictionNote).slice(0, 1000);
+  await Actor.setStatusMessage(lastStatusMessage);
+}
+// Actor.fail() below (h287: hoisted past this point already, by construction, since runError is
+// computed well before the webhook block) calls setStatusMessage() itself with `runError` right
+// before exit, which wins over whatever the statusMsg branch above just set -- so the webhook
+// payload must reflect THAT final text, not the interim one, or `statusMessage` would show a
+// message the Console never actually displayed for this run.
+if (runError) lastStatusMessage = runError;
 
 // The pair records, on a surface every run has whether or not the buyer configured a webhook:
 // GET /v2/actor-runs/<runId>/key-value-store/records/RUN_SUMMARY. Best-effort — a failure here
@@ -1647,6 +1674,9 @@ if (webhookUrl) {
     actorRunId: env.actorRunId ?? null,
     defaultDatasetId: env.defaultDatasetId ?? null,
     finishedAt: new Date().toISOString(),
+    failed: runError !== null,
+    errorMessage: runError,
+    statusMessage: lastStatusMessage,
     pushed,
     watchLabel: watchMode ? watchLabel : null,
     watchNewCount: watchMode && !seeding ? pushed : null,
