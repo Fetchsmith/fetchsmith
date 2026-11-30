@@ -1715,29 +1715,51 @@ const runSummary = {
 };
 await Actor.setValue('RUN_SUMMARY', runSummary);
 
+// Captured here (not re-derived at the webhook block below) so the payload's `statusMessage`
+// is provably the same string the Console shows, not a second, possibly-drifted computation.
+let lastStatusMessage = null;
 if (incompleteReason !== null) {
-    await Actor.setStatusMessage(withIgnored(
+    lastStatusMessage = withIgnored(
         `INCOMPLETE (${incompleteReason}): delivered ${pushed} row(s)`
         + (declaredMatches !== null ? ` of ${declaredMatches} declared match(es)` : '')
         + `. ${incompleteDetail} See the RUN_SUMMARY key-value record for the machine-readable detail.`,
-    ));
+    );
+    await Actor.setStatusMessage(lastStatusMessage);
 } else if (baselineTruncated > 0) {
-    await Actor.setStatusMessage(withIgnored(
+    lastStatusMessage = withIgnored(
         `Complete, but the watch baseline exceeded its ${WATCH_KEEP}-id cap and dropped ${baselineTruncated} old `
         + `id(s) this run (${baselineTruncatedTotal} total) -- those may be re-delivered and re-charged as "new" `
         + 'on a future run. Narrow the filters to keep the whole match set under the cap.',
-    ));
+    );
+    await Actor.setStatusMessage(lastStatusMessage);
 } else if (zeroRowMessage) {
     // Last in the chain deliberately: an INCOMPLETE run or a truncated watch baseline is a
     // stronger thing to say than "nothing matched", and both of those can coincide with 0 rows.
-    await Actor.setStatusMessage(withIgnored(zeroRowMessage));
+    lastStatusMessage = withIgnored(zeroRowMessage);
+    await Actor.setStatusMessage(lastStatusMessage);
 } else if (pushedCauses.length > 0) {
-    await Actor.setStatusMessage(withIgnored(`Pushed ${pushed} opportunity(ies). ${pushedCauses.join(' Also, ')}`));
+    lastStatusMessage = withIgnored(`Pushed ${pushed} opportunity(ies). ${pushedCauses.join(' Also, ')}`);
+    await Actor.setStatusMessage(lastStatusMessage);
 } else if (ignoredSuffix) {
     // The branch that is easy to miss: a clean, complete, pushed>0 run sets no status message at
     // all today, which is exactly the run where a dropped filter is the ONLY thing worth saying --
     // and the only run shape where the dataset looks completely normal while a filter never ran.
-    await Actor.setStatusMessage(withIgnored(`Pushed ${pushed} opportunity(ies).`));
+    lastStatusMessage = withIgnored(`Pushed ${pushed} opportunity(ies).`);
+    await Actor.setStatusMessage(lastStatusMessage);
+}
+
+// Hoisted above the webhook block (the fail CALL stays below it, after the watch seed-failure
+// check runs against the just-written values) so a FAILED baseline run still POSTs to
+// webhookUrl with failed:true, instead of Actor.fail() exiting the process before the webhook
+// block is ever reached -- the c3928 gap this whole sweep exists to close.
+let willFailMessage = null;
+if (watchMode && seedFailure) {
+    const seedFailSuffix = ` No baseline was saved for watch label "${clampStatusMessage(watchLabel, 60)}"`
+        + ' -- re-run with the same watchLabel to seed again.';
+    willFailMessage = clampStatusMessage(
+        `The watch baseline could not be completed: ${seedFailure.replace(/[.\s]*$/, '')}.`,
+        STATUS_MESSAGE_MAX - seedFailSuffix.length,
+    ) + seedFailSuffix;
 }
 
 log.info(
@@ -1777,6 +1799,13 @@ if (webhookUrl) {
         // Same object as the RUN_SUMMARY key-value record, so a webhook consumer and a
         // dataset-polling consumer cannot end up with different ideas of what the run delivered.
         summary: runSummary,
+        // A FAILED run (watch seed failure) still reaches this POST -- the fail-message build is
+        // hoisted above this block specifically so these three fields are never structurally
+        // false/null on a run that is about to end FAILED. `statusMessage` prefers the fail
+        // message because Actor.fail() overwrites whatever setStatusMessage last wrote.
+        failed: willFailMessage !== null,
+        errorMessage: willFailMessage,
+        statusMessage: willFailMessage ?? lastStatusMessage,
     };
     try {
         const resp = await gotScraping({
@@ -1796,22 +1825,12 @@ if (webhookUrl) {
     }
 }
 
-if (watchMode && seedFailure) {
-    // Actor.fail()'s message becomes the run's status message, so it lives under the same 500-char
-    // ceiling as the setStatusMessage sites above -- a `setStatusMessage`-only grep misses this
-    // site, which is why the clamp-reservation sweep did not reach it until cycle 2436. Measured
-    // worst case 667 chars: `seedFailure` embeds a caller-supplied opportunity number (no schema
-    // maxLength) and the clause after it embeds `watchLabel` (likewise), so Apify's silent cut
-    // landed inside the clause and took the actionable half ("re-run with the same watchLabel")
-    // with it. Same reservation idiom as `withIgnored` above; the log keeps the full text.
-    const seedFailSuffix = ` No baseline was saved for watch label "${clampStatusMessage(watchLabel, 60)}"`
-        + ' -- re-run with the same watchLabel to seed again.';
-    await Actor.fail(
-        clampStatusMessage(
-            `The watch baseline could not be completed: ${seedFailure.replace(/[.\s]*$/, '')}.`,
-            STATUS_MESSAGE_MAX - seedFailSuffix.length,
-        ) + seedFailSuffix,
-    );
+if (willFailMessage !== null) {
+    // Message itself was built above, before the webhook block (see willFailMessage) -- this is
+    // only the actual fail CALL, kept here so it still runs after RUN_SUMMARY/webhook are both
+    // written. Actor.fail()'s message becomes the run's status message, so it was clamped under
+    // the same 500-char ceiling as the setStatusMessage sites above when it was built.
+    await Actor.fail(willFailMessage);
 }
 
 await Actor.exit();
