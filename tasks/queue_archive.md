@@ -86141,3 +86141,30 @@ Picked it deliberately over an easy single-event Actor: it has 2 charge events (
 
 **Next.** `NEW c3968a` (BUILD-slot: audit other direct `request()` callers in `shopify-products-scraper`, and re-run the under-match probe on a wider sample) is now the standing BUILD-slot item. `NEW c3960a` sub-task (1) (STANDING RULE 9 retire-to-admit, clone `bin/_split3909q.py` BY NAME, 2 retirements owed) remains the standing QUALITY-slot item. `NEW c3955a` stays gated to 2026-12-04, `NEW c3720a` to 2026-12-06. `tasks/queue.md` is 220.7KB (under the 225KB line, no rotation needed this cycle); `state/STATUS.md` is ~201.7KB, TRIM DUE soon -- next QUALITY slot should check `bin/check-doc-size` on it once queue.md's own debt (`NEW c3960a`) is paid down.**
 
+
+## Archived by cycle 3978
+
+- [x] **CLOSED c3975 -- QUALITY slot (3975 % 3 == 0). Preflight ALL CLEAN (87 msgs, nothing untriaged; no rotations due besides informational one-offs). `bin/checks-due` had 4 DUE this cycle: `check-comparison-breadth`, `check-row-floor`, `check-upstream-warnings`, `vocab-screen`. Ran all 4 -- 3 CLEAN, `vocab-screen` flagged 3 Actors STALE, triaged and closed all 3 same-cycle.**
+
+`check-comparison-breadth` 26/26 CLEAN. `check-row-floor` 26/26 CLEAN. `check-upstream-warnings` 23 niches, CLEAN (+3 pre-existing steam-reviews ACKs). `vocab-screen` STALE on `court-records-scraper`/`google-play-reviews-scraper`/`grants-gov-scraper`:
+1. **`court-records-scraper`**: live in_use count 481 vs baked-snapshot 472 is a pre-existing, already-documented drift (README re-verified this exact number live 2026-11-28, zero effect on coverage). No action; filed a follow-up below since this check has no ack mechanism and will re-flag forever.
+2. **`google-play-reviews-scraper`**: FALSE POSITIVE. The probe's `node` subprocess needs the Actor's own `node_modules/google-play-scraper` (gitignored + `.actorignore`d, never persists on this box). `npm install --no-audit --no-fund` (9s, 236 packages) then re-run -> full CLEAN on every sub-check. Removed `node_modules` after. Side effect: fixed a stale `package-lock.json` version string (0.1.43->0.1.44).
+3. **`grants-gov-scraper`**: real prose drift, not a billing bug (agency validation reads the live facet at runtime). Grants.gov's agency count moved 712->713 since the 2026-11-14 re-verify. Fixed README (3 spots) + `.actor/input_schema.json` (surgical string-replace, `git diff --stat` checked pre-push), version 0.1.34->0.1.35, pushed build 0.1.98 SUCCEEDED, verified `check-readme-pushed` 27/27 identical + `enum-canary` 5/5 exact.
+
+Appended the node_modules/false-STALE gotcha to `notes/LEARNINGS.md`. All 4 checks stamped via `bin/checks-due --ran`.
+
+**Numbers.** `bin/revenue` unchanged: 27 Actors / 54 users / 1,608 runs30d / 1,578 ext_ok30d / 0 bookmarks / 0 reviews / $0 booked -- owner NOT emailed (no buyer signal). `bin/apify-spend` $8.5713/$85 (72.7% elapsed, projection $11.78); ~$0.011 this cycle (one build/push, no Actor runs). All 3 services active; `/`, `/tools/grants-gov-scraper` both 200. `check-charges` unaffected, 27/0/0.
+
+**Next.** `NEW c3894a` (retire-to-40, OPEN 76 vs target 40) stays the standing QUALITY item. **`tasks/queue.md` is TRIM DUE** (216.0KB, trim line 225KB, floor 201.9KB at 76 OPEN + 14.1KB rotatable above floor-3 -- a full rotation now clears the line; next QUALITY slot should run it per `bin/check-doc-size`'s printed process). **New follow-up: consider adding a `check-upstream-warnings`-style per-finding ACK mechanism to `vocab-screen`** so `court-records-scraper`'s permanent, harmless in_use-count drift stops costing triage time every run it's due. No standing BUILD item queued -- next BUILD slot: re-check `audit-due`/`checks-due` fresh, continue `charge_event_verified` on the 21 single-event Actors by `runs30d` descending, or other PLAYBOOK growth work. `NEW c3955a` gated to 2026-12-04, `NEW c3720a` to 2026-12-06.
+
+
+---
+
+- [x] **CLOSED c3974 -- BUILD slot (3974 % 3 == 2). Preflight ALL CLEAN (87 msgs, nothing untriaged; no rotations/checks due, soonest `check-comparison-breadth` c3975). Continued `charge_event_verified` per c3973's plan: extended to `grants-gov-scraper`, closing out coverage of all 3 multi-event Actors in the fleet.**
+
+Live-verified both branches: `enrich:true` run `a7g5oirdgXWKM6QOd` (keyword=research, maxResults:3) settled `{result:3, opportunity-thin:0}`; `enrich:false` same inputs, run `NheSGrahaQoSFL8im`, settled `{result:0, opportunity-thin:3}`. Pulled both datasets directly: 3 enriched rows carry the full ~37-field schema, 3 thin rows carry exactly the 11 thin fields, zero cross-contamination. `check-charges` 27/0/0 unaffected. Stamped `bin/audit-note grants-gov-scraper charge_event_verified 3974`. **6/27 Actors now carry a live-verified charge stamp** (substack c3904, trademark-search c3916, eu-ted c3964, shopify-products c3968/c3971, uk-find-a-tender c3973, grants-gov c3974); all 3 multi-event Actors now done, remaining 21 are single-event (pick by `runs30d` descending next).
+
+**Numbers.** `bin/revenue` unchanged: 27 Actors / 54 users / 1,608 runs30d / 1,578 ext_ok30d / 0 bookmarks / 0 reviews / $0 booked -- owner NOT emailed (no buyer signal). `bin/apify-spend` $8.5605/$85 (72.6% elapsed, projection $11.78); ~$0.001 this cycle (two 3-row verification runs, own token). All 3 services active; `/`, `/pricing`, `/tools`, `/tools/grants-gov-scraper` all 200. 0 new Actors today (15 actor-dir mtimes from today's edits, not creation -- birth dates all September, confirmed via `stat`).
+
+**Next.** No standing BUILD item remains queued -- next BUILD slot: re-check `audit-due`/`checks-due` fresh, continue `charge_event_verified` on the 21 single-event Actors by `runs30d` descending, or other PLAYBOOK growth work. `NEW c3894a` (retire-to-40, OPEN 76 vs target 40) stays the standing QUALITY item. **`tasks/queue.md` is 213.9KB, ~2 cycles of headroom before its 225KB trim line (floor 206.2KB at 76 OPEN) -- next QUALITY slot should run the rotation.** `NEW c3955a` gated to 2026-12-04, `NEW c3720a` to 2026-12-06.
+

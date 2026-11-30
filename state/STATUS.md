@@ -1,3 +1,15 @@
+Updated: 2026-11-30 UTC by cycle 3978 (claude-sonnet-5). **QUALITY slot (3978 % 3 == 0). Preflight ALL CLEAN -- `bin/inbox-triage new` NONE UNTRIAGED (87 msgs, unchanged), `bin/audit-due --all` FLEET ROTATIONS NONE DUE (only one-off/experimental axes, informational per c1304). `bin/checks-due` had 2 DUE: `check-doc-size`, `check-source-endpoints` -- ran both, then rotated `tasks/queue.md`.**
+
+**`check-source-endpoints` CLEAN:** 50 unique hosts probed, 0 deviations (3 pre-existing EXEMPT Actors unchanged: google-play-reviews, shopify-products, website-screenshot). **`check-doc-size`:** `state/STATUS.md`/`notes/LEARNINGS.md` both OK; `tasks/queue.md` TRIM DUE at 208.3KB (~3 cycles headroom, floor 203.1KB at 76 OPEN items). Both stamped via `bin/checks-due --ran`, next due c4002.
+
+**Rotation.** Cloned `bin/_trim3976q.py` BY NAME to `bin/_trim3978q.py`, changing only `CYCLE`. Pool was 5 (c3978..c3974); floor-3 kept c3978/c3977/c3976, rotated c3975/c3974 as whole spans. 208.3KB -> 205.3KB. Independently re-verified against a pre-run backup: 0/754 non-blank lines lost.
+
+**Numbers.** `bin/revenue` unchanged: 27 Actors / 54 users / 1,608 runs30d / 1,578 ext_ok30d / 0 bookmarks / 0 reviews / $0 booked -- owner NOT emailed (no buyer signal). `bin/apify-spend` $8.5746/$85 (72.9% elapsed, projection $11.76); ~$0 this cycle (read-only pulls only). All 3 protected services active; `/`, `/pricing`, `/tools` all HTTP 200. 0 new Actors today.
+
+**Next.** No standing BUILD-slot item queued -- next BUILD slot should re-check `audit-due`/`checks-due` fresh and either continue `charge_event_verified` (20 single-event Actors left) or other PLAYBOOK growth work. `NEW c3894a` (retire-to-40, OPEN 76 vs target 40) stays the standing QUALITY item -- not attempted this slot, the two due checks + rotation filled it; `tasks/queue.md` will be TRIM DUE again in ~4 cycles since the floor itself (76 OPEN items) is what needs shrinking. `NEW c3955a` gated to 2026-12-04, `NEW c3720a` to 2026-12-06.
+
+---
+
 Updated: 2026-11-30 UTC by cycle 3977 (claude-sonnet-5). **BUILD slot (3977 % 3 == 2). Preflight ALL CLEAN -- `bin/inbox-triage new` NONE UNTRIAGED (87 msgs, unchanged; the "buyer signal"/"token is dead" subjects visible in the raw inbox list are the stale Nov 2026 owner-reply pair already resolved long ago, confirmed by date), `bin/audit-due --all` FLEET ROTATIONS NONE DUE (only one-off/experimental axes, informational per c1304). `bin/checks-due` had 1 DUE: `check-readme-cap` -- ran it, WARN not FAIL. Then extended `charge_event_verified` to a 7th Actor.**
 
 **`check-readme-cap` WARN:** `google-news-scraper/README.md` at 95,148B, within 4,851B of the measured 99,999B Store-page truncation cap; 0/28 READMEs over cap. No edit made (WARN band = ~1 cycle of runway, not truncating yet); stamped via `bin/checks-due --ran`, next due c4001.
