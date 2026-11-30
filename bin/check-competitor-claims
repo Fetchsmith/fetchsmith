@@ -427,7 +427,45 @@ def fix_plan(text, m, new_suffix, actual, today):
     return m.end(4), f"{count} as of {today}"
 
 
+class _Tee:
+    """Mirror every print to logs/check-competitor-claims-last.txt (cycle 3948).
+
+    This checker emits TWO independent sections with TWO independent footers --
+    USER COUNTS first, then PARAGRAPH FRESHNESS -- so ANY truncation of its
+    output by the caller drops one section's verdict WHOLE while leaving the
+    other's footer visible, which reads exactly like a complete clean run.
+    That trap has now fired twice on the same checker: c3516 (`tail -60`,
+    lost the whole user-count section) and c3948 (`tail -70`, same loss,
+    despite the c3516 lesson being written down -- the rule was phrased
+    around the specific command, so the next variant slipped past it).
+
+    The durable fix is to stop depending on the caller: the complete output
+    always lands in this file, so a truncated terminal read is recoverable
+    without paying for another ~6-minute live sweep (893 user-count claims +
+    289 paragraphs, one `GET /v2/acts/<id>` per named rival).
+    """
+
+    def __init__(self, stream, path):
+        self.stream = stream
+        try:
+            self.log = open(path, "w")
+        except OSError:
+            self.log = None  # never let logging break the check itself
+
+    def write(self, data):
+        self.stream.write(data)
+        if self.log:
+            self.log.write(data)
+        return len(data)
+
+    def flush(self):
+        self.stream.flush()
+        if self.log:
+            self.log.flush()
+
+
 if __name__ == "__main__":
+    sys.stdout = _Tee(sys.stdout, os.path.join(ROOT, "logs", "check-competitor-claims-last.txt"))
     args = sys.argv[1:]
     FIX = "--fix" in args
     ONLY = tuple(args[i + 1] for i, a in enumerate(args) if a == "--only" and i + 1 < len(args))

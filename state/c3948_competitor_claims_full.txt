@@ -1,0 +1,133 @@
+STALE (guard: superlative in paragraph -- re-check it against the new number by hand) actors/app-store-reviews-scraper/README.md:124  claims thewolves/appstore-reviews-scraper has 3153 users, live is 3704
+STALE (guard: superlative in paragraph -- re-check it against the new number by hand) actors/app-store-reviews-scraper/README.md:128  claims johnvc/apple-app-store-reviews-api has 647 users, live is 751
+STALE (guard: superlative in paragraph -- re-check it against the new number by hand) actors/app-store-reviews-scraper/README.md:132  claims sourabhbgp/apple-app-store-scraper has 270 users, live is 312
+STALE (guard: superlative in paragraph -- re-check it against the new number by hand) actors/app-store-reviews-scraper/README.md:145  claims code-node-tools/app-reviews-scraper has 252 users, live is 282
+STALE (guard: superlative in paragraph -- re-check it against the new number by hand) actors/app-store-reviews-scraper/README.md:168  claims apihq/app-store-reviews-scraper has 38 users, live is 44
+STALE (guard: superlative in paragraph -- re-check it against the new number by hand) actors/app-store-reviews-scraper/README.md:174  claims scrapesmith/apple-app-store-reviews-scraper has 26 users, live is 31
+STALE (guard: superlative in paragraph -- re-check it against the new number by hand) actors/app-store-reviews-scraper/README.md:189  claims freshactors/app-store-scraper has 24 users, live is 27
+STALE (guard: superlative in paragraph -- re-check it against the new number by hand) actors/app-store-reviews-scraper/README.md:480  claims lergassy/app-store-reviews-scraper has 24 users, live is 34
+STALE (guard: superlative in paragraph -- re-check it against the new number by hand) actors/app-store-reviews-scraper/README.md:669  claims lergassy/app-store-reviews-scraper has 24 users, live is 34
+STALE actors/apple-podcasts-scraper/README.md:192  claims memo23/video-audio-transcriber has 777 users, live is 1035
+STALE actors/apple-podcasts-scraper/README.md:192  claims seemuapps/spotify-podcast-scraper has 64 users, live is 75
+STALE actors/apple-podcasts-scraper/README.md:225  `yiafirm` -> yiafirm/podcast-monitor is gone from the Store
+STALE (guard: trend claim in paragraph -- the new count may falsify it, fix by hand) actors/apple-podcasts-scraper/README.md:225  claims tidydata/audio-video-transcription has 37 users, live is 108
+STALE (guard: trend claim in paragraph -- the new count may falsify it, fix by hand) actors/ats-jobs-scraper/README.md:223  claims lergassy/jobs-api has 52 users, live is 68
+STALE (guard: trend claim in paragraph -- the new count may falsify it, fix by hand) actors/ats-jobs-scraper/README.md:223  claims lergassy/workday-jobs-scraper has 25 users, live is 43
+STALE (guard: trend claim in paragraph -- the new count may falsify it, fix by hand) actors/ats-jobs-scraper/README.md:223  claims robertosan16/all-in-one-jobs-scraper has 12 users, live is 16
+STALE (guard: superlative in paragraph -- re-check it against the new number by hand) actors/ats-jobs-scraper/README.md:225  claims johnvc/greenhouse-job-board-api has 36 users, live is 42
+STALE (guard: trend claim in paragraph -- the new count may falsify it, fix by hand) actors/court-records-scraper/README.md:172  claims fortuitous_pirate/courtlistener-legal-data has 27 users, live is 31
+DISCLOSED actors/court-records-scraper/README.md:222  `brasildados` -> brasildados/brazil-companies-certificates-api is gone from the Store, already disclosed in the text
+STALE (guard: abbreviated 'u' count in a dated paragraph -- fix by hand) actors/court-records-scraper/README.md:240  claims jungle_synthesizer/canlii-canadian-case-law-scraper has 2 users, live is 5
+STALE (guard: abbreviated 'u' count in a dated paragraph -- fix by hand) actors/court-records-scraper/README.md:266  claims spider_studio/tianyancha-dynamics has 1 users, live is 6
+STALE (guard: trend claim in paragraph -- the new count may falsify it, fix by hand) actors/eu-ted-tenders-scraper/README.md:138  claims dltik/ted-europa-scraper has 47 users, live is 55
+STALE (guard: 30-day sub-figure in paragraph -- needs a matching hand edit) actors/eu-ted-tenders-scraper/README.md:172  claims ciel_labs/uk-government-tenders-contracts-finder has 27 users, live is 38
+STALE actors/eu-ted-tenders-scraper/README.md:186  claims neverempty/uk-tenders-scraper has 13 users, live is 24
+STALE actors/eu-ted-tenders-scraper/README.md:186  claims apnoda/seap-sicap-tenders has 9 users, live is 12
+DISCLOSED actors/fec-campaign-finance-scraper/README.md:270  `crawlerbros` -> crawlerbros/fec-campaign-finance-scraper is gone from the Store, already disclosed in the text
+DISCLOSED actors/federal-register-scraper/README.md:173  `fit_melon` -> fit_melon/us-federal-register-search is gone from the Store, already disclosed in the text
+DISCLOSED actors/federal-register-scraper/README.md:190  `logiover` -> logiover/federal-register-scraper is gone from the Store, already disclosed in the text
+DISCLOSED actors/google-news-scraper/README.md:102  `crawlerbros` -> crawlerbros/google-news-scraper is gone from the Store, already disclosed in the text
+STALE (guard: 30-day sub-figure in paragraph -- needs a matching hand edit) actors/google-news-scraper/README.md:108  claims memo23/google-news-scraper has 174 users, live is 199
+STALE (guard: 30-day sub-figure in paragraph -- needs a matching hand edit) actors/google-news-scraper/README.md:110  claims fetch_cat/google-news-scraper has 37 users, live is 44
+DISCLOSED actors/google-news-scraper/README.md:112  `vortex_data` -> vortex_data/google-news is gone from the Store, already disclosed in the text
+DISCLOSED actors/google-news-scraper/README.md:114  `joyouscam35875` -> joyouscam35875/rss-news-aggregator is gone from the Store, already disclosed in the text
+STALE (guard: abbreviated 'u' count in a dated paragraph -- fix by hand) actors/google-news-scraper/README.md:114  claims scrapesmith/google-news-scraper has 24 users, live is 28
+STALE (guard: superlative in paragraph -- re-check it against the new number by hand) actors/google-news-scraper/README.md:116  claims google-serp-scraper-api/google-serp-scraper has 33 users, live is 37
+DISCLOSED actors/google-news-scraper/README.md:118  `crw` -> crw/google-news-scraper-1k-results-1 is gone from the Store, already disclosed in the text
+DISCLOSED actors/google-news-scraper/README.md:140  `ilborso` -> ilborso/ai-news-content-crawler is gone from the Store, already disclosed in the text
+STALE actors/google-news-scraper/README.md:146  `groupoject` -> groupoject/google-news-scraper is gone from the Store
+STALE (guard: trend claim in paragraph -- the new count may falsify it, fix by hand) actors/google-news-scraper/README.md:166  claims kuezi/google-news-scraper has 1 users, live is 4
+DISAGREE actors/google-news-scraper/README.md  `automation-lab/google-news-scraper` claims disagree across paragraphs: actors/google-news-scraper/README.md:102=918, actors/google-news-scraper/README.md:188=937
+STALE (guard: 30-day sub-figure in paragraph -- needs a matching hand edit) actors/google-play-reviews-scraper/README.md:100  claims x.com/google-playstore-review-scraper has 30 users, live is 34
+STALE (guard: 30-day sub-figure in paragraph -- needs a matching hand edit) actors/google-play-reviews-scraper/README.md:100  claims apihq/google-play-reviews-scraper has 124 users, live is 159
+STALE (guard: 30-day sub-figure in paragraph -- needs a matching hand edit) actors/google-play-reviews-scraper/README.md:100  claims apilab/google-play-scraper has 83 users, live is 93
+STALE (guard: 30-day sub-figure in paragraph -- needs a matching hand edit) actors/google-play-reviews-scraper/README.md:102  claims scrapesmith/google-play-store-reviews-scraper has 18 users, live is 22
+STALE (guard: superlative in paragraph -- re-check it against the new number by hand) actors/google-play-reviews-scraper/README.md:104  claims automation-lab/google-play-scraper has 1521 users, live is 1717
+DISCLOSED actors/google-play-reviews-scraper/README.md:104  `crawlerbros` -> crawlerbros/google-playstore-scraper is gone from the Store, already disclosed in the text
+STALE (guard: superlative in paragraph -- re-check it against the new number by hand) actors/google-play-reviews-scraper/README.md:104  claims haketa/google-play-scraper has 44 users, live is 50
+STALE (guard: superlative in paragraph -- re-check it against the new number by hand) actors/google-play-reviews-scraper/README.md:104  claims memo23/google-play-scraper has 42 users, live is 47
+STALE actors/google-play-reviews-scraper/README.md:104  `scrapebench` -> scrapebench/reviews-insight-mcp is gone from the Store
+STALE (guard: superlative in paragraph -- re-check it against the new number by hand) actors/google-play-reviews-scraper/README.md:120  claims apivault_labs/google-play-reviews-scraper has 1 users, live is 5
+STALE (guard: superlative in paragraph -- re-check it against the new number by hand) actors/google-play-reviews-scraper/README.md:120  claims lergassy/google-play-reviews-scraper has 35 users, live is 41
+STALE actors/google-play-reviews-scraper/README.md:122  claims n1raxi/app-reviews-scraper has 3 users, live is 6
+STALE (guard: superlative in paragraph -- re-check it against the new number by hand) actors/google-play-reviews-scraper/README.md:126  claims kaix/google-play-reviews-scraper has 2 users, live is 5
+STALE (guard: superlative in paragraph -- re-check it against the new number by hand) actors/google-play-reviews-scraper/README.md:126  claims thequietstack/google-play-reviews has 35 users, live is 44
+STALE (guard: superlative in paragraph -- re-check it against the new number by hand) actors/google-play-reviews-scraper/README.md:134  claims automation-lab/google-play-scraper has 1521 users, live is 1717
+STALE (guard: superlative in paragraph -- re-check it against the new number by hand) actors/google-play-reviews-scraper/README.md:134  claims code-node-tools/google-play-reviews-scraper has 462 users, live is 520
+STALE (guard: trend claim in paragraph -- the new count may falsify it, fix by hand) actors/google-play-reviews-scraper/README.md:142  claims code-node-tools/google-play-reviews-scraper has 462 users, live is 520
+DISCLOSED actors/hacker-news-scraper/README.md:136  `crawlerbros` -> crawlerbros/hackernews-scraper is gone from the Store, already disclosed in the text
+STALE (guard: superlative in paragraph -- re-check it against the new number by hand) actors/scholarship-scraper/README.md:115  claims dami_studio/unstop-scraper has 65 users, live is 73
+DISCLOSED actors/shopify-products-scraper/README.md:113  `scrapebench` -> scrapebench/shopify-change-tracker is gone from the Store, already disclosed in the text
+STALE actors/shopify-products-scraper/README.md:160  `thescrapelab` -> thescrapelab/shopify-store-opportunity-intelligence is gone from the Store
+DISCLOSED actors/substack-scraper/README.md:223  `darknezz` -> darknezz/substack-posts-scraper is gone from the Store, already disclosed in the text
+DISCLOSED actors/us-federal-awards-scraper/README.md:247  `crawlerbros` -> crawlerbros/usaspending-scraper is gone from the Store, already disclosed in the text
+STALE (guard: trend claim in paragraph -- the new count may falsify it, fix by hand) actors/website-screenshot-scraper/README.md:161  claims i-scraper/website-screenshot has 349 users, live is 390
+STALE actors/website-screenshot-scraper/README.md:324  `northledgertools` -> northledgertools/website-screenshot is gone from the Store
+check-competitor-claims: 893 competitor user-count claim(s) checked, 50 stale, 0 unresolvable, 1 cross-paragraph disagreement(s)
+STALE actors/app-store-reviews-scraper/README.md:153  compares against easyapi, last verified 2026-10-03 (58d ago)
+STALE actors/app-store-reviews-scraper/README.md:181  compares against automation-lab, theagents, thewolves, last verified 2026-10-04 (57d ago)
+STALE actors/app-store-reviews-scraper/README.md:237  compares against an unnamed competitor, last verified 2026-10-05 (56d ago)
+STALE actors/app-store-reviews-scraper/README.md:268  compares against an unnamed competitor, last verified 2026-10-05 (56d ago)
+STALE actors/app-store-reviews-scraper/README.md:311  compares against an unnamed competitor, last verified 2026-10-07 (54d ago)
+STALE actors/app-store-reviews-scraper/README.md:376  compares against an unnamed competitor, last verified 2026-10-08 (53d ago)
+STALE actors/app-store-reviews-scraper/README.md:626  compares against sourabhbgp, last verified 2026-10-01 (60d ago)
+STALE actors/app-store-reviews-scraper/README.md:638  compares against sourabhbgp, theagents, last verified 2026-10-01 (60d ago)
+STALE actors/app-store-reviews-scraper/README.md:645  compares against johnvc, last verified 2026-10-01 (60d ago)
+UNDATED actors/app-store-reviews-scraper/README.md:779  compares against an unnamed competitor with no 'verified YYYY-MM-DD'
+STALE actors/apple-podcasts-scraper/README.md:194  compares against an unnamed competitor, last verified 2026-10-04 (57d ago)
+STALE actors/apple-podcasts-scraper/README.md:196  compares against an unnamed competitor, last verified 2026-10-05 (56d ago)
+STALE actors/apple-podcasts-scraper/README.md:202  compares against an unnamed competitor, last verified 2026-10-05 (56d ago)
+STALE actors/apple-podcasts-scraper/README.md:204  compares against an unnamed competitor, last verified 2026-10-06 (55d ago)
+STALE actors/apple-podcasts-scraper/README.md:213  compares against an unnamed competitor, last verified 2026-10-06 (55d ago)
+STALE actors/ats-jobs-scraper/README.md:198  compares against an unnamed competitor, last verified 2026-10-04 (57d ago)
+UNDATED actors/clinicaltrials-mcp-server/README.md:104  compares against an unnamed competitor with no 'verified YYYY-MM-DD'
+STALE actors/clinicaltrials-scraper/README.md:153  compares against webdata_labs, last verified 2026-10-06 (55d ago)
+STALE actors/clinicaltrials-scraper/README.md:155  compares against an unnamed competitor, last verified 2026-10-09 (52d ago)
+STALE actors/clinicaltrials-scraper/README.md:159  compares against an unnamed competitor, last verified 2026-10-05 (56d ago)
+STALE actors/clinicaltrials-scraper/README.md:161  compares against bovi, parseforge, pink_comic, ryanclinton, webdata_labs, last verified 2026-10-06 (55d ago)
+STALE actors/clinicaltrials-scraper/README.md:165  compares against an unnamed competitor, last verified 2026-10-07 (54d ago)
+STALE actors/clinicaltrials-scraper/README.md:167  compares against bovi, parseforge, last verified 2026-10-08 (53d ago)
+STALE actors/clinicaltrials-scraper/README.md:169  compares against bovi, parseforge, webdata_labs, last verified 2026-10-09 (52d ago)
+STALE actors/court-records-scraper/README.md:174  compares against pink_comic, last verified 2026-10-04 (57d ago)
+STALE actors/court-records-scraper/README.md:176  compares against an unnamed competitor, last verified 2026-10-03 (58d ago)
+STALE actors/court-records-scraper/README.md:178  compares against an unnamed competitor, last verified 2026-10-06 (55d ago)
+STALE actors/court-records-scraper/README.md:182  compares against themineworks, last verified 2026-10-05 (56d ago)
+STALE actors/court-records-scraper/README.md:210  compares against bovi, crawlerbros, fortuitous_pirate, nexgendata, parseforge, scrapers_lat, last verified 2026-10-08 (53d ago)
+STALE actors/court-records-scraper/README.md:212  compares against dltik, parseforge, last verified 2026-10-08 (53d ago)
+STALE actors/court-records-scraper/README.md:220  compares against an unnamed competitor, last verified 2026-10-08 (53d ago)
+STALE actors/court-records-scraper/README.md:222  compares against nexgendata, last verified 2026-10-09 (52d ago)
+STALE actors/court-records-scraper/README.md:224  compares against an unnamed competitor, last verified 2026-10-08 (53d ago)
+STALE actors/eu-ted-tenders-scraper/README.md:136  compares against an unnamed competitor, last verified 2026-10-02 (59d ago)
+STALE actors/eu-ted-tenders-scraper/README.md:140  compares against an unnamed competitor, last verified 2026-10-05 (56d ago)
+STALE actors/eu-ted-tenders-scraper/README.md:142  compares against an unnamed competitor, last verified 2026-10-02 (59d ago)
+STALE actors/eu-ted-tenders-scraper/README.md:146  compares against an unnamed competitor, last verified 2026-10-03 (58d ago)
+STALE actors/eu-ted-tenders-scraper/README.md:150  compares against an unnamed competitor, last verified 2026-10-03 (58d ago)
+STALE actors/eu-ted-tenders-scraper/README.md:162  compares against publicmoney, last verified 2026-10-06 (55d ago)
+STALE actors/eu-ted-tenders-scraper/README.md:174  compares against an unnamed competitor, last verified 2026-10-03 (58d ago)
+STALE actors/eu-ted-tenders-scraper/README.md:176  compares against foxlabs, last verified 2026-10-01 (60d ago)
+STALE actors/eu-ted-tenders-scraper/README.md:178  compares against foxlabs, last verified 2026-10-02 (59d ago)
+STALE actors/eu-ted-tenders-scraper/README.md:180  compares against dltik, foxlabs, last verified 2026-10-02 (59d ago)
+STALE actors/fda-recall-scraper/README.md:5  compares against an unnamed competitor, last verified 2026-10-03 (58d ago)
+STALE actors/fda-recall-scraper/README.md:270  compares against an unnamed competitor, last verified 2026-10-06 (55d ago)
+STALE actors/fec-campaign-finance-scraper/README.md:278  compares against automation-lab, scrapesage, themineworks, last verified 2026-10-06 (55d ago)
+STALE actors/fec-campaign-finance-scraper/README.md:286  compares against crawlerbros, last verified 2026-10-03 (58d ago)
+STALE actors/google-news-scraper/README.md:118  compares against an unnamed competitor, last verified 2026-10-05 (56d ago)
+STALE actors/google-news-scraper/README.md:128  compares against an unnamed competitor, last verified 2026-10-07 (54d ago)
+UNDATED actors/google-news-scraper/README.md:140  compares against an unnamed competitor with no 'verified YYYY-MM-DD'
+UNDATED actors/google-news-scraper/README.md:194  compares against an unnamed competitor with no 'verified YYYY-MM-DD'
+STALE actors/google-play-reviews-scraper/README.md:110  compares against an unnamed competitor, last verified 2026-10-08 (53d ago)
+STALE actors/google-play-reviews-scraper/README.md:112  compares against an unnamed competitor, last verified 2026-10-09 (52d ago)
+STALE actors/google-play-reviews-scraper/README.md:116  compares against an unnamed competitor, last verified 2026-10-09 (52d ago)
+STALE actors/nih-reporter-scraper/README.md:204  compares against crawlerbros, last verified 2026-10-06 (55d ago)
+STALE actors/nih-reporter-scraper/README.md:206  compares against an unnamed competitor, last verified 2026-10-06 (55d ago)
+STALE actors/nih-reporter-scraper/README.md:208  compares against an unnamed competitor, last verified 2026-10-06 (55d ago)
+STALE actors/nih-reporter-scraper/README.md:212  compares against an unnamed competitor, last verified 2026-10-08 (53d ago)
+STALE actors/steam-reviews-scraper/README.md:252  compares against an unnamed competitor, last verified 2026-10-09 (52d ago)
+UNDATED actors/trademark-search-scraper/README.md:148  compares against an unnamed competitor with no 'verified YYYY-MM-DD'
+UNDATED actors/trademark-search-scraper/README.md:167  compares against an unnamed competitor with no 'verified YYYY-MM-DD'
+STALE actors/us-federal-awards-scraper/README.md:225  compares against parseforge, last verified 2026-10-03 (58d ago)
+STALE actors/us-federal-awards-scraper/README.md:227  compares against an unnamed competitor, last verified 2026-10-04 (57d ago)
+STALE actors/us-federal-awards-scraper/README.md:233  compares against an unnamed competitor, last verified 2026-10-05 (56d ago)
+STALE actors/us-federal-awards-scraper/README.md:243  compares against an unnamed competitor, last verified 2026-10-05 (56d ago)
+UNDATED actors/website-screenshot-scraper/README.md:367  compares against an unnamed competitor with no 'verified YYYY-MM-DD'
+check-competitor-claims: 289 competitor paragraph(s) checked, 66 undated/stale
