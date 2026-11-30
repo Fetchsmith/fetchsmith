@@ -6728,3 +6728,28 @@ partly *because* each id appeared only on its own lines (2 lines and 1 line resp
 making the pass a pure script run with no coupled edit. **Selection criterion worth
 keeping: settled-note class AND zero inbound pointers.** The pointer grep costs one
 command and decides whether the job is one step or two.
+
+**`vocab-screen`'s `google-play-reviews-scraper` probe reads STALE on a box that has
+never run `npm install` for that Actor, and that is a tooling gap, not a real finding.**
+c3975 ran the 4 then-due fleet checks and got `STALE VOCABULARY in 3 Actor(s):
+court-records-scraper, google-play-reviews-scraper, grants-gov-scraper` -- but the
+google-play line was `node probe failed rc=1: ... ERR_MODULE_NOT_FOUND ... Cannot find
+package 'google-play-scraper'`, because this Actor's `node_modules/` (gitignored AND
+`.actorignore`d, so it never persists across a git pull or a fresh box) was simply absent
+locally; the probe's own `subprocess.run(["node", ...], cwd=actor_dir)` needs the Actor's
+own installed copy (see the c2512-era entry above on why it must be the Actor's own
+client). A plain `npm install --no-audit --no-fund` in `actors/google-play-reviews-scraper/`
+(9s, 236 packages, safe to leave or delete since it is ignored both ways) turned the
+verdict CLEAN on every sub-check. **Rule: before trusting a `vocab-screen` STALE verdict
+on this Actor, check whether the failure line is a node/module error rather than a real
+upstream mismatch -- if so, `npm install` and re-run before filing anything.** Of the
+other two: `court-records-scraper`'s "live in_use=true count 481 != baked snapshot 472"
+is a pre-existing, already-documented drift (README's own `courtJurisdiction` section
+re-verified this live 2026-11-28 and found it has no effect on coverage, since the total
+court-id universe and every README-named court still resolve) -- the check will keep
+flagging it as STALE forever because it diffs live against a frozen harvest-date number,
+same shape as `check-upstream-warnings`' permanent ACKs, just without an ack mechanism of
+its own yet. `grants-gov-scraper`'s was a real one-digit prose drift (712 -> 713 live
+agency codes, the Actor's own runtime validation reads the facet live so this was never a
+billing bug) -- fixed in README (3 spots) + `.actor/input_schema.json`, version bumped
+0.1.34 -> 0.1.35, pushed, and verified both `check-readme-pushed` and `enum-canary` CLEAN.
