@@ -11,12 +11,21 @@ const STATUS_MESSAGE_MAX = 500;
 // off the end. `suffix` is RESERVED out of the budget rather than appended after clamping (fleet
 // convention, cf. fec-campaign-finance-scraper:1114), so the "what do I do now" advice always
 // survives even if the base (which also carries the echoCap'd watchLabel) has to be cut.
+// `lastStatusMessage` records the exact clamped text of the most recent status set anywhere in
+// the run (c3928 fleet shape), so the webhook payload can carry the same words the Apify console
+// shows instead of counts only. Captured here because every setStatusMessage/Actor.fail site in
+// this file is being routed through this helper (c3937).
+let lastStatusMessage = null;
 const clampStatusMessage = (msg, suffix = '') => {
     const budget = Math.max(STATUS_MESSAGE_MAX - suffix.length, 0);
-    if (msg.length <= budget) return msg + suffix;
+    if (msg.length <= budget) {
+        lastStatusMessage = msg + suffix;
+        return lastStatusMessage;
+    }
     const cut = msg.slice(0, Math.max(budget - 4, 0));
     const lastSpace = cut.lastIndexOf(' ');
-    return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+    lastStatusMessage = `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+    return lastStatusMessage;
 };
 const echoCap = (s, max = 60) => (s.length > max ? `${s.slice(0, max)}...` : s);
 
@@ -1206,9 +1215,9 @@ if (watchMode && seedFailure) {
         + `NOT saved. ${retryAdvice} Saving a truncated baseline `
         + 'here would risk charging you for pre-existing awards/sub-awards as "new" on the next incremental run.',
     );
-    await Actor.setStatusMessage(
+    await Actor.setStatusMessage(clampStatusMessage(
         `Baseline run for watch label "${watchLabel}" failed midway (${timeBudgetExceeded ? 'run-timeout budget' : 'USAspending API error'}) -- nothing saved, 0 charged. ${retryAdvice}`,
-    );
+    ));
 } else if (watchMode) {
     await saveWatchRecord(seeding ? 'seeded' : 'incremental');
     if (seeding) {
@@ -1221,11 +1230,11 @@ if (watchMode && seedFailure) {
                     + 'set fits, or the first incremental run may report older, merely-unscanned awards as new.'
                 : ''),
         );
-        await Actor.setStatusMessage(
+        await Actor.setStatusMessage(clampStatusMessage(
             `Baseline run for watch label "${watchLabel}": ${watchSeen.size} existing award(s)/sub-award(s) recorded, 0 charged. Run again later to get only what's new.`
             + truncationNote()
             + blindNote(),
-        );
+        ));
     } else {
         log.info(
             `Watch label "${watchLabel}": ${pushed - changedCount} new award(s)/sub-award(s)`
@@ -1233,17 +1242,17 @@ if (watchMode && seedFailure) {
             + ` since the last run (${watchSkipped} already-delivered, unchanged hit(s) skipped, not charged); baseline now holds ${watchSeen.size}.`,
         );
         if (pushed === 0) {
-            await Actor.setStatusMessage(
+            await Actor.setStatusMessage(clampStatusMessage(
                 `Nothing new for watch label "${watchLabel}" since its last run -- every matching award/sub-award had already been delivered. That is the expected result most of the time; you were charged for nothing.`
                 + truncationNote()
                 + blindNote(),
-            );
+            ));
         } else if (baselineTruncated > 0) {
             // A run that delivered rows would otherwise leave the default status message in place
             // and the truncation would only be visible in the log.
-            await Actor.setStatusMessage(
+            await Actor.setStatusMessage(clampStatusMessage(
                 `Watch label "${watchLabel}": ${pushed} row(s) delivered.` + truncationNote(),
-            );
+            ));
         }
     }
 }
@@ -1315,6 +1324,27 @@ if (!watchMode) {
 
 log.info(`Done. Scanned ${scanned} ${isSubaward ? 'sub-awards' : 'awards'}, pushed ${pushed}.`);
 
+// Built here, above the webhook block, rather than at the Actor.fail() call below it (c3928 shape,
+// ported from federal-register-scraper c3932): failing has to stay the LAST statement (h287 --
+// failing earlier would skip the webhook and any later bookkeeping), but a webhook consumer still
+// needs to learn about a dead baseline from THIS POST, not a later one that never comes. Building
+// it here also routes it through clampStatusMessage, which is what puts the verbatim text into
+// `lastStatusMessage` for the payload below.
+let willFailMessage = null;
+if (seedFailure) {
+    willFailMessage = timeBudgetExceeded
+        ? clampStatusMessage(
+            `Seed walk for watch label "${echoCap(watchLabel)}" ran out of run-timeout budget and stopped early; `
+                + 'baseline was not saved.',
+            ' Raise the run timeout or narrow the filters so the whole seed fits in one run.',
+        )
+        : clampStatusMessage(
+            `Seed walk for watch label "${echoCap(watchLabel)}" hit a USAspending API failure and stopped early; `
+                + 'baseline was not saved.',
+            ' Re-run this exact seed (same label and filters) to try again.',
+        );
+}
+
 // Fires after every row is already pushed and charged, so a slow or failing webhook can never
 // affect the result set or the bill -- best-effort only, one attempt, short timeout, failures are
 // a warning not a thrown error.
@@ -1341,6 +1371,14 @@ if (webhookUrl) {
         // means `pushed` is a floor, not the match count -- the same honesty contract as the two
         // flags above, for the one depth cap that previously reported nothing anywhere.
         pageCapTruncated,
+        // c3928 fleet shape. `failed` is the RUN OUTCOME: true only when this run is about to end
+        // FAILED (a dead watch baseline) -- not the same thing as a plain zero-match or
+        // truncated-but-successful run, which still reports `failed: false` here.
+        failed: willFailMessage !== null,
+        errorMessage: willFailMessage !== null ? (timeBudgetExceeded ? 'run-timeout budget' : 'USAspending API error') : null,
+        // Verbatim clamped text of the status the Console carries for this run, including the
+        // not-yet-sent failure message built just above.
+        statusMessage: lastStatusMessage,
     };
     try {
         const resp = await gotScraping({
@@ -1360,20 +1398,11 @@ if (webhookUrl) {
     }
 }
 
-if (seedFailure) {
-    await Actor.fail(
-        timeBudgetExceeded
-            ? clampStatusMessage(
-                `Seed walk for watch label "${echoCap(watchLabel)}" ran out of run-timeout budget and stopped early; `
-                    + 'baseline was not saved.',
-                ' Raise the run timeout or narrow the filters so the whole seed fits in one run.',
-            )
-            : clampStatusMessage(
-                `Seed walk for watch label "${echoCap(watchLabel)}" hit a USAspending API failure and stopped early; `
-                    + 'baseline was not saved.',
-                ' Re-run this exact seed (same label and filters) to try again.',
-            ),
-    );
-}
+// Deferred to the very last statement on purpose (h287): failing any earlier would skip the
+// webhook above. Nothing was charged this run (a seed pushes no rows), so failing is free -- and
+// failing loudly, instead of exiting 0 with an unsaved baseline, stops a scheduled run from
+// quietly reading "seeded" and moving on to incremental. Message already built above the webhook
+// block (see there for why); this only sends it.
+if (willFailMessage !== null) await Actor.fail(willFailMessage);
 
 await Actor.exit();
