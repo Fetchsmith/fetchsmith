@@ -6681,3 +6681,15 @@ dataset row instead of trusting the verdict, and so did this cycle — plus read
 confirm *which* branch fired, rather than inferring it from a `productDetail: 0` that several
 different causes could produce. A zero charge is not evidence your gate works; a named warning in
 the log is.
+
+**c3971 addendum: the marker rejection above held on a second live store, and the probe's own
+reachability keeps getting worse, not better.** Re-ran `corpus/probe-interstitial.mjs` for a wider
+sample and it reached only **1 of 12** storefronts this time (vs c3968's 2/12) — 11 blocked at the
+`products.json` list step from this box's datacenter IP. The one reachable sample,
+`deathwishcoffee.com`, 403'd its product detail page with a "Verify your browser" interstitial that
+still carried the `shopifyGlobal` marker — the same marker-on-a-blocked-page shape c3968 found on
+rothys.com, now confirmed twice. Production is unaffected either way (`detailPageOk()`'s status
+check rejects a 403 before any title or marker is consulted), but the probe's yield trending down
+rather than up means repeat runs from this box are not going to earn a wider sample — the limiter
+is the IP, not the sample size. Filed as a closed decision in `tasks/queue.md` c3971: stop
+re-running this probe absent a different IP source or an organic finding from a real buyer run.
