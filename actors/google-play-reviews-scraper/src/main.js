@@ -999,7 +999,16 @@ if (watchMode && seeding) {
     statusMsg = `Pushed ${pushed} new item(s) for watch label "${watchLabel}".`;
   }
 }
-if (statusMsg) await Actor.setStatusMessage((statusMsg + truncationNote + evictionSuffix).slice(0, 1000));
+// Captured directly here rather than routed through clampStatusMessage: this Actor's only
+// Actor.fail() site (the watch-lock guard above) exits before this point is ever reached, so
+// the helper's 500-char word-boundary budget was never load-bearing for it — only this site's
+// own wider 1000-char slice is. Forcing it through the helper would just shrink the webhook
+// payload's statusMessage budget for no reason.
+let lastStatusMessage = null;
+if (statusMsg) {
+  lastStatusMessage = (statusMsg + truncationNote + evictionSuffix).slice(0, 1000);
+  await Actor.setStatusMessage(lastStatusMessage);
+}
 
 // Fires after every row is already pushed and charged, so a slow or failing webhook can never
 // affect the result set or the bill — best-effort only, one attempt, short timeout, failures are
@@ -1010,6 +1019,12 @@ if (webhookUrl) {
     actorRunId: env.actorRunId ?? null,
     defaultDatasetId: env.defaultDatasetId ?? null,
     finishedAt: new Date().toISOString(),
+    // This Actor's only Actor.fail() site (the watch-lock guard, well above this point) exits
+    // before the webhook block is ever reached, so a run that ends FAILED never POSTs at all --
+    // failed/errorMessage are structurally always false/null on every body this Actor sends.
+    failed: false,
+    errorMessage: null,
+    statusMessage: lastStatusMessage,
     pushed,
     watchLabel: watchMode ? watchLabel : null,
     watchNewCount: watchMode && !seeding ? watchNewDelivered : null,
