@@ -66,7 +66,14 @@ for term in terms:
         # and caps the page at <=100 regardless of `limit` -- a much bigger cut than the
         # gap above. Once `total` is gone, a page at/near that new ~100 ceiling is the
         # only signal left.
-        if (total is not None and total > len(items)) or (total is None and len(items) >= 90):
+        # Cycle 3936: `total` does not disappear, it LIES -- measured live,
+        # `search=google play reviews&limit=1000` returns total=100/count=100/items=100
+        # against nbHits=1682 from `bin/store-rank`, and `offset` is ignored (offset
+        # 0/100/200/400 return an identical page). The `total is None` precondition was
+        # therefore unreachable and this guard read CLEAN on a 100-of-1682 sample.
+        # Dropped it: flag any page at/near the cap whatever `total` claims. See
+        # niche-size for the full measurement.
+        if (total is not None and total > len(items)) or len(items) >= 90:
             truncated_terms.append((term, total, len(items)))
     except Exception as e:
         failed_terms.append(term)
@@ -82,8 +89,10 @@ if failed_terms:
 if truncated_terms:
     print(f"  WARNING: POSSIBLY TRUNCATED -- {len(truncated_terms)} search term(s) got fewer "
           f"items than `total` reports (pre-2026-11-15 gap, cause undiagnosed) or landed at/"
-          f"near the page cap with `total` gone (post-2026-11-15): {truncated_terms}; the "
-          f"unnamed list below may be missing rivals, not a clean audit.", file=sys.stderr)
+          f"near the ~100 page cap, where `total` ECHOES THE CAP rather than the true hit "
+          f"count (c3936: total=100/items=100 vs nbHits=1682 from store-rank, and `offset` is "
+          f"ignored): {truncated_terms}; the unnamed list below is a SAMPLE of the top of the "
+          f"index, not a clean audit, and is missing rivals past the cap.", file=sys.stderr)
 
 
 def stem(w):

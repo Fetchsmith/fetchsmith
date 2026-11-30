@@ -744,7 +744,18 @@ def main():
             # a much bigger cut than the ~20% gap above for every term here (all currently
             # return 300-700 items). Once `total` is gone, a page landing at/near that new
             # ~100 ceiling is the only signal left.
-            if (total is not None and total > len(items)) or (total is None and len(items) >= 90):
+            # Cycle 3936: `total` does NOT merely disappear -- it LIES. Measured live on
+            # this slug's own niche: `search=google play reviews&limit=1000` returns
+            # `total=100, count=100, items=100` while `bin/store-rank` reads nbHits=1682
+            # for the same phrase, and `offset=100/200/400` all return the IDENTICAL
+            # first row (offset is ignored outright). So the page is hard-capped at 100
+            # and `total` reports the cap as if it were the true hit count, which made
+            # the `total is None` precondition below unreachable and this guard read
+            # CLEAN on a ~6%-of-niche sample. Dropped that precondition: a page landing
+            # at/near the cap is now flagged whatever `total` claims. Strictly broader
+            # than before and wrong only in the safe direction (a genuine 90-99-item
+            # term warns "may be an undercount", which is what the message already says).
+            if (total is not None and total > len(items)) or len(items) >= 90:
                 truncated_terms.append((term, total, len(items)))
         except Exception as e:
             failed_terms.append(term)
@@ -761,8 +772,10 @@ def main():
     if truncated_terms:
         print(f"  WARNING: POSSIBLY TRUNCATED -- {len(truncated_terms)} search term(s) got "
               f"fewer items than `total` reports (pre-2026-11-15 gap, cause undiagnosed) or "
-              f"landed at/near the page cap with `total` gone (post-2026-11-15): "
-              f"{truncated_terms}; counts below may be undercounts, not a clean sweep.",
+              f"landed at/near the ~100 page cap, where `total` ECHOES THE CAP rather than "
+              f"the true hit count (c3936: total=100/items=100 vs nbHits=1682 from "
+              f"store-rank, and `offset` is ignored): {truncated_terms}; counts below are "
+              f"a SAMPLE, not a cohort -- do not compare them to a pre-cap sweep's total.",
               file=sys.stderr)
 
     # Each word gets an optional trailing 's' so "shopify products" also matches

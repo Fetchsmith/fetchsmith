@@ -492,7 +492,13 @@ def main():
                 # `limit` -- a much bigger cut. Once `total` is gone, a page at/near that
                 # new ~100 ceiling is the only signal left that a dated upstream-shutdown
                 # notice on some rival past the cap went unseen.
-                if (total is not None and total > len(items)) or (total is None and len(items) >= 90):
+                # Cycle 3936: `total` does not disappear, it LIES -- measured live,
+                # `search=google play reviews&limit=1000` returns total=100/count=100/
+                # items=100 against nbHits=1682 from `bin/store-rank`, and `offset` is
+                # ignored (0/100/200/400 return an identical page). The `total is None`
+                # precondition was unreachable, so this guard read CLEAN on a
+                # 100-of-1682 sample. Dropped it. See niche-size for the measurement.
+                if (total is not None and total > len(items)) or len(items) >= 90:
                     truncated.append(f"{slug}:{term} (total={total}, got {len(items)})")
                 for it in items:
                     seen[f"{it['username']}/{it['name']}"] = it
@@ -564,8 +570,10 @@ def main():
     if truncated:
         print(f"  WARNING: POSSIBLY TRUNCATED -- {len(truncated)} query/queries got fewer "
               f"items than `total` reports (pre-2026-11-15 gap, cause undiagnosed) or landed "
-              f"at/near the page cap with `total` gone (post-2026-11-15), a clean result "
-              f"below may be missing rivals: {'; '.join(truncated[:6])}", file=sys.stderr)
+              f"at/near the ~100 page cap, where `total` ECHOES THE CAP rather than the true "
+              f"hit count (c3936: total=100/items=100 vs nbHits=1682 from store-rank, and "
+              f"`offset` is ignored), so a CLEAN result below only covers the top of the index "
+              f"and may be missing rivals: {'; '.join(truncated[:6])}", file=sys.stderr)
     if not report:
         print("CLEAN -- no rival listing in any niche advertises a NEW upstream shutdown, "
               "deprecation or migration. (Leading signal only: this does NOT mean our "
