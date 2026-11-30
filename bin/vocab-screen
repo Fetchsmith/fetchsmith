@@ -17,8 +17,10 @@ this backlog:
 
 This tool closes limb 2 for the fields where the upstream authority publishes a free,
 unauthenticated endpoint we can ask.  Every probe below is free: no Apify Actor run, no
-PPE event, no proxy.  It is a VALUE-LIVENESS test, not a schema diff -- run it alongside
-enum-screen, not instead of it.
+PPE event.  One probe (trademark-search-scraper, see _tmview_post) routes through our
+own Apify account's datacenter proxy because this box has no direct TCP route to
+tmdn.org -- still no Actor run/PPE event, just an HTTP CONNECT.  It is a VALUE-LIVENESS
+test, not a schema diff -- run it alongside enum-screen, not instead of it.
 
 Exit status is 0 when every probe is clean, 1 when any vocabulary value no longer
 resolves upstream (i.e. a buyer-facing filter value has gone stale).
@@ -1451,29 +1453,77 @@ def p_courtlistener_courts():
 # actually keying on, not the cookie. A scoped local opener is used here instead of adding
 # cookie/UA kwargs to the shared http_raw() -- no other probe needs a cookie jar, and this keeps
 # the other 17 probes provably untouched (byte-identical re-run after this change, see below).
+#
+# PROXY (added c3961, closing NEW c3847a): on top of the WAF, this box has NO TCP route to
+# www.tmdn.org/the EUIPO range at all (confirmed dead c2930/c3508/c3847/c3961 -- persistent,
+# not a flake), while Apify Proxy reaches it every time. Every other probe in this file is
+# $0/no-proxy; this is the sole exception, routed through our own Apify account's datacenter
+# proxy (not a buyer-facing run -- no PPE event, no Actor execution, just an HTTP CONNECT).
 _TM_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+_tm_proxy_url = None
+# MEASURED c3961 (5-sample): ~40% of `auto`-picked datacenter IPs hang until timeout on this
+# one upstream with no response at all (not a slow success -- real successes land <5s). A
+# short per-attempt timeout + more attempts finds a good IP faster than TIMEOUT/RETRIES would
+# (which is tuned for the other 17 probes' genuine rate limits, not a ~40% dead-IP rate) --
+# worst case here is still bounded (6 * 12s * 2 requests = 144s) well under this tool's own
+# per-probe patience elsewhere.
+_TM_RETRIES = 6
+_TM_TIMEOUT = 12
+
+
+def _tmview_proxy_url():
+    """Apify Proxy URL for this account, lazily fetched once per process. Username scheme
+    (`auto:<password>@proxy.apify.com:8000`) verified c3961 by printing a live
+    Actor.createProxyConfiguration().newUrl() in Node rather than hand-guessed."""
+    global _tm_proxy_url
+    if _tm_proxy_url is None:
+        env = dict(l.rstrip("\n").split("=", 1) for l in open(R + "/secrets/env")
+                    if "=" in l and not l.startswith("#"))
+        req = urllib.request.Request(
+            "https://api.apify.com/v2/users/me?token=" + env["APIFY_TOKEN"])
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+            password = json.loads(r.read().decode())["data"]["proxy"]["password"]
+        _tm_proxy_url = f"http://auto:{password}@proxy.apify.com:8000"
+    return _tm_proxy_url
 
 
 def _tmview_post(body):
     """GET the search page to pick up traefik_persistence/TS01919f74 (mirrors main.js's own
     primeCookies(), main.js:251), then POST the search body through the same jar. Returns
     (status, parsed-json-or-raw-text) -- never raises on a 4xx, matching http_raw()'s contract,
-    since the negative controls below need to read a deliberate 400's body."""
+    since the negative controls below need to read a deliberate 400's body. Routed through
+    Apify Proxy (see _tmview_proxy_url) since this box has no direct route to tmdn.org.
+
+    MEASURED c3961: `auto` picks a fresh datacenter IP per opener, and ~2 of 5 picks hang
+    until timeout on this specific upstream (not a WAF reject, no response at all) -- a
+    bad-IP rate, not a flake to shrug off. A fresh opener is built from scratch on every
+    attempt (new TCP connection => new proxy IP), unlike http()'s retry which reuses one
+    connection, so RETRIES here actually samples a different backend each time."""
     import http.cookiejar
-    jar = http.cookiejar.CookieJar()
-    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
-    opener.open(urllib.request.Request(
-        "https://www.tmdn.org/tmview/", headers={"User-Agent": _TM_UA}), timeout=TIMEOUT)
-    req = urllib.request.Request(
-        "https://www.tmdn.org/tmview/api/search/results",
-        data=json.dumps(body).encode(),
-        headers={"User-Agent": _TM_UA, "Content-Type": "application/json",
-                 "Accept": "application/json", "Referer": "https://www.tmdn.org/tmview/"})
-    try:
-        with opener.open(req, timeout=TIMEOUT) as r:
-            return r.status, json.loads(r.read().decode())
-    except urllib.error.HTTPError as e:
-        return e.code, e.read().decode()
+    proxy_url = _tmview_proxy_url()
+    last_exc = None
+    for attempt in range(1, _TM_RETRIES + 1):
+        jar = http.cookiejar.CookieJar()
+        opener = urllib.request.build_opener(
+            urllib.request.ProxyHandler({"https": proxy_url, "http": proxy_url}),
+            urllib.request.HTTPCookieProcessor(jar))
+        try:
+            opener.open(urllib.request.Request(
+                "https://www.tmdn.org/tmview/", headers={"User-Agent": _TM_UA}), timeout=_TM_TIMEOUT)
+            req = urllib.request.Request(
+                "https://www.tmdn.org/tmview/api/search/results",
+                data=json.dumps(body).encode(),
+                headers={"User-Agent": _TM_UA, "Content-Type": "application/json",
+                         "Accept": "application/json", "Referer": "https://www.tmdn.org/tmview/"})
+            with opener.open(req, timeout=_TM_TIMEOUT) as r:
+                return r.status, json.loads(r.read().decode())
+        except urllib.error.HTTPError as e:
+            return e.code, e.read().decode()
+        except Exception as e:
+            last_exc = e
+            if attempt < _TM_RETRIES:
+                continue
+            raise last_exc
 
 
 def p_trademark_search_tm_types():
