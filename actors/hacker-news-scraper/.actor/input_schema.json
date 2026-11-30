@@ -157,7 +157,7 @@
     "webhookUrl": {
       "title": "Webhook URL (notify on completion)",
       "type": "string",
-      "description": "Optional. An http(s) URL to POST a small JSON summary to when the run finishes -- items pushed, hits scanned, and (when Watch label is set) whether this was a baseline run plus the new/skipped counts, along with the run's dataset ID so you can fetch the results. A convenience for callers who want a completion ping without setting up an Apify platform webhook (which needs separate Console/API configuration per Task, not per run). Best-effort: a failed or slow webhook is logged as a warning and never fails the run or affects charging -- it fires after every item has already been pushed and charged. Leave empty to skip.",
+      "description": "Optional. An http(s) URL to POST a small JSON summary to when the run finishes -- items pushed, hits scanned, and (when Watch label is set) whether this was a baseline run plus the new/skipped counts, along with the run's dataset ID so you can fetch the results, plus failed/errorMessage/statusMessage so a webhook-only pipeline knows WHY a run returned nothing (a dead watch baseline reports failed:true here even though Actor.fail() exits after this POST). A convenience for callers who want a completion ping without setting up an Apify platform webhook (which needs separate Console/API configuration per Task, not per run). Best-effort: a failed or slow webhook is logged as a warning and never fails the run or affects charging -- it fires after every item has already been pushed and charged. Leave empty to skip.",
       "editor": "textfield"
     }
   },

@@ -1233,56 +1233,15 @@ await Actor.setValue('RUN_SUMMARY', {
   baselineTruncatedTotal: watchMode ? baselineTruncatedTotal : null,
 });
 
-// Fires after every row is already pushed and charged, so a slow or failing webhook can never
-// affect the result set or the bill -- best-effort only, one attempt, short timeout, failures are
-// a warning not a thrown error. Watch mode drops already-seen hits before they are charged, so
-// `watchNewCount` counts only first-time items; `watchChangedCount` is the separate re-delivery
-// count (already-seen items that cleared a milestone), and the two sum to `pushed`.
-if (webhookUrl) {
-  const env = Actor.getEnv();
-  const payload = {
-    actorRunId: env.actorRunId ?? null,
-    defaultDatasetId: env.defaultDatasetId ?? null,
-    finishedAt: new Date().toISOString(),
-    pushed,
-    scanned,
-    watchLabel: watchMode ? watchLabel : null,
-    watchSeeding: watchMode ? seeding : null,
-    watchNewCount: watchMode && !seeding ? pushed - watchChangedCount : null,
-    watchChangedCount: watchMode && !seeding && watchChanges ? watchChangedCount : null,
-    watchSkippedCount: watchMode && !seeding ? watchSkipped : null,
-    watchDeadDateBound: watchMode ? watchDeadDateBound : null,
-    watchDeadPointRungs: watchMode && watchChanges && deadPointRungs.length ? deadPointRungs : null,
-    watchDeadCommentRungs: watchMode && watchChanges && deadCommentRungs.length ? deadCommentRungs : null,
-    baselineTruncated: watchMode ? baselineTruncated : null,
-    baselineTruncatedTotal: watchMode ? baselineTruncatedTotal : null,
-    complete: truncatedSummaries.length === 0 && notReachedSummaries.length === 0 && notReachedUsers.length === 0,
-    queries: summaries,
-    queriesIncomplete: truncatedSummaries.length,
-    queriesNotReached: notReachedSummaries.length,
-  };
-  try {
-    const resp = await gotScraping({
-      url: webhookUrl,
-      method: 'POST',
-      responseType: 'text',
-      throwHttpErrors: false,
-      retry: { limit: 0 },
-      timeout: { request: 10000 },
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    if (resp.statusCode >= 400) log.warning(`webhookUrl POST returned ${resp.statusCode}; run result is unaffected.`);
-    else log.info(`Posted completion summary to webhookUrl (${resp.statusCode}).`);
-  } catch (err) {
-    log.warning(`webhookUrl POST failed (${err.message}); run result is unaffected.`);
-  }
-}
-
+// Captured here (not re-derived at the webhook block below) so the payload's `statusMessage`
+// is provably the same string the Console shows, not a second, possibly-drifted computation.
+let lastStatusMessage = null;
 if (pushed === 0 && watchMode && !seeding) {
-  await Actor.setStatusMessage(clampStatusMessage(`Nothing new for watch label "${echoCap(watchLabel, 60)}" since its last run -- every matching item had already been delivered. That is the expected result most of the time; you were charged for nothing.`));
+  lastStatusMessage = clampStatusMessage(`Nothing new for watch label "${echoCap(watchLabel, 60)}" since its last run -- every matching item had already been delivered. That is the expected result most of the time; you were charged for nothing.`);
+  await Actor.setStatusMessage(lastStatusMessage);
 } else if (pushed === 0 && seeding) {
-  await Actor.setStatusMessage(clampStatusMessage(`Baseline run for watch label "${echoCap(watchLabel, 60)}": ${watchSeen.size} existing item(s) recorded, 0 charged. Run again later to get only what's new.`));
+  lastStatusMessage = clampStatusMessage(`Baseline run for watch label "${echoCap(watchLabel, 60)}": ${watchSeen.size} existing item(s) recorded, 0 charged. Run again later to get only what's new.`);
+  await Actor.setStatusMessage(lastStatusMessage);
 } else if (pushed === 0 && (queries.length || usernames.length)) {
   const reasons = [];
   if (erroredQueries.length) reasons.push(`the request to Algolia's HN Search API failed for: ${erroredQueries.join(', ')} (see log for the error)`);
@@ -1310,7 +1269,8 @@ if (pushed === 0 && watchMode && !seeding) {
   if (erroredUsers.length) reasons.push(`the user lookup failed for: ${erroredUsers.join(', ')} (see log for the error)`);
   if (notFoundUsers.length) reasons.push(`no such HN user: ${notFoundUsers.join(', ')}`);
   if (timeBudgetExceeded) reasons.push('the run stopped early, approaching the platform run timeout, before any result could be delivered — narrow the input (fewer queries, lower maxItemsPerQuery, or enrichGithubLinks:false) and try again');
-  await Actor.setStatusMessage(clampStatusMessage(`No items returned — ${reasons.join('; ') || 'no queries or usernames provided'}.`));
+  lastStatusMessage = clampStatusMessage(`No items returned — ${reasons.join('; ') || 'no queries or usernames provided'}.`);
+  await Actor.setStatusMessage(lastStatusMessage);
 } else if (emptyQueries.length || notFoundUsers.length || truncatedSummaries.length || notReachedSummaries.length || notReachedUsers.length || commentDepthUnresolved || githubEnrichSkipped) {
   // Until cycle 643 this branch fired ONLY on emptyQueries/notFoundUsers, so a run that
   // delivered a full 100 rows against 60,108 declared matches -- or that stopped at maxResults
@@ -1337,7 +1297,8 @@ if (pushed === 0 && watchMode && !seeding) {
   if (notFoundUsers.length) notes.push(`no such HN user: ${notFoundUsers.join(', ')}`);
   if (commentDepthUnresolved) notes.push(`could not resolve comment depth for ${commentDepthUnresolved} comment(s) (left commentDepth:null and NOT checked against maxCommentDepth=${maxCommentDepth} -- some may actually be deeper than requested)`);
   if (githubEnrichSkipped) notes.push(`GitHub enrichment skipped for ${githubEnrichSkipped} item(s) after hitting GitHub's rate limit or the ${GITHUB_LOOKUP_CAP}-lookup cap (githubRepo is set, but githubStars/githubLanguage/githubPushedAt etc are null)`);
-  await Actor.setStatusMessage(clampStatusMessage(`Pushed ${pushed} items. ${notes.join('; ')}.`));
+  lastStatusMessage = clampStatusMessage(`Pushed ${pushed} items. ${notes.join('; ')}.`);
+  await Actor.setStatusMessage(lastStatusMessage);
 } else if (watchMode && !seeding && (baselineTruncated > 0 || commentDepthUnresolved || githubEnrichSkipped)) {
   // Otherwise-clean delivering run: none of the branches above fire, so without this the
   // baseline-eviction re-charge risk would be invisible in the Console (same gap found and
@@ -1364,17 +1325,80 @@ if (pushed === 0 && watchMode && !seeding) {
       + `${GITHUB_LOOKUP_CAP}-lookup cap (githubRepo is set, but githubStars/githubLanguage/githubPushedAt etc are null)`,
     );
   }
-  await Actor.setStatusMessage(clampStatusMessage(`Pushed ${pushed} new item(s). WARNING: ${watchNotes.join('; ')}. See the RUN_SUMMARY key-value record.`));
+  lastStatusMessage = clampStatusMessage(`Pushed ${pushed} new item(s). WARNING: ${watchNotes.join('; ')}. See the RUN_SUMMARY key-value record.`);
+  await Actor.setStatusMessage(lastStatusMessage);
 }
 
+// Hoisted above the webhook block (the fail CALL stays below it) so a FAILED watch-seed run
+// still POSTs to webhookUrl with failed:true, instead of Actor.fail() exiting the process
+// before the webhook block is ever reached -- the c3928 gap this whole sweep exists to close.
+let willFailMessage = null;
 if (watchMode && seedFailure) {
-  await Actor.fail(
-    clampStatusMessage(
-      `The watch baseline could not be completed: Algolia request(s) failed for: ${seedFailure}.`,
-      ` No baseline was saved for watch label "${echoCap(watchLabel, 60)}" -- re-run with the same watchLabel `
-      + 'to seed again.',
-    ),
+  willFailMessage = clampStatusMessage(
+    `The watch baseline could not be completed: Algolia request(s) failed for: ${seedFailure}.`,
+    ` No baseline was saved for watch label "${echoCap(watchLabel, 60)}" -- re-run with the same watchLabel `
+    + 'to seed again.',
   );
+}
+
+// Fires after every row is already pushed and charged, so a slow or failing webhook can never
+// affect the result set or the bill -- best-effort only, one attempt, short timeout, failures are
+// a warning not a thrown error. Watch mode drops already-seen hits before they are charged, so
+// `watchNewCount` counts only first-time items; `watchChangedCount` is the separate re-delivery
+// count (already-seen items that cleared a milestone), and the two sum to `pushed`.
+if (webhookUrl) {
+  const env = Actor.getEnv();
+  const payload = {
+    actorRunId: env.actorRunId ?? null,
+    defaultDatasetId: env.defaultDatasetId ?? null,
+    finishedAt: new Date().toISOString(),
+    pushed,
+    scanned,
+    watchLabel: watchMode ? watchLabel : null,
+    watchSeeding: watchMode ? seeding : null,
+    watchNewCount: watchMode && !seeding ? pushed - watchChangedCount : null,
+    watchChangedCount: watchMode && !seeding && watchChanges ? watchChangedCount : null,
+    watchSkippedCount: watchMode && !seeding ? watchSkipped : null,
+    watchDeadDateBound: watchMode ? watchDeadDateBound : null,
+    watchDeadPointRungs: watchMode && watchChanges && deadPointRungs.length ? deadPointRungs : null,
+    watchDeadCommentRungs: watchMode && watchChanges && deadCommentRungs.length ? deadCommentRungs : null,
+    baselineTruncated: watchMode ? baselineTruncated : null,
+    baselineTruncatedTotal: watchMode ? baselineTruncatedTotal : null,
+    complete: truncatedSummaries.length === 0 && notReachedSummaries.length === 0 && notReachedUsers.length === 0,
+    queries: summaries,
+    queriesIncomplete: truncatedSummaries.length,
+    queriesNotReached: notReachedSummaries.length,
+    // A FAILED run (watch seed failure) still reaches this POST -- the fail-message build is
+    // hoisted above this block specifically so these three fields are never structurally
+    // false/null on a run that is about to end FAILED. `statusMessage` prefers the fail
+    // message because Actor.fail() overwrites whatever setStatusMessage last wrote.
+    failed: willFailMessage !== null,
+    errorMessage: willFailMessage,
+    statusMessage: willFailMessage ?? lastStatusMessage,
+  };
+  try {
+    const resp = await gotScraping({
+      url: webhookUrl,
+      method: 'POST',
+      responseType: 'text',
+      throwHttpErrors: false,
+      retry: { limit: 0 },
+      timeout: { request: 10000 },
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (resp.statusCode >= 400) log.warning(`webhookUrl POST returned ${resp.statusCode}; run result is unaffected.`);
+    else log.info(`Posted completion summary to webhookUrl (${resp.statusCode}).`);
+  } catch (err) {
+    log.warning(`webhookUrl POST failed (${err.message}); run result is unaffected.`);
+  }
+}
+
+if (willFailMessage !== null) {
+  // Message itself was built above, before the webhook block (see willFailMessage) -- this is
+  // only the actual fail CALL, kept here so it still runs after RUN_SUMMARY/webhook are both
+  // written.
+  await Actor.fail(willFailMessage);
 }
 
 await Actor.exit();
