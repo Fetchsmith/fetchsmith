@@ -6564,3 +6564,34 @@ comments were written about, reached from a new direction: *editing the prose* r
 `(2u at that reading, …)` keeps the claim visible and still reads as past tense. **Rule: after editing any sentence
 that carries a competitor user count, re-run the checker on that file and confirm the line is still REPORTED —
 a disappeared flag is not a fixed flag.**
+
+## c3956 -- ordering a dated prose corpus: position beats dates, twice over
+Building `bin/check-novelty-claims` (the `NEW c3840b` guard) needed one question answered
+per mention: was this rival named BEFORE the paragraph that calls it new? Two date-based
+answers both failed on our own docs, and the failures are properties of conventions we
+deliberately adopted, so they will defeat any future checker that tries the same thing:
+- **Earliest-date vs earliest-date orders almost nothing.** Every sweep paragraph in this
+  fleet back-references its own previous pass ("gap 336 cycles since the last full pass at
+  cycle 2821", "up from 607 at the 2026-11-06 sweep above"), so a block's date SET always
+  reaches backwards and its minimum says nothing about when it was written. Measured: 32 of
+  44 mentions came back unorderable.
+- **Newest-date vs newest-date (i.e. "a block's authoring date is its latest date") is
+  defeated by our own "never delete, annotate" rule.** An October paragraph routinely
+  carries a November re-verification stamp appended in place. Worked example:
+  `google-news-scraper README.md:104` is a 2026-10-03 sweep whose block also contains a
+  `2026-11-19` user-count refresh, so it dated as NEWER than the Thirteenth sweep at :130
+  and that later re-mention was reported as a prior naming.
+What works is **document position**: `COMPETITORS.md` ranks before `README.md` (since c3813
+it is the relocated OLDER trail), and within a file competitor sections are appended, so
+line order is time order. Dates are still worth reading as a corroborating signal -- where
+they disagree with position, say so in the output instead of asserting a false certainty.
+Fleet-wide this took the worklist from 19 noisy items to 2 NOVELTY-SUSPECT + 4 ADVISORY.
+
+Two reusable traps re-confirmed in the same build: (a) the c3952 two-vocabularies trap bites
+again -- a guard that looks for a shipped CORRECTION marker in the CLAIM's own block finds
+nothing, because our convention ships corrections as a SEPARATE later block, so it re-opens
+closed work (it re-flagged all 7 handles of the sweep c3843 had already fixed); suppress
+per-handle off any correction block anywhere in the surface. (b) Our product copy poisons
+competitor vocabulary: the bare phrase "new since" appears on 20+ lines fleet-wide as
+`watchLabel` documentation ("only what's new since your last run"), nothing to do with
+rivals, so novelty matching must require the cycle/date-anchored form.

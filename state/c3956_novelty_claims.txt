@@ -1,0 +1,30 @@
+
+NOVELTY-SUSPECT fec-campaign-finance-scraper  README.md:286  1/1 claimed handle(s) named earlier
+  claim: A 6-term Store sweep (cycle 1166) found one more tied-for-3rd-place listing never named before, `fortuitous_pirate/fec-spending-scraper` (3 users, matching the now-delisted `crawlerbros` listing's count — see Pricing abo
+    `fortuitous_pirate/fec-spending-scraper` also named at README.md:270 (earlier, but dates disagree -- check)
+
+ADVISORY nih-reporter-scraper  README.md:216  1/1 claimed handle(s) named earlier  ["new undercutter", not a naming claim -- may be a PRICE change]
+  claim: One genuine new undercutter:
+    `one_dollar_store/nih-reporter-grants` also named at README.md:206 (earlier)
+
+ADVISORY remote-jobs-scraper  COMPETITORS.md:96  1/2 claimed handle(s) named earlier  ["new undercutter", not a naming claim -- may be a PRICE change]
+  claim: **One genuine new undercutter, confirmed by hand-reading its raw `pricingInfos` history because the number looked too good to trust at a glance:** `forgedata/remote-jobs-aggregator` reads **5 of our 7 boards** (Remote OK
+    `silicatelabs/JobsFlow` also named at COMPETITORS.md:5 (earlier), COMPETITORS.md:15 (earlier), COMPETITORS.md:52 (earlier), COMPETITORS.md:69 (earlier, but dates disagree -- check), COMPETITORS.md:73 (earlier, but dates disagree -- check)
+
+ADVISORY sam-gov-opportunities-scraper  COMPETITORS.md:96  1/2 claimed handle(s) named earlier  ["new undercutter", not a naming claim -- may be a PRICE change]
+  claim: All 18 OWNER-section handles also re-priced live under their own handles per the c2475 lesson — 17 of 18 dearer; the 18th, `shipsatnight/govcon-opportunity-change-monitor`, is a genuine new undercutter (below) despite sh
+    `shipsatnight/sam-gov-contract-scraper` also named at COMPETITORS.md:9 (earlier, but dates disagree -- check)
+
+NOVELTY-SUSPECT trademark-search-scraper  COMPETITORS.md:460  2/5 claimed handle(s) named earlier
+  claim: 21 never-named handles turned up (17 with no owner mention anywhere in this README, 4 where the owner is named elsewhere but this exact Actor ID was not); four of the 21 left the niche on scope, read from each listing's 
+    `crawlerbros/importyeti-scraper` also named at COMPETITORS.md:43 (earlier), COMPETITORS.md:104 (earlier, but dates disagree -- check), COMPETITORS.md:445 (earlier)
+    `ahmed_jasarevic/importyeti-scraper` also named at COMPETITORS.md:441 (earlier)
+
+ADVISORY trademark-search-scraper  COMPETITORS.md:272  2/2 claimed handle(s) named earlier  ["new undercutter", not a naming claim -- may be a PRICE change]
+  claim: Two genuine new undercutters (both re-verified live 2026-10-25, still 2 users each, unchanged):
+    `scrapersdelight/euipo-trademark-scraper` also named at COMPETITORS.md:260 (earlier)
+    `foxlabs/euipo-trademark-data` also named at COMPETITORS.md:166 (earlier), COMPETITORS.md:257 (earlier)
+
+check-novelty-claims: 27 Actor(s), 116 novelty claim(s) (5 inside already-corrected blocks), 237 claimed handle(s), 2 naming claim(s) FLAGGED (3 handle(s) named earlier), 4 ADVISORY.
+Each flag is 'go read this paragraph' (same standing as check-comparison-breadth's NARROW), not a proved false claim -- see NEW c3840a for the fix recipe and the required `re-verified YYYY-MM-DD` wording.
+READ THE ADVISORY LINES TOO. Regression-tested c3956 against the pre-c3843 state of sam-gov-opportunities-scraper (correction block removed): this script does surface that defect at the right README.md:298, but grades it ADVISORY, because the sweep worded a naming claim as 'Five genuine new undercutters'. The exit code therefore counts both classes.

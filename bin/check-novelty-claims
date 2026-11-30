@@ -1,0 +1,379 @@
+#!/root/agent/venv/bin/python
+"""Flag a "this rival was never named here before" claim whose handle IS named elsewhere.
+
+Queued as `NEW c3840b` after the same defect was found by hand three times in six cycles,
+each time bigger than the last:
+
+  c3835  `uk-find-a-tender-scraper`  -- a sweep's "genuinely new" list included handles the
+                                       page had already named and priced.
+  c3840  same Actor, generalised     -- root cause named: the sweep diffed its fresh Store
+                                       list against a PRICED-COHORT JSON on disk, not
+                                       against the Actor's own disclosure surface.
+  c3843  `sam-gov-opportunities-scraper` -- of 15 rivals called new, **14 were already named
+                                       and priced** in `COMPETITORS.md`. Only
+                                       `crawlwren/sam-gov-opportunities` was a genuine first.
+
+Nothing in the fleet's checker set reads this surface: `check-competitor-claims` verifies
+rival USER COUNTS and paragraph freshness, `check-comparison-breadth` counts handles,
+`check-price-superiority` compares prices. None of them asks whether a NOVELTY claim is true.
+This script is that missing comparison, so the c3835/c3840/c3843 class cannot regress.
+
+Method (the one that worked by hand all three times, mechanised):
+  1. For each Actor, read its whole disclosure surface via
+     `check-price-superiority.disclosure_docs(slug)` -- imported, not copied, so this script
+     is relocation-safe (README.md + COMPETITORS.md, scanned per-document, never
+     concatenated) and stays correct if that function learns about a third file.
+  2. Split each document into blank-line blocks, then each block into UNITS (one unit per
+     markdown list item, else the whole block) and each unit into sentences.
+  3. A CLAIM is a sentence matching NOVELTY. Its handles are the backticked `owner/slug`
+     tokens in that sentence; if it has none and ends in a colon (`Four listings are
+     genuinely new to this section:`) the rest of its unit, then the following block, are
+     used instead.
+  4. For each claimed handle, look for mentions ANYWHERE else in the surface, excluding the
+     claim's own BLOCK. Block, not sentence, is the exclusion unit on purpose: one sweep
+     writes one block (a lead sentence plus a priced bullet per rival), and a rival priced in
+     a sibling bullet of its own sweep is not a prior naming.
+
+Precision rules, each one earned from a real false positive found while building this:
+  - NOVELTY deliberately does NOT match the bare phrase "new since", because every Actor in
+    the fleet ships a `watchLabel` feature documented as "only what's new since your last
+    run" -- 20+ product-copy lines that have nothing to do with rivals. Only the
+    cycle/date-anchored form (`new since c2822`, `new since 2026-10-06`) counts.
+  - A mention in a block carrying the SAME `YYYY-MM-DD` date as the claim block is reported
+    as `same-date` and NOT counted as a defect: multi-block sweeps are normal (a sweep's
+    lead paragraph plus its own PRICING DECISION paragraph), and c3843's method excluded
+    "the sweep's own paragraphs" by hand for exactly this reason.
+  - A handle named inside a shipped CORRECTION block (the c3843 fix vocabulary: a
+    `CORRECTION` marker plus a rebuttal phrase such as "were already named") is treated as
+    DISCLOSED and not re-flagged. Without this the script re-opens closed work as new
+    findings -- that is the c3952 trap, two checkers reading one surface with two
+    vocabularies. The first draft of this script got it wrong in a way worth recording: it
+    looked for the correction marker in the CLAIM's own block, but c3843 shipped its fix the
+    way this fleet's "never delete, annotate" convention requires -- as a SEPARATE later
+    block ("the 2026-11-27 sweep above ... 14 were already named") -- so a block-local test
+    saw nothing and re-flagged all 7 handles of an already-corrected sweep. The correction
+    block enumerates exactly the handles it rebuts, which makes per-handle suppression
+    precise rather than a blanket skip; a corrected block's RESIDUAL claim ("Only
+    `crawlwren/...` is genuinely new to this file") is still evaluated.
+  - A "never named BEFORE" claim is only falsified by an EARLIER naming, so every mention is
+    ordered against the claim and later re-mentions are dropped. Without this the script
+    reports a rival correctly named once and then re-priced in every later sweep as a defect
+    in the first, oldest, entirely truthful paragraph. Ordering is by document POSITION, not
+    by date -- see `order()` for the two date-based versions that were tried and why this
+    corpus defeats both.
+
+A flag means "go read this paragraph", not "this is false" -- same standing as
+`check-comparison-breadth`'s NARROW. The reader's job is still c3840a's: split the claimed
+handles into genuine firsts vs re-verifications, and ship any correction dated in-paragraph
+with the literal phrase `re-verified YYYY-MM-DD` (a bare parenthetical date without
+"verified" within 40 chars FAILS `check-competitor-claims`'s DATED regex -- caught by c3843
+before shipping).
+
+Local-only: reads files, no network, no writes. Safe in a hook, unlike the price checks.
+Exit 0 when clean, 1 when any claim is flagged, 2 on usage error.
+"""
+import importlib.machinery
+import importlib.util
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _borrow(name, path):
+    """Import a bin/ script that has no .py extension, to reuse its functions verbatim."""
+    spec = importlib.util.spec_from_loader(
+        name, importlib.machinery.SourceFileLoader(name, path))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_cps = _borrow("_cps", os.path.join(ROOT, "bin", "check-price-superiority"))
+disclosure_docs = _cps.disclosure_docs
+is_apify_handle = _cps.is_apify_handle
+FULL_HANDLE = _cps.FULL_HANDLE
+
+# See the docstring: "new since" alone is `watchLabel` product copy on every Actor, so the
+# cycle/date-anchored form is required. "never named"/"not previously named" are the
+# vocabularies c3835/c3840/c3843 actually found in the wild, plus the shapes the fleet's
+# sweep paragraphs use for the same idea.
+NOVELTY = re.compile(
+    r"genuinely new"
+    r"|genuine new"
+    r"|never named|never-named|never before named|not previously named|not yet named"
+    r"|not named anywhere on this page|had never named|none named anywhere above"
+    r"|new to this (?:section|file|page)"
+    r"|first time (?:named|on this page)"
+    r"|new since (?:cycle\s*)?c?\d",
+    re.I,
+)
+# Two different claims hide in that one regex, and conflating them is what would make this
+# guard untrustworthy. A NAMING claim ("never named here before", "genuinely new to this
+# file", "new since c2822") is falsified outright by an earlier naming -- that is the
+# c3835/c3840/c3843 defect. But "two genuine new undercutters" can legitimately mean a rival
+# this page has named for months whose PRICE changed so that it now undercuts us; found
+# while building this on `trademark-search-scraper COMPETITORS.md:272`, where both "new
+# undercutters" really were named earlier yet the sentence may still be true as written.
+# Those are reported as ADVISORY and do not set the exit code.
+NAMING = re.compile(
+    r"never named|never-named|never before named|not previously named|not yet named"
+    r"|not named anywhere on this page|had never named|none named anywhere above"
+    r"|(?:genuinely|genuine) new (?:to this (?:section|file|page)|handles?|listings?|findings?)"
+    r"|new to this (?:section|file|page)"
+    r"|first time (?:named|on this page)"
+    r"|new since (?:cycle\s*)?c?\d",
+    re.I,
+)
+# The fix vocabulary c3843 shipped (`**CORRECTION, re-verified 2026-11-28 ...**` + "14 were
+# already named and priced"). Both halves are required: "already named" alone appears in
+# ordinary sweep prose.
+CORRECTION = re.compile(r"\bCORRECTION\b|\bCorrection,", re.I)
+REBUTTAL = re.compile(
+    r"(?:were|was|are|is) already named|already named and priced"
+    r"|not (?:actually )?new|were not new|already on this page",
+    re.I,
+)
+# A corrected block's one surviving novelty claim, e.g. "Only `crawlwren/sam-gov-
+# opportunities` is genuinely new to this file."
+RESIDUAL = re.compile(r"\bonly\b", re.I)
+DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+LIST_MARKER = re.compile(r"^\s*(?:[-*+]|\d+\.)\s")
+SENTENCE_SPLIT = re.compile(r"(?<=[.!?:])\s+(?=[*`\[\w(])")
+
+
+def blocks(path):
+    """[(start_lineno, [line, ...]), ...] -- blank-line-separated blocks, 1-indexed."""
+    out, cur, start = [], [], 0
+    for i, line in enumerate(open(path, encoding="utf-8"), 1):
+        if line.strip():
+            if not cur:
+                start = i
+            cur.append(line.rstrip("\n"))
+        elif cur:
+            out.append((start, cur))
+            cur = []
+    if cur:
+        out.append((start, cur))
+    return out
+
+
+def units(lines):
+    """[(lineno_offset, text), ...] -- one unit per list item, else the whole block."""
+    if any(LIST_MARKER.match(ln) for ln in lines):
+        out, cur, off = [], [], 0
+        for i, ln in enumerate(lines):
+            if LIST_MARKER.match(ln) and cur:
+                out.append((off, " ".join(cur)))
+                cur, off = [], i
+            if not cur:
+                off = i
+            cur.append(ln.strip())
+        if cur:
+            out.append((off, " ".join(cur)))
+        return out
+    return [(0, " ".join(ln.strip() for ln in lines))]
+
+
+def handles(text):
+    """Ordered, de-duplicated Apify handles backticked in `text`."""
+    seen, out = set(), []
+    for h in FULL_HANDLE.findall(text):
+        if h not in seen and is_apify_handle(h):
+            seen.add(h)
+            out.append(h)
+    return out
+
+
+def slugs(only):
+    found = sorted(
+        d for d in os.listdir(os.path.join(ROOT, "actors"))
+        if not d.startswith("_")
+        and os.path.isdir(os.path.join(ROOT, "actors", d)))
+    if not only:
+        return found
+    want = {s for arg in only for s in arg.split(",") if s}
+    bad = want - set(found)
+    if bad:
+        sys.exit(f"check-novelty-claims: no such actor(s): {', '.join(sorted(bad))}")
+    return [s for s in found if s in want]
+
+
+def scan(slug):
+    """(claims, flags) for one Actor. A flag is a claim with >=1 prior-named handle."""
+    index = {}          # handle -> [(doc, lineno, block_id, dates), ...]
+    corpus = []         # (block_id, doc, start, lines, dates, corrected)
+    rebutted = set()    # handles a shipped CORRECTION block already accounts for
+    for doc, path in disclosure_docs(slug):
+        for start, lines in blocks(path):
+            bid = (doc, start)
+            text = " ".join(lines)
+            dates = set(DATE.findall(text))
+            corrected = bool(CORRECTION.search(text) and REBUTTAL.search(text))
+            corpus.append((bid, doc, start, lines, dates, corrected))
+            for off, ln in enumerate(lines):
+                for h in handles(ln):
+                    index.setdefault(h, []).append((doc, start + off, bid, dates))
+            if corrected:
+                rebutted.update(handles(text))
+
+    claims, flags = [], []
+    for bid, doc, start, lines, dates, corrected in corpus:
+        block_units = units(lines)
+        for ui, (uoff, utext) in enumerate(block_units):
+            sentences = SENTENCE_SPLIT.split(utext)
+            for si, sent in enumerate(sentences):
+                if not NOVELTY.search(sent):
+                    continue
+                if corrected and not RESIDUAL.search(sent):
+                    continue
+                # A novelty sentence that introduces its handles with a colon names the
+                # CLAIMED ones after it; anything before the colon is context, not a claim.
+                # `shopify-products-scraper README.md:122` is the worked example: "a second
+                # listing in the `nexgendata/shopify-store-analyzer` shape, never named here
+                # before: `ryanclinton/...`" claims only the handle after the colon, and
+                # scanning the whole sentence false-flagged the shape reference instead.
+                claimed = []
+                if sent.rstrip().endswith(":"):
+                    # The colon introduces the claimed handles, so look past it first: the
+                    # rest of the sentence-split unit, then the next unit. Only fall back to
+                    # handles INSIDE the sentence if the colon introduces nothing, because
+                    # pre-colon handles are context ("a second listing in the
+                    # `nexgendata/shopify-store-analyzer` shape, never named here before:
+                    # `ryanclinton/...`" claims ryanclinton, not nexgendata).
+                    # Only the NEXT sentence, not the rest of the unit: joining everything
+                    # after the colon swept in the handles named in the following prose
+                    # (prices, scope comparisons) and inflated the claimed set from 490 to
+                    # 642 fleet-wide.
+                    claimed = handles(sentences[si + 1]) if si + 1 < len(sentences) else []
+                    if not claimed and ui + 1 < len(block_units):
+                        claimed = handles(block_units[ui + 1][1])
+                if not claimed:
+                    _, sep, tail = sent.rpartition(":")
+                    claimed = handles(tail) if sep and handles(tail) else handles(sent)
+                if not claimed:
+                    continue
+                prior = []
+                for h in claimed:
+                    if h in rebutted:
+                        continue
+                    hits = []
+                    for m in index.get(h, []):
+                        if m[2] == bid or (m[3] & dates):
+                            continue        # own block, or the same sweep's other block
+                        hits.append((m, order(m[2], m[3], bid, dates)))
+                    hits = [hm for hm in hits if hm[1]]
+                    if hits:
+                        prior.append((h, hits))
+                claim = {
+                    "slug": slug, "doc": doc, "line": start + uoff,
+                    "corrected": corrected, "claimed": claimed, "prior": prior,
+                    "naming": bool(NAMING.search(sent)),
+                    "sentence": re.sub(r"\s+", " ", sent).strip()[:220],
+                }
+                claims.append(claim)
+                if prior:
+                    flags.append(claim)
+    return claims, flags
+
+
+# COMPETITORS.md is the RELOCATED older trail (c3813 onward moved each Actor's dated audit
+# history out of README.md to stay under the Store's 99,999-byte render cap), so it sorts
+# before README.md in time. Within a document, competitor sections are appended, so line
+# order is time order -- `google-news-scraper README.md` runs from its 2026-10-02 sweep at
+# :104 to its "Nineteenth sweep" at :182 in file order.
+DOC_RANK = {"COMPETITORS.md": 0, "README.md": 1}
+
+
+def order(other_bid, other_dates, claim_bid, claim_dates):
+    """Label a mention relative to the claim. None = a later re-mention, not a prior naming.
+
+    Ordering is by DOCUMENT POSITION, not by date, and that choice cost two wrong versions
+    of this function worth recording so nobody re-tries them:
+
+      - earliest-date vs earliest-date orders almost nothing (32 of 44 mentions came back
+        unorderable), because every sweep paragraph back-references its own previous pass
+        ("gap 336 cycles since the last full pass at cycle 2821") so a block's date set
+        always reaches backwards.
+      - latest-date vs latest-date, i.e. treating a block's newest date as its authoring
+        date, is defeated by this fleet's own "never delete, annotate" convention: an
+        October paragraph routinely carries a November re-verification stamp appended in
+        place. Measured on `google-news-scraper README.md:104` -- a 2026-10-03 sweep whose
+        block also contains a `2026-11-19` user-count refresh, so it dated as NEWER than the
+        Thirteenth sweep at :130 and that later re-mention was reported as a prior naming.
+
+    Position has neither failure mode and matches the corpus exactly. Dates are still read,
+    as a corroborating signal only: when they disagree with position the flag says so, so
+    the reader knows to check rather than being told a false certainty.
+    """
+    o_pos = (DOC_RANK.get(other_bid[0], 9), other_bid[1])
+    c_pos = (DOC_RANK.get(claim_bid[0], 9), claim_bid[1])
+    if o_pos > c_pos:
+        return None
+    if other_dates and claim_dates and max(other_dates) > max(claim_dates):
+        return "earlier, but dates disagree -- check"
+    return "earlier"
+
+
+def main(argv):
+    only, verbose = [], False
+    i = 0
+    while i < len(argv):
+        if argv[i] == "--only" and i + 1 < len(argv):
+            only.append(argv[i + 1])
+            i += 2
+        elif argv[i] in ("--verbose", "-v"):
+            verbose = True
+            i += 1
+        else:
+            sys.exit(f"usage: check-novelty-claims [--only <slug>[,<slug>]] [--verbose]\n"
+                     f"unknown argument: {argv[i]}")
+    targets = slugs(only)
+    n_claims = n_flags = n_handles = n_prior = n_corrected = n_advisory = 0
+    for slug in targets:
+        claims, flags = scan(slug)
+        n_claims += len(claims)
+        n_corrected += sum(1 for c in claims if c["corrected"])
+        n_handles += sum(len(c["claimed"]) for c in claims)
+        for c in sorted(flags, key=lambda c: not c["naming"]):
+            if c["naming"]:
+                n_flags += 1
+                n_prior += len(c["prior"])
+            else:
+                n_advisory += 1
+            print(f"\n{'NOVELTY-SUSPECT' if c['naming'] else 'ADVISORY'} {slug}"
+                  f"  {c['doc']}:{c['line']}"
+                  f"  {len(c['prior'])}/{len(c['claimed'])} claimed handle(s) named earlier"
+                  + ("" if c["naming"] else
+                     "  [\"new undercutter\", not a naming claim -- may be a PRICE change]")
+                  + ("  [residual claim inside an already-CORRECTED block]"
+                     if c["corrected"] else ""))
+            print(f"  claim: {c['sentence']}")
+            for h, hits in c["prior"]:
+                where = ", ".join(f"{m[0]}:{m[1]} ({lab})" for m, lab in hits[:6])
+                more = f" (+{len(hits) - 6} more)" if len(hits) > 6 else ""
+                print(f"    `{h}` also named at {where}{more}")
+        if verbose:
+            for c in claims:
+                if c not in flags:
+                    print(f"OK {slug} {c['doc']}:{c['line']} "
+                          f"{len(c['claimed'])} handle(s) are genuine firsts")
+    print(f"\ncheck-novelty-claims: {len(targets)} Actor(s), {n_claims} novelty claim(s) "
+          f"({n_corrected} inside already-corrected blocks), {n_handles} claimed handle(s), "
+          f"{n_flags} naming claim(s) FLAGGED ({n_prior} handle(s) named earlier), "
+          f"{n_advisory} ADVISORY.")
+    if n_flags or n_advisory:
+        print("Each flag is 'go read this paragraph' (same standing as check-comparison-"
+              "breadth's NARROW), not a proved false claim -- see NEW c3840a for the fix "
+              "recipe and the required `re-verified YYYY-MM-DD` wording.")
+        print("READ THE ADVISORY LINES TOO. Regression-tested c3956 against the pre-c3843 "
+              "state of sam-gov-opportunities-scraper (correction block removed): this "
+              "script does surface that defect at the right README.md:298, but grades it "
+              "ADVISORY, because the sweep worded a naming claim as 'Five genuine new "
+              "undercutters'. The exit code therefore counts both classes.")
+    return 1 if (n_flags or n_advisory) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
