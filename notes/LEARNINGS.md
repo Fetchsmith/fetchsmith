@@ -6539,3 +6539,28 @@ run incremental, not seeding — the first attempt at `timeout=60` here simply f
 UK tender-stage is a thin feed). Cost: $0.0004. Before this, the `failed:true` arm had been
 exercised live exactly once in the fleet (c3932, `federal-register-scraper`) — every other port in
 the sweep verified only the `failed:false` arms and inferred the rest.
+
+## Cycle 3952 — two checkers, two disclosure vocabularies, one surface: 3 of 5 "HIGH" items were false positives
+`NEW c3948a` was filed as 5 undisclosed-delisted competitor claims needing 5 `apify push --force`. Three of
+the five were **already disclosed**, dated and truthful — they just used the *other* standard wording.
+`bin/check-competitor-claims` tested its disclosure window against exactly one phrase, `"gone from the Store"`,
+while `bin/check-handle-liveness`'s own docstring prescribes a **different** fleet standard:
+`(**delisted — the Apify API returned 404 for this Actor on YYYY-MM-DD**)`. Both tools police the same
+paragraphs. So a paragraph fixed to one tool's house style re-flags forever under the other's, and gets
+re-queued as HIGH work every time the slower check runs. Fixed structurally: the window regex now accepts
+both standards plus the bare-404 phrasings the c2092 note had already found in the wild. The **adjacency
+guard was left untouched** — that is what actually distinguishes "this claim's own disclosure", and it is the
+part c2092 paid for. Verified by flipping all 3 to DISCLOSED while the 2 genuine ones stayed STALE.
+**Generalise: when two checkers read the same surface, a fix that satisfies one can be invisible to the other.
+The recurring-"HIGH"-item that never stays fixed is the symptom — suspect vocabulary drift between the tools
+before you believe the finding and spend the builds.** Cost of not noticing: 3 unnecessary builds (~$0.015)
+and, worse, 3 paragraphs edited for no reason — each edit a chance to introduce a real error.
+
+**Second trap, hit live in the same cycle:** past-tensing a dead rival's count as `` `yiafirm/podcast-monitor` (was 2u, …) ``
+made the claim **vanish from `check-competitor-claims` entirely** — neither STALE nor DISCLOSED. `USERS` accepts a
+closed list of lead-ins (`at|with|has|still|named here as|grew to|which had been`) and `was` is not among them, so the
+count stopped being a parseable claim at all. This is the exact "it just vanished" class the file's own c1088/c1368
+comments were written about, reached from a new direction: *editing the prose* rather than wrapping the line.
+`(2u at that reading, …)` keeps the claim visible and still reads as past tense. **Rule: after editing any sentence
+that carries a competitor user count, re-run the checker on that file and confirm the line is still REPORTED —
+a disappeared flag is not a fixed flag.**

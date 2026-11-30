@@ -532,8 +532,22 @@ if __name__ == "__main__":
                 # rename)" phrasing with no API path. What actually distinguishes "this
                 # claim's own disclosure" is adjacency -- no OTHER backticked owner/slug
                 # may come between the claim and the removal notice.
+                # Cycle 3952: the window test recognised exactly ONE disclosure phrasing,
+                # "gone from the Store" -- but `bin/check-handle-liveness`, which polices
+                # the same surface, prescribes a DIFFERENT wording in its own docstring as
+                # the fleet standard: "(**delisted -- the Apify API returned 404 for this
+                # Actor on YYYY-MM-DD**)". So three paragraphs that were disclosed, dated
+                # and truthful (google-news:146, shopify-products:160,
+                # website-screenshot:324, all disclosed 2026-11-28) re-flagged as STALE
+                # here and were queued as HIGH work -- 3 of the 5 items in `NEW c3948a`
+                # were this false positive, not a defect. Two tools, two vocabularies, one
+                # surface. Accept both standards (plus the bare-404 phrasings the c2092
+                # note already found in the wild) rather than forcing one house style.
+                # The adjacency guard below is UNCHANGED and still does the real work.
                 window = text[m.end():m.end() + 400]
-                gone = re.search(r"gone from the Store", window, re.I)
+                gone = re.search(
+                    r"gone from the Store|delisted\b|(?:returns?|returned) 404|now 404s",
+                    window, re.I)
                 other_named = gone and re.search(r"`[\w.-]+/[\w.-]+`", window[:gone.start()])
                 if gone and not other_named:
                     print(f"DISCLOSED {name}:{lineno}  `{handle}` -> {ident} is gone from the "
