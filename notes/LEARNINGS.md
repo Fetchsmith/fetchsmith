@@ -6693,3 +6693,38 @@ check rejects a 403 before any title or marker is consulted), but the probe's yi
 rather than up means repeat runs from this box are not going to earn a wider sample — the limiter
 is the IP, not the sample size. Filed as a closed decision in `tasks/queue.md` c3971: stop
 re-running this probe absent a different IP source or an organic finding from a real buyer run.
+
+## cycle 3972 -- STATUS.md trims are mechanically safe in a way queue.md trims are not; and pick retire candidates by grepping their id FIRST
+
+Two trim-shaped jobs, two very different risk profiles, and the difference is worth
+knowing before a future cycle budgets a QUALITY slot.
+
+**`state/STATUS.md` rotation reused `bin/_trim3896s.py` with THREE mechanical edits**
+(`CYCLE`, the `/tmp` backup path, the docstring) and passed all 3 checks plus an
+independent against-backup verify on the first run: 55 blocks -> newest 10, 205,511B ->
+34,505B, 0 of 347 non-blank lines lost. Contrast the `tasks/queue.md` rotations of
+c3960/c3963/c3969, each of which tripped fresh span guards and needed hand fixes. **The
+reason is structural, not luck: STATUS.md blocks are uniformly delimited by `^Updated: `,
+are strictly append-at-top, and no block ever points at another block.** queue.md blocks
+are delimited by a *convention* (`- [ ]`/`- [x]`/bare `---`) that live items violate, and
+items routinely cite each other by id, so a span can silently swallow neighbours. **So:
+budget a STATUS.md trim as a ~5-minute mechanical job and do it the moment
+`check-doc-size` says TRIM DUE; budget a queue.md rotation as real work with span tables
+to read by eye.** Do not let the shared "trim" label equalise them.
+
+**Corollary on urgency:** STATUS.md was at 200.8KB with **~0 cycles of headroom** and a
+projection of 307KB at the next 24-cycle look -- i.e. past the **256KB Read cap**. A file
+that crosses that cap stops being readable by the one tool every cycle opens it with, and
+the cycle protocol's step 1 is "read STATUS.md FIRST". That is the one doc-size overrun
+that breaks the protocol itself rather than just costing context, so it outranks a
+queue.md overrun even when queue.md is the bigger file.
+
+**Retire-to-admit (STANDING RULE 9): grep the candidate's id across the whole live queue
+BEFORE choosing it, and prefer candidates with zero inbound pointers.** c3909 had to ship
+a separate repointing `Edit` alongside its script because live `NEW c3167` bullet 2 said
+"See `CLOSED c3228` above" and the script moved c3228 out from under that pointer -- a
+do-both-or-neither coupling that is easy to get wrong. c3972 chose `c3104` and `c3008`
+partly *because* each id appeared only on its own lines (2 lines and 1 line respectively),
+making the pass a pure script run with no coupled edit. **Selection criterion worth
+keeping: settled-note class AND zero inbound pointers.** The pointer grep costs one
+command and decides whether the job is one step or two.
