@@ -9,12 +9,21 @@ const input = (await Actor.getInput()) ?? {};
 // can't eat the whole budget. Declared this early because the watch-lock-contention Actor.fail()
 // below (acquireWatchLock) can fire before any later const would exist.
 const STATUS_MESSAGE_MAX = 500;
+// `lastStatusMessage` records the exact clamped text of the most recent status set anywhere in the
+// run (c3928 fleet shape), so the webhook payload can carry the same words the Console shows
+// instead of counts only. Captured HERE rather than at each call site, which is why every
+// `Actor.setStatusMessage` site below is being routed through this helper as part of this port.
+let lastStatusMessage = null;
 const clampStatusMessage = (msg, suffix = '') => {
   const budget = STATUS_MESSAGE_MAX - suffix.length;
-  if (msg.length <= budget) return msg + suffix;
+  if (msg.length <= budget) {
+    lastStatusMessage = msg + suffix;
+    return lastStatusMessage;
+  }
   const cut = msg.slice(0, budget - 4);
   const lastSpace = cut.lastIndexOf(' ');
-  return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+  lastStatusMessage = `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+  return lastStatusMessage;
 };
 const echoCap = (s, max = 60) => (s.length > max ? `${s.slice(0, max).trimEnd()}...` : s);
 const rawStoreUrls = (input.storeUrls ?? []).map((s) => String(s).trim()).filter(Boolean);
@@ -1186,9 +1195,9 @@ if (duplicateProducts) {
 log.info(`Done. Pushed ${pushed} products.`);
 const timeBudgetNote = timeBudgetExceeded ? ' Stopped early: approaching the run time limit — reduce storeUrls / maxProductsPerStore to get a complete run.' : '';
 if (watchMode && pushed === 0 && !erroredStores.length && !badUrls.length && !timeBudgetExceeded) {
-  await Actor.setStatusMessage(watchSeededThisRun
+  await Actor.setStatusMessage(clampStatusMessage(watchSeededThisRun
     ? `Baseline run for watch "${watchLabel}": recorded ${watchSeededThisRun} products, returned 0, charged 0. Re-run under the same label to get only what changed.`
-    : `Watch "${watchLabel}": no changes since the last run (${watchUnchanged} products unchanged, 0 charged).`);
+    : `Watch "${watchLabel}": no changes since the last run (${watchUnchanged} products unchanged, 0 charged).`));
 } else if (pushed === 0 && storeUrls.length && !timeBudgetExceeded) {
   // Name the real per-store cause. Hardcoding "may not be Shopify, or products.json is disabled"
   // here re-introduced, at the aggregate level, exactly the mislabeling the per-store `reason`
@@ -1210,11 +1219,11 @@ if (watchMode && pushed === 0 && !erroredStores.length && !badUrls.length && !ti
         // branch above falls through to an empty emptyStores.join('') and claims Shopify returned
         // zero products for a store it never actually contacted.
         : `none of your storeUrls entries were a parseable http(s) URL: ${badUrls.join(', ')}`;
-  await Actor.setStatusMessage(`No products returned — ${why}. See the log for details.`);
+  await Actor.setStatusMessage(clampStatusMessage(`No products returned — ${why}. See the log for details.`));
 } else if (pushed === 0 && timeBudgetExceeded) {
-  await Actor.setStatusMessage(`No products returned before the run approached its time limit.${timeBudgetNote}`);
+  await Actor.setStatusMessage(clampStatusMessage(`No products returned before the run approached its time limit.${timeBudgetNote}`));
 } else if (emptyStores.length || filteredOutStores.length || erroredStores.length || badUrls.length || notReachedStores.length || timeBudgetExceeded) {
-  await Actor.setStatusMessage(`Pushed ${pushed} products. Issues: ${[...emptyStores.map((s) => `${s} (empty)`), ...filteredOutStores.map((s) => `${s} (filtered out)`), ...erroredStores.map((s) => `${s} (error)`), ...badUrls.map((s) => `${s} (not a valid URL)`), ...notReachedStores.map((s) => `${s} (not reached — run stopped early, see RUN_SUMMARY)`)].join(', ')}.${timeBudgetNote}`);
+  await Actor.setStatusMessage(clampStatusMessage(`Pushed ${pushed} products. Issues: ${[...emptyStores.map((s) => `${s} (empty)`), ...filteredOutStores.map((s) => `${s} (filtered out)`), ...erroredStores.map((s) => `${s} (error)`), ...badUrls.map((s) => `${s} (not a valid URL)`), ...notReachedStores.map((s) => `${s} (not reached — run stopped early, see RUN_SUMMARY)`)].join(', ')}.${timeBudgetNote}`));
 }
 
 // The same per-URL outcomes as the webhook, written to the run's default key-value store so a
@@ -1269,7 +1278,12 @@ await Actor.setValue('RUN_SUMMARY', runSummary);
 // Fires after every row is already pushed and charged, so a slow or failing webhook can never
 // affect the result set or the bill — best-effort only, one attempt, short timeout, failures are
 // a warning not a thrown error. A run that ends in Actor.fail() sends nothing, so this answers
-// "what did this run find", not "did it run".
+// "what did this run find", not "did it run". Unlike most of the fleet (c3928 shape), `failed` is
+// NOT hoisted here: this Actor's only two Actor.fail() sites (missing storeUrls, watch-lock
+// contention) both fire during input/lock setup, before this point in the file is ever reached —
+// there is no code path that reaches the webhook block and then still ends FAILED. So `failed` is
+// structurally always `false` and `errorMessage` always `null` on every POST this Actor ever
+// sends; documented in the README/schema rather than left for a consumer to discover.
 if (webhookUrl) {
   const env = Actor.getEnv();
   const payload = {
@@ -1292,6 +1306,12 @@ if (webhookUrl) {
     watchSeeding: watchMode ? watchSeededThisRun > 0 : null,
     watchChangeCounts: watchMode ? watchCounts : null,
     watchUnchanged: watchMode ? watchUnchanged : null,
+    // c3928 fleet shape (see the comment above: always false/null on this Actor, see README).
+    failed: false,
+    errorMessage: null,
+    // Verbatim clamped text of the status the Console shows for this run; `null` on a clean run
+    // with nothing to report (no status-message branch above fires on that path either).
+    statusMessage: lastStatusMessage,
   };
   try {
     const resp = await gotScraping({
