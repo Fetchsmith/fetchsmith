@@ -20,6 +20,17 @@ const clampStatusMessage = (msg, suffix = '') => {
     const lastSpace = cut.lastIndexOf(' ');
     return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
 };
+// The verbatim text this run's console statusMessage ends up showing, for the webhookUrl payload's
+// `statusMessage` field (cycle 3928 shape, ported here in cycle 3944). Deliberately NOT folded
+// into clampStatusMessage() the way eu-ted-tenders-scraper does it: two call sites below (the
+// watch "nothing new" notice and the no-match checklist) use the clamp only to BUILD
+// `zeroRowMessage`, which a higher-priority arm may then never show -- capturing inside the helper
+// would report a message the console never displayed. So capture at the real call sites instead.
+let lastStatusMessage = null;
+const setStatusMessage = async (text) => {
+    lastStatusMessage = text;
+    await Actor.setStatusMessage(text);
+};
 // For echoing buyer-controlled free text inline (no schema maxLength to rely on) without letting
 // it alone blow the 500-char ceiling.
 const echoCap = (s, max) => (s.length > max ? `${s.slice(0, max).trimEnd()}...` : s);
@@ -1578,7 +1589,7 @@ if (digestMode && pushed > 0) {
 // is what gets shortened when the two cannot both fit, because a buyer can recover the full
 // checklist from the log but has no other surface telling them an input of theirs was dropped.
 if (!complete) {
-    await Actor.setStatusMessage(clampStatusMessage(
+    await setStatusMessage(clampStatusMessage(
         seeding
             ? `Baseline INCOMPLETE: ${watchSeen.size.toLocaleString('en-US')} notice(s) recorded — ${incompleteReason}`
               + `${incompleteDetail ? ` (${incompleteDetail})` : ''}. Re-seed before scheduling, or the rest will be charged as new. See RUN_SUMMARY.`
@@ -1589,7 +1600,7 @@ if (!complete) {
 } else if (baselineTruncated > 0) {
     // A COMPLETE run can still have evicted ids at the baseline cap, and that costs the buyer money
     // on the NEXT run. Without this branch the console would show nothing at all for it.
-    await Actor.setStatusMessage(clampStatusMessage(
+    await setStatusMessage(clampStatusMessage(
         seeding
             ? `Baseline capped: ${baselineTruncated.toLocaleString('en-US')} oldest id(s) dropped at the `
               + `${WATCH_KEEP.toLocaleString('en-US')}-notice limit — they will be charged again as new. Narrow the watch filters. See RUN_SUMMARY.`
@@ -1602,11 +1613,11 @@ if (!complete) {
     // `zeroRowMessage` was already clamped to 500 on its own above (it has to be: the watch
     // variant echoes an unbounded `watchLabel`), so re-clamping here with the note reserved is
     // what keeps the two together -- the old `${zeroRowMessage}${blankDropNote()}` measured 656.
-    await Actor.setStatusMessage(clampStatusMessage(zeroRowMessage, blankDropNote()));
+    await setStatusMessage(clampStatusMessage(zeroRowMessage, blankDropNote()));
 } else if (blankDropNote()) {
     // A complete, non-empty run that still silently ignored some of what the buyer typed: the
     // Console would otherwise show nothing at all for it.
-    await Actor.setStatusMessage(clampStatusMessage(
+    await setStatusMessage(clampStatusMessage(
         `${pushed.toLocaleString('en-US')} notice(s) delivered.`,
         blankDropNote(),
     ));
@@ -1615,6 +1626,37 @@ if (!complete) {
         `Complete: every notice both portal(s) (${cursors.map((c) => c.source.label).join(', ')}) had for these `
         + 'filters was read to the end of its feed.',
     );
+}
+
+// Built HERE, above the webhook POST, although the Actor.fail() that consumes it stays the last
+// statement in the file (it has to: Actor.fail() ends the run, and the webhook must still get its
+// POST on a failing run). Two reasons the construction moved up: the payload below can only
+// report `failed`/`errorMessage` if it already knows the run is doomed, and routing the text
+// through clampStatusMessage() up here is what puts the FAILED run's real console statusMessage
+// into `lastStatusMessage`. Cycle 3928 shape, with the cycle 3932 hoist (federal-register-scraper)
+// because this Actor has no runError accumulator -- its one post-webhook fail cause is the watch
+// seed failure. (The two textFilterInput Actor.fail() guards near the top are NOT hoisted and
+// need no flags: they fire before `webhookUrl` is even parsed, so the block below never runs on
+// those paths and `failed`/`errorMessage` could only ever be false/null there.)
+let willFailMessage = null;
+// The raw upstream cause, short and machine-readable, kept separate from the buyer-facing prose.
+// NOTE this is NOT the same as `summary`'s completeness fields: a seed failure is the one cause
+// that exits FAILED, while an ordinary incomplete walk ends SUCCEEDED with rows kept.
+let failErrorMessage = null;
+if (watchMode && seedFailure) {
+    // `seedFailure` itself is bounded (built from fixed labels, numbers and a `.slice(0,120)`
+    // upstream error), but `watchLabel` has no schema maxLength -- reserve the billing-safety
+    // disclosure + re-run advice as a suffix so an oversized label can never silently delete it
+    // (the bug class this whole fleet-wide sweep has been closing).
+    failErrorMessage = `watch baseline incomplete: ${seedFailure}`;
+    willFailMessage = clampStatusMessage(
+        `The watch baseline could not be completed: ${seedFailure.replace(/[.\s]*$/, '')}.`,
+        ` No baseline was saved for watch label "${echoCap(watchLabel, 60)}" -- re-run with the same `
+        + 'watchLabel to seed again.',
+    );
+    // A FAILED run's console shows the fail reason, not whichever status arm ran above, so this is
+    // the text a webhook consumer must be told about.
+    lastStatusMessage = willFailMessage;
 }
 
 // Fires after every row is already pushed and charged, so a slow or failing webhook can never
@@ -1639,6 +1681,15 @@ if (webhookUrl) {
         // Same object as the RUN_SUMMARY key-value record, so a webhook consumer and a
         // polling consumer read the identical completeness facts.
         summary: runSummary,
+        // The run OUTCOME, which `summary`'s completeness fields do not give you: an incomplete
+        // walk still ends SUCCEEDED (its rows are real and were charged), while a watch SEED
+        // failure exits FAILED with no baseline saved and nothing charged. `failed` is true if and
+        // only if this run is about to exit FAILED.
+        failed: willFailMessage !== null,
+        errorMessage: failErrorMessage,
+        // The verbatim text this run's console statusMessage ends up showing (the shortfall
+        // notice, the "nothing new" notice, or the failure reason) -- null only if no arm set one.
+        statusMessage: lastStatusMessage,
     };
     try {
         const resp = await gotScraping({
@@ -1658,16 +1709,11 @@ if (webhookUrl) {
     }
 }
 
-if (watchMode && seedFailure) {
-    // `seedFailure` itself is bounded (built from fixed labels, numbers and a `.slice(0,120)`
-    // upstream error), but `watchLabel` has no schema maxLength -- reserve the billing-safety
-    // disclosure + re-run advice as a suffix so an oversized label can never silently delete it
-    // (the bug class this whole fleet-wide sweep has been closing).
-    await Actor.fail(clampStatusMessage(
-        `The watch baseline could not be completed: ${seedFailure.replace(/[.\s]*$/, '')}.`,
-        ` No baseline was saved for watch label "${echoCap(watchLabel, 60)}" -- re-run with the same `
-        + 'watchLabel to seed again.',
-    ));
+// Stays the last statement in the file so the webhook POST above still happens on a failing run;
+// the message itself was built before that POST (see `willFailMessage` above) so the payload could
+// report the outcome.
+if (willFailMessage) {
+    await Actor.fail(willFailMessage);
 }
 
 await Actor.exit();

@@ -6471,3 +6471,55 @@ not the list: state fleet-wide progress as a COMMAND that re-derives it** (here 
 carefully — my first pattern (`statusMessage: lastStatusMessage`) under-reported by 2, because
 `court-records`/`fda-recall` use the variant `statusMessage: willFailMessage ?? lastStatusMessage`;
 grep for the field that every variant must carry (`errorMessage:`), not for one Actor's phrasing.
+
+## Cycle 3944 — a mirroring chokepoint must be both UNIVERSAL and EXCLUSIVE; c3935 only checked the first half
+
+Porting the `NEW c3928a` webhook-outcome shape (`failed`/`errorMessage`/`statusMessage`) to
+`uk-find-a-tender-scraper`. The recipe has carried one step since c3928: **"capture
+`lastStatusMessage` inside the `clampStatusMessage` helper, not at the call sites"**, justified as
+"mirror at the single chokepoint every producer already passes through." c3935 then added the
+precondition that bit `court-records`/`fda-recall`: check that the chokepoint really is
+**universal** (every `Actor.setStatusMessage` site routes through the helper), because a helper's
+existence says nothing about which call sites use it.
+
+**This Actor is the first case where universality holds and the step is still the wrong edit.** All
+4 of its `setStatusMessage` arms do route through `clampStatusMessage` — but 2 of its 5 *clamp
+calls* are not status sites at all: the watch "nothing new" notice (line 1338) and the no-match
+checklist (1418) call the helper only to **build** `zeroRowMessage`, a string that a
+higher-priority arm (`!complete`, `baselineTruncated > 0`) may then show *instead of*. So the
+helper is universal over producers but **not exclusive to them**: two non-producers also pass
+through it, and a capture there records text the Console may never display.
+
+**The generalizable rule, which is the c3935 lesson's missing half.** When mirroring a value into a
+second channel, the chokepoint must satisfy BOTH: (a) every producer passes through it
+(universality — c3935), and (b) only producers pass through it (exclusivity — this cycle). Check
+(b) by reading what each call of the chokepoint is *used for*, not just that it is called:
+`grep -c clampStatusMessage` vs `grep -c "setStatusMessage(clampStatusMessage("` differing is the
+cheap tell. When (b) fails, mirror at the call sites behind a tiny wrapper
+(`const setStatusMessage = async (text) => { lastStatusMessage = text; await Actor.setStatusMessage(text); }`)
+— that restores a chokepoint which is both universal and exclusive, and keeps the
+"a future status branch cannot forget to opt in" property that made helper-capture attractive.
+
+**Scoping this honestly, because the temptation was to write it up as a caught bug.** Helper-level
+capture would NOT have shipped a wrong value here: any build-call leaves `zeroRowMessage` truthy,
+which guarantees one of the first three arms fires and overwrites the polluted value. The wrapper
+is better because it is correct **by construction** instead of correct **via a three-arm
+reachability argument** that a later edit (a new zero-row build whose arm is outranked by the
+`log.info`-only branch) would silently break — the same "correct today, fragile tomorrow" shape as
+h287. Claiming a bug catch here would have been false; the live run that matters is the one that
+*exercised* the argument: a clean complete seeding run hits the `log.info`-only final arm, and the
+payload came back `statusMessage: null` on both channels rather than carrying a built-but-unshown
+`zeroRowMessage`. **Verify the invariant you are relying on, then still prefer the edit that does
+not rely on it.**
+
+**Reusable: how to force the `failed:true` arm on any watch-mode Actor in this sweep.** These
+Actors' only FAILED path is a watch **seed** failure, which needs `incompleteReason` in
+`SEED_FATAL_REASONS` (`source-failed`, `time-budget`) *while seeding* — hard to arrange by input
+alone. Start the run with a platform `timeout` just above the Actor's own
+`TIME_BUDGET_MARGIN_MS` (45s here, so `timeout=50`): `remainingMs()` is negative ~5s in, the soft
+budget stops the walk gracefully, and the remaining 45s is still enough to write `RUN_SUMMARY` and
+POST the webhook. Use a FRESH `watchLabel` each attempt (a previous successful seed makes the next
+run incremental, not seeding — the first attempt at `timeout=60` here simply finished, because
+UK tender-stage is a thin feed). Cost: $0.0004. Before this, the `failed:true` arm had been
+exercised live exactly once in the fleet (c3932, `federal-register-scraper`) — every other port in
+the sweep verified only the `failed:false` arms and inferred the rest.
