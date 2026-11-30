@@ -243,7 +243,7 @@
   "bucket": "ok",
   "content_type": "text/html",
   "final_host": "www.courtlistener.com",
-  "status": 202
+  "status": 200
  },
  "www.fda.gov": {
   "bucket": "ok",
