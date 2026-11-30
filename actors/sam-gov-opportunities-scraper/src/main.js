@@ -445,12 +445,21 @@ const STATUS_MESSAGE_MAX = 500;
 // blank-drop disclosure before a buyer ever sees it (same shape sec-insider-trades-scraper fixed
 // in cycle 2428). `suffix` is RESERVED out of the budget rather than appended after clamping, so
 // the base truncates first and the NOTE always survives. The log keeps the full, unclamped text.
+// `lastStatusMessage` records the exact clamped text of the most recent status set anywhere in
+// this Actor (cycle 3928 webhook-outcome shape) -- every one of the 5 call sites below (4
+// setStatusMessage arms + the terminal Actor.fail) routes through this one helper with no
+// build-only callers, so capturing here is both universal and exclusive (c3944 LEARNING).
+let lastStatusMessage = null;
 const clampStatusMessage = (msg, suffix = '') => {
     const budget = STATUS_MESSAGE_MAX - suffix.length;
-    if (msg.length <= budget) return msg + suffix;
+    if (msg.length <= budget) {
+        lastStatusMessage = msg + suffix;
+        return lastStatusMessage;
+    }
     const cut = msg.slice(0, budget - 4);
     const lastSpace = cut.lastIndexOf(' ');
-    return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+    lastStatusMessage = `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+    return lastStatusMessage;
 };
 // keyword and solicitationNumber are unbounded free-text fields (no schema maxLength) that get
 // echoed verbatim into the zero-row status message below -- cap the echo itself at 40 chars
@@ -2537,6 +2546,20 @@ if (!complete) {
     }
 }
 
+// Built here, BEFORE the webhook POST, rather than at its original call site below -- so a run
+// that will end FAILED still reaches webhookUrl with the real outcome instead of silently skipping
+// it (cycle 3928 webhook-outcome shape, c3932 hoist recipe). Routing through clampStatusMessage()
+// up here is what puts the FAILED run's real console statusMessage into `lastStatusMessage` for
+// the payload below.
+let willFailMessage = null;
+if (watchMode && seedFailure) {
+    willFailMessage = clampStatusMessage(
+        `The watch baseline could not be completed: ${seedFailure.replace(/[.\s]*$/, '')}.`,
+        ` No baseline was saved for watch label "${echoCap(watchLabel, 60)}" -- `
+        + `${seedRetryAdvice.replace(/^Re-run/, 're-run')}.`,
+    );
+}
+
 // Fires after every row is already pushed and charged, so a slow or failing webhook can never
 // affect the result set or the bill -- best-effort only, one attempt, short timeout, failures are
 // a warning not a thrown error. `watchNewCount` is `pushed - changedCount` because this Actor
@@ -2558,6 +2581,12 @@ if (webhookUrl) {
         // Same object as the RUN_SUMMARY key-value record, so a webhook consumer and a
         // console/API consumer read the identical completeness facts.
         summary: runSummary,
+        // Cycle 3928 webhook-outcome fields: without these a FAILED run's webhook payload looked
+        // identical in shape to a SUCCEEDED one, leaving a consumer to infer failure only from a
+        // missing POST (if the fail happens before this block) or from reading the Console by hand.
+        failed: willFailMessage !== null,
+        errorMessage: willFailMessage !== null ? seedFailure : null,
+        statusMessage: lastStatusMessage,
     };
     try {
         const resp = await gotScraping({
@@ -2577,20 +2606,13 @@ if (webhookUrl) {
     }
 }
 
-if (watchMode && seedFailure) {
-    // `seedFailure` (via incompleteDetail, which can carry an upstream error string) and
-    // `watchLabel` (free text, no schema `maxLength`) are both caller/upstream-controlled and
-    // unbounded, same bug class as the rest of the fleet's clamp-reservation sweep: without a
-    // reservation, Apify's silent 500-char statusMessage cut could take the "no baseline was
-    // saved" disclosure and the re-run advice off the end, leaving a buyer with no idea their
-    // watch label has nothing saved. Base = the upstream failure detail; suffix = the
-    // baseline-not-saved disclosure + re-run advice, reserved out of the budget so it survives
-    // intact. `watchLabel` is echoCap'd in the suffix since it sits right next to that disclosure.
-    await Actor.fail(clampStatusMessage(
-        `The watch baseline could not be completed: ${seedFailure.replace(/[.\s]*$/, '')}.`,
-        ` No baseline was saved for watch label "${echoCap(watchLabel, 60)}" -- `
-        + `${seedRetryAdvice.replace(/^Re-run/, 're-run')}.`,
-    ));
-}
+// Message itself was built above (see `willFailMessage`), before the webhook POST, so the
+// payload could carry the real outcome; this is just the actual fail call, moved to after that
+// POST so a failing run still notifies webhookUrl first (c3932 hoist recipe). `seedFailure` (via
+// incompleteDetail, which can carry an upstream error string) and `watchLabel` (free text, no
+// schema `maxLength`) are both caller/upstream-controlled and unbounded, same bug class as the
+// rest of the fleet's clamp-reservation sweep -- handled by the reservation inside
+// `clampStatusMessage` at the build site above.
+if (willFailMessage !== null) await Actor.fail(willFailMessage);
 
 await Actor.exit();
