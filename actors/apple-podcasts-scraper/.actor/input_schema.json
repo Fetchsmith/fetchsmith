@@ -425,7 +425,7 @@
     "webhookUrl": {
       "title": "Webhook URL (notify on completion)",
       "type": "string",
-      "description": "Optional. An http(s) URL to POST a small JSON summary to when the run finishes — items pushed, dataType, and the run's dataset ID so you can fetch the results. A convenience for callers who want a completion ping without setting up an Apify platform webhook (which needs separate Console/API configuration per Task, not per run). Best-effort: a failed or slow webhook is logged as a warning and never fails the run or affects charging — it fires after every item has already been pushed and charged. Leave empty to skip.",
+      "description": "Optional. An http(s) URL to POST a small JSON summary to when the run finishes — items pushed, dataType, the run's dataset ID, and failed/errorMessage/statusMessage (the run's real outcome and the verbatim Console status text) so you can fetch the results. A convenience for callers who want a completion ping without setting up an Apify platform webhook (which needs separate Console/API configuration per Task, not per run). Best-effort: a failed or slow webhook is logged as a warning and never fails the run or affects charging — it fires after every item has already been pushed and charged. Leave empty to skip.",
       "editor": "textfield"
     },
     "watchLabel": {

@@ -11,12 +11,19 @@ const input = (await Actor.getInput()) ?? {};
 // Declared this early because the watch-lock-contention Actor.fail() below (acquireWatchLock) can
 // fire before any later const would exist.
 const STATUS_MESSAGE_MAX = 500;
+// Captures whatever clampStatusMessage last returned, so the webhookUrl payload can carry the same
+// text the Console shows without a second copy of the clamp logic. Only the two Actor.fail() sites
+// below route through this helper -- the main status cascade near the bottom sets its own message
+// directly (own slicing to 1000 chars, a wider budget than this helper's 500), so that call site
+// assigns lastStatusMessage itself rather than going through here.
+let lastStatusMessage = null;
 const clampStatusMessage = (msg, suffix = '') => {
   const budget = STATUS_MESSAGE_MAX - suffix.length;
-  if (msg.length <= budget) return msg + suffix;
+  if (msg.length <= budget) { lastStatusMessage = msg + suffix; return lastStatusMessage; }
   const cut = msg.slice(0, budget - 4);
   const lastSpace = cut.lastIndexOf(' ');
-  return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+  lastStatusMessage = `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+  return lastStatusMessage;
 };
 const echoCap = (s, max = 60) => (s.length > max ? `${s.slice(0, max).trimEnd()}...` : s);
 let podcasts = (input.podcasts ?? []).map((p) => String(p).trim()).filter(Boolean);
@@ -1505,15 +1512,23 @@ log.info(`Done. Pushed ${pushed} ${dataType === 'podcasts' || dataType === 'publ
 // it never saw. A seed pushes and charges nothing, so failing costs only a re-run. Time-budget
 // truncation is deliberately NOT a seed error: that is exactly what the floor was built for, and
 // failing there would make a large input impossible to baseline at all.
+// h289 continued: this used to call Actor.fail() right here, which (like every Actor.fail() call)
+// exits the process immediately -- so a failed baseline never reached the RUN_SUMMARY write or the
+// webhookUrl POST below, and a buyer relying only on the webhook was never told this run existed.
+// Hoisted per the c3928a recipe: build the fail message but hold the actual Actor.fail() call until
+// after the webhook block, so the failure still gets a webhook POST like every other outcome.
+let willFailMessage = null;
+let failErrorMessage = null;
 if (watchMode && seedErrors.length) {
   await releaseWatchLock();
-  await Actor.fail(clampStatusMessage(
+  failErrorMessage = seedErrors.join(', ');
+  willFailMessage = clampStatusMessage(
     `Baseline run for watch label "${echoCap(watchLabel)}" could not read ${seedErrors.length} source(s) from `
     + `Apple: ${echoCap(seedErrors.join(', '), 300)}.`,
     ' The baseline was NOT saved — saving it would record those podcasts as already-seen when they were never '
     + 'read, and you could be charged later for episodes that already exist today. Nothing was returned or '
     + 'charged for this run; re-run it on the same watch label to seed again.',
-  ));
+  );
 } else if (watchMode) {
   await saveWatchRecord(seeding ? 'seeded' : 'incremental');
   await releaseWatchLock();
@@ -1554,7 +1569,11 @@ const evictionSuffix = watchMode && baselineTruncated > 0
   : '';
 
 let statusMsg;
-if (watchMode && seeding) {
+if (willFailMessage !== null) {
+  // Skip the whole cascade below: it assumes a baseline that was actually saved, and this run's
+  // baseline was deliberately NOT saved (see the h289 comment above). lastStatusMessage was already
+  // set by clampStatusMessage when willFailMessage was built, which is what the webhook payload reads.
+} else if (watchMode && seeding) {
   // Same NOTE on the seed run: this message's "run it again later to get only what's new" promise is
   // exactly what a maxReleaseDate bound makes impossible, and the seed is the run the buyer watches.
   statusMsg = `Baseline run for watch label "${watchLabel}": ${watchSeen.size} existing episode(s) recorded, 0 rows returned, 0 charged. Run it again later to get only what's new.${timeBudgetNote}${evictionSuffix}`
@@ -1632,7 +1651,13 @@ if (watchMode && seeding) {
     statusMsg = `Pushed ${pushed} results.${timeBudgetNote}`;
   }
 }
-if (statusMsg) await Actor.setStatusMessage((statusMsg + ceilingNote).slice(0, 1000));
+if (statusMsg) {
+  // Direct assignment, not clampStatusMessage: this site uses its own wider 1000-char slice rather
+  // than the helper's 500-char word-boundary clamp (see the lastStatusMessage comment up top), so it
+  // sets the captured value itself instead of routing through the helper.
+  lastStatusMessage = (statusMsg + ceilingNote).slice(0, 1000);
+  await Actor.setStatusMessage(lastStatusMessage);
+}
 
 // Machine-readable counterpart to warnIfTruncated()'s log line (a dev.to reader pointed out,
 // cycle 1980, that a log line is not readable by a program consuming the dataset): per-source
@@ -1684,6 +1709,13 @@ if (webhookUrl) {
     watchDeadDateBound: watchMode ? watchDeadDateBound : null,
     episodesComplete: dataType === 'episodes' ? episodesComplete : null,
     episodeSources: dataType === 'episodes' ? episodeSources : null,
+    // Run outcome, not the walk-level "some request errored" signal the fields above already cover
+    // (episodesComplete can be false on a SUCCEEDED run that merely got truncated). failed/errorMessage
+    // are only ever set by the hoisted watch-seed-failure path above (every other Actor.fail() site in
+    // this file fires before any of this code runs, so it never reaches the webhook at all).
+    failed: willFailMessage !== null,
+    errorMessage: willFailMessage !== null ? failErrorMessage : null,
+    statusMessage: lastStatusMessage,
   };
   try {
     const resp = await gotScraping({
@@ -1703,4 +1735,5 @@ if (webhookUrl) {
   }
 }
 
+if (willFailMessage !== null) await Actor.fail(willFailMessage);
 await Actor.exit();
