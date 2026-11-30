@@ -132,7 +132,7 @@
     "webhookUrl": {
       "title": "Webhook URL (notify on completion)",
       "type": "string",
-      "description": "Optional. An http(s) URL to POST a small JSON summary to when the run finishes — postings pushed, and watch-label new/skipped counts if Watch label is set. A convenience for callers who want a completion ping without setting up an Apify platform webhook. Best-effort: a failed or slow webhook is logged as a warning and never fails the run or affects charging. Leave empty to skip.",
+      "description": "Optional. An http(s) URL to POST a small JSON summary to when the run finishes — postings pushed, watch-label new/skipped counts if Watch label is set, and the run's outcome (`failed`, `errorMessage`, `statusMessage`) so a webhook-only pipeline knows WHY a run returned nothing without opening the Console. A convenience for callers who want a completion ping without setting up an Apify platform webhook. Best-effort: a failed or slow webhook is logged as a warning and never fails the run or affects charging. Leave empty to skip.",
       "editor": "textfield"
     }
   }

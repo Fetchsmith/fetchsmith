@@ -37,6 +37,20 @@ function timeBudgetOk() {
   return true;
 }
 
+// Apify hard-cuts any status message (including an Actor.fail() message, which becomes the run's
+// own statusMessage) at 500 chars with a mid-word "..." (found live, c3947, on app-store-reviews-
+// scraper). `watchLabel` here is free-text with no schema maxLength, and it gets echoed into every
+// status-message branch below, so an unusually long label could make our own un-clamped text
+// disagree with the Console's crudely-truncated version of the same text. Clamping ourselves,
+// word-boundary, keeps both surfaces showing the exact same string.
+const STATUS_MESSAGE_MAX = 500;
+const clampStatusMessage = (msg) => {
+  if (msg.length <= STATUS_MESSAGE_MAX) return msg;
+  const cut = msg.slice(0, STATUS_MESSAGE_MAX - 4);
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...`;
+};
+
 // `timeout: { request: ms }` bounds ONE HTTP attempt, not one fetchJson/fetchText call: got
 // retries internally (`retry: { limit: 2 }`) and this file retries on top of that, so the real
 // worst case per call is ~4x the configured timeout and ~12x per source. Measured against a
@@ -1362,17 +1376,27 @@ const boardCauses = [
 ].filter(Boolean);
 const boardCauseNote = boardCauses.length ? ` (${boardCauses.join('; ')})` : '';
 
+let lastStatusMessage = null;
 if (watchMode && seeding) {
-  await Actor.setStatusMessage(`Baseline run for watch label "${watchLabel}": ${watchSeen.size} currently-open posting(s) recorded, 0 charged. Run again later to get only what's new.${evictionSuffix}${boardCauseNote}`);
+  lastStatusMessage = clampStatusMessage(`Baseline run for watch label "${watchLabel}": ${watchSeen.size} currently-open posting(s) recorded, 0 charged. Run again later to get only what's new.${evictionSuffix}${boardCauseNote}`);
 } else if (watchMode && pushed === 0) {
-  await Actor.setStatusMessage(`Nothing new for watch label "${watchLabel}" since its last run — that is the expected result most of the time; you were charged for nothing.${evictionSuffix}${boardCauseNote}`);
+  lastStatusMessage = clampStatusMessage(`Nothing new for watch label "${watchLabel}" since its last run — that is the expected result most of the time; you were charged for nothing.${evictionSuffix}${boardCauseNote}`);
 } else if (watchMode) {
-  await Actor.setStatusMessage(`Pushed ${pushed} new job posting(s) for watch label "${watchLabel}".${evictionSuffix}${boardCauseNote}`);
+  lastStatusMessage = clampStatusMessage(`Pushed ${pushed} new job posting(s) for watch label "${watchLabel}".${evictionSuffix}${boardCauseNote}`);
 } else if (pushed === 0) {
-  await Actor.setStatusMessage(`No job postings returned${boardCauses.length ? ` — ${boardCauses.join('; ')}` : ' — none of the requested boards had anything matching your filters'}. See the log for details.`);
+  lastStatusMessage = clampStatusMessage(`No job postings returned${boardCauses.length ? ` — ${boardCauses.join('; ')}` : ' — none of the requested boards had anything matching your filters'}. See the log for details.`);
 } else {
-  await Actor.setStatusMessage(`Pushed ${pushed} job posting(s).${boardCauseNote}`);
+  lastStatusMessage = clampStatusMessage(`Pushed ${pushed} job posting(s).${boardCauseNote}`);
 }
+await Actor.setStatusMessage(lastStatusMessage);
+
+// Actor.fail() below (h287: hoisted past this point already, by construction, since runError is
+// computed well before the webhook block) calls setStatusMessage() itself with this exact text
+// right before exit, which wins over whatever the branch above just set -- so the webhook payload
+// must reflect THIS text, not the interim one, or `statusMessage` would show a message the Console
+// never actually displayed for this run.
+const willFailMessage = runError ? clampStatusMessage(`Run failed: ${runError.message}`) : null;
+if (willFailMessage) lastStatusMessage = willFailMessage;
 
 // Fires after every row is already pushed and charged, so a slow or failing webhook can never
 // affect the result set or the bill.
@@ -1382,6 +1406,9 @@ if (webhookUrl) {
     actorRunId: env.actorRunId ?? null,
     defaultDatasetId: env.defaultDatasetId ?? null,
     finishedAt: new Date().toISOString(),
+    failed: runError !== null,
+    errorMessage: willFailMessage,
+    statusMessage: lastStatusMessage,
     pushed,
     watchLabel: watchMode ? watchLabel : null,
     watchSeeding: watchMode ? seeding : null,
@@ -1424,6 +1451,8 @@ if (timeBudgetExceeded) {
 }
 log.info(`Done. Pushed ${pushed} results.${timeBudgetExceeded ? ' (incomplete: time-budget)' : ''}`);
 // Last thing in the run, so the watch baseline above is already persisted: Actor.fail() both marks
-// the run FAILED and overwrites whatever status message the success branches set.
-if (runError) await Actor.fail(`Run failed: ${runError.message}`);
+// the run FAILED and overwrites whatever status message the success branches set. Reuses
+// `willFailMessage` (built above, before the webhook POST) rather than rebuilding it, so the
+// Console and the webhook payload are guaranteed to show the exact same text.
+if (willFailMessage) await Actor.fail(willFailMessage);
 await Actor.exit();
