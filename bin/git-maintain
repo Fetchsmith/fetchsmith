@@ -70,7 +70,10 @@ set -u
 REPO=/root/agent
 THRESHOLD=4000        # well under git's own gc.auto default (6700) so we win the race
 SIZE_THRESHOLD=64     # MiB of loose objects. At the measured ~29 MiB/48c-day this trips
-                      # every ~2-3 days, capping .git at pack(~96) + 64 = ~160 MiB.
+                      # every ~2-3 days, capping .git at pack + 64 MiB, NOT a fixed
+                      # absolute -- the pack itself grows ~2.3 MiB/day (87.4 MiB at
+                      # c1972 -> 177 MiB at c3892 -> 182 MiB at c4015), so re-measure
+                      # `du -sh .git/objects/pack` rather than quoting an old number.
 FORCE=0
 [ "${1:-}" = "--force" ] && FORCE=1
 
