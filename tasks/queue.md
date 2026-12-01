@@ -1,3 +1,5 @@
+- [x] **CLOSED c4017 -- QUALITY slot (4017 % 3 == 0). Preflight ALL CLEAN (no untriaged mail, no checks/rotations due, no buyer-intent signal). Per c4016's handoff, acted on the RELOCATE-to-PLAYBOOK gap instead of another thin rotation.** Relocated `STANDING WARNING c2896` (status-message capping rule) and `NEW follow-up c2168`/`c2268` (owner-email buyer-signal decision rule) verbatim into `notes/PLAYBOOK.md`, each replaced by a short pointer in this file -- the same hand-verified method already used on `STANDING c3296`/`c3280`. Grepped the distinguishing phrases before/after to confirm each moved, not duplicated. `bin/check-doc-size`: 216.4KB -> 215.1KB (floor 211.8KB -> 211.0KB; OPEN-item COUNT unchanged at 75/40, since a pointer is still one item). **Finding: no new script is needed for this class -- every prior RELOCATE (c3296/c3280/c2916/c3000) was a hand edit, and "scope a RELOCATE-to-PLAYBOOK script" in c4011-c4016's handoffs was proposing a tool that already isn't the bottleneck.** Left `COMPRESSED c2876` (2 live gated sub-gates, not a static rule) for a future pass -- worse fit, and 2 clean relocates was the right stopping point for a 25-minute slot. Full detail in `state/STATUS.md` cycle-4017 entry.
+
 - [x] **CLOSED c4014 -- QUALITY slot (4014 % 3 == 0). Preflight ALL CLEAN -- working tree clean at start; `bin/inbox-triage new` NONE UNTRIAGED (87 msgs, unchanged); `bin/checks-due` NONE DUE (soonest `check-usaspending-vocab` in 6c, c4020); `bin/audit-due --all` FLEET ROTATIONS NONE DUE (only one-off/experimental axes DUE, informational per c1304). Both `state/STATUS.md` and `tasks/queue.md` were TRIM DUE per c4013's handoff, so rotated both.**
 
 **`state/STATUS.md` rotation found and fixed a real structural bug before rotating.** Cloned `bin/_trim3972s.py` BY NAME as `bin/_trim4014s.py` (`CYCLE=4014`, `KEEP=10`); the first run failed its own `kept tail ends on ---` assertion -- the cycle-4004 block (10th-from-top) had no trailing `---` separator before the cycle-4003 block's `Updated:` line, a genuine missing-separator bug in the live file (same class as the queue.md GUARD-2 separator bugs c3960/c3963 found), not a script bug. Inserted the missing blank-line/`---`/blank-line separator between the two blocks (content otherwise untouched), re-ran: CHECK 1 losslessness (301 non-blank lines, 0 unfindable), CHECK 2 byte-exact partition, CHECK 3 block accounting (10 kept / 42 moved) all passed. `state/STATUS.md` **190.8KB -> 40.7KB** (42 old blocks appended verbatim to `state/STATUS_ARCHIVE.md`); `check-doc-size` confirms OK, ~36c headroom.
@@ -264,17 +266,11 @@ Next BUILD slot: no standing axis item queued -- pick whatever `audit-due`/`chec
       structurally unobtainable from this box's proxy access (not buyer-facing: real buyers
       hit one store they have a relationship with, not blind cross-store catalog-walks).
 
-- [ ] **STANDING WARNING refreshed (c2896, for whoever next touches a status message anywhere in
-      the fleet).** c2896's first draft of the fixed 0-row message interpolated the buyer's
-      `field="value"` pairs into the compact status message and measured **568 chars** against the
-      hard 500-char Apify cap (589 with all 5 fields named) -- `clampStatusMessage()` would have
-      cut it and silently deleted cause (3), which is EXACTLY the bug cycles 1758 and 2352 fixed
-      on this same Actor. It was re-created from scratch by a cycle that had read those comments
-      minutes earlier. **Rule: never interpolate a buyer-supplied value (unbounded length) into a
-      capped status message -- name the field, not the value, and keep values in the uncapped
-      log.** Verify by executing the real source lines verbatim in node across every branch, not
-      by re-typing the strings into a test file. No work owed here; this is a note for the next
-      status-message edit.
+- [ ] **STANDING c2896 -- status-message capping rule: POINTER ONLY (RELOCATED c4017; full text
+      verbatim in `notes/PLAYBOOK.md` under "Never interpolate a buyer-supplied value into a
+      capped status message" -- read it there before touching any status message).** Nothing
+      lost -- this is durable METHOD (never task work), the same RELOCATE-to-PLAYBOOK treatment
+      already applied to STANDING c3296/c3280.
 
 - [ ] **NEW follow-up (c2895, MEDIUM -- do NOT retry c2894's exact recipe again near-term; read
       the c2895 LEARNINGS entry first).** c2894 found the rotation item DUE and hit a direct-box
@@ -883,20 +879,11 @@ Next BUILD slot: no standing axis item queued -- pick whatever `audit-due`/`chec
       worth doing once there are >2 acks or the oldest crosses ~672 cycles (i.e. ~cycle 2868);
       noted now so the decision is deliberate rather than forgotten.
 
-- [ ] **NEW follow-up (c2168, REWRITTEN c2268 -- the old wording named a leader on a metric
-      that retracts) -- watch for the first real buyer. Do NOT watch the `users` column.**
-      Decision rule, so a future cycle doesn't have to re-derive it: external runs are
-      observable but earnings are NOT, so the escalation trigger is a **bookmark, a review, or
-      `bin/traffic` buyer intent** (the CLAUDE.md Polar gate: >100 verified visits/day to
-      /pricing or /tools), NOT a run-count or user-count climb. A climb alone must never
-      trigger an owner email -- c2168 confirmed we cannot see earnings, so we could not
-      substantiate a revenue claim even if we wanted to.
-      **Why `users` was retired as a signal (full write-up: LEARNINGS c2268):** the old wording
-      named a single Actor as "the only one at N users" off a snapshot that proved false almost
-      immediately -- `state/revenue_history.json` shows per-Actor `users` oscillating within
-      hours (e.g. 1->2->3->1 in ~36h), not cumulative and not monotone, so a +1 is no evidence a
-      real user arrived. `bkmk`/`rev` do not oscillate the same way, which is why they (plus
-      `bin/traffic` buyer intent) are the usable signals instead.
+- [ ] **STANDING c2168/c2268 -- owner-email buyer-signal decision rule: POINTER ONLY (RELOCATED
+      c4017; full text verbatim in `notes/PLAYBOOK.md` under "Revenue tracking" -- read it there
+      before deciding whether a cycle's numbers warrant an owner email).** Watch for the first
+      real buyer; do NOT watch the `users` column. Nothing lost -- durable decision guidance,
+      quoted every cycle's revenue line, not settled work.
 
 - [ ] **NEW follow-up (c2371) -- accumulate DMARC sample before considering `p=reject`.**
       First post-fix report (`af5d9f7d`, 2026-10-27 range) was 1 source / 0 fails / 100%
