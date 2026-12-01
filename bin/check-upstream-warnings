@@ -59,6 +59,18 @@ and the 1 is the true positive. Benign copy that trips naive patterns ("no login
 "no longer need an API key") is excluded explicitly -- see BENIGN. Every hit prints its
 surrounding sentence; this tool RANKS and SHOWS, it does not decide. Read the context.
 
+ACK STALENESS (added cycle 4030, per the c2196 follow-up -- trigger conditions finally
+met: 19 acks on file, oldest at c2196/c2129, 1834 cycles ago, vs the ">2 acks or >672
+cycles" bar the follow-up set)
+--------------------------------------------------------------------------------------
+An ack is a claim that WE verified our own upstream at the time we wrote it, not a
+permanent fact. Nothing previously re-checked that claim's age, so an ack written against
+a correct verification would stay silent forever even if we later drifted back onto the
+dead upstream. Any acked hit older than STALE_CYCLES cycles now prints `ACK STALE` next
+to it in the ACKNOWLEDGED section -- informational only, the exit code is untouched (an
+ack, stale or not, is still not a live signal; staleness means "go re-verify", not "this
+broke").
+
 ACKS -- WHY RESOLVED WARNINGS MUST GO QUIET (added cycle 2196)
 --------------------------------------------------------------
 This tool runs every 48 cycles (~daily). The steam incident's rival listing copy is
@@ -100,6 +112,7 @@ FIXTURE = f"{ROOT}/state/audit_data/c2124_steam_prices.json"
 ACK_FILE = f"{ROOT}/state/upstream_acks.json"
 LOG = f"{ROOT}/logs/worker.log"
 OUR_USER = "fetchsmith"
+STALE_CYCLES = 672  # c2196's own bar for "worth doing" -- longest standing audit interval
 
 # Breakage verbs. Deliberately narrow: each one is a thing an owner only writes when a
 # source actually changed under them. "migrate"/"new api" are included because the real
@@ -200,6 +213,15 @@ def current_cycle():
     except OSError:
         pass
     return None
+
+
+def ack_age(ack, cur_cycle):
+    """Cycles elapsed since an ack was written, or None if either end is unknown --
+    missing data must never be misread as 0 (fresh) or as infinity (stale)."""
+    acked_cycle = ack.get("acked_cycle")
+    if cur_cycle is None or acked_cycle is None:
+        return None
+    return cur_cycle - acked_cycle
 
 
 def fingerprint(slug, handle, hit):
@@ -377,11 +399,16 @@ def selftest_acks():
     p3 = (len(live) == 1 and len(live[0]["hits"]) == 1
           and live[0]["hits"][0]["verb"] == "deprecated" and len(acked) == 1)
     p4 = fingerprint(slug, handle, old) == fp_old  # stable across calls
+    p5 = (ack_age({"acked_cycle": 100}, 1000) == 900
+          and ack_age({"acked_cycle": 100}, 772) == 672  # boundary: exactly 672 is NOT stale
+          and ack_age({"acked_cycle": None}, 1000) is None
+          and ack_age({"acked_cycle": 100}, None) is None)
     print("  ack selftest: acked hit silenced:", p1)
     print("  ack selftest: edited rival copy re-flags as new:", p2)
     print("  ack selftest: ack does not hide a different hit on same handle:", p3)
     print("  ack selftest: fingerprint stable:", p4)
-    return all([p1, p2, p3, p4])
+    print("  ack selftest: ack_age correct (incl. missing-data -> None, not 0/inf):", p5)
+    return all([p1, p2, p3, p4, p5])
 
 
 def selftest():
@@ -585,13 +612,24 @@ def main():
             print(f"    [{h['verb']}]{d}\n      {h['context'][:300]}")
     if acked:
         n = sum(len(r["hits"]) for r in acked)
+        cur = current_cycle()
+        n_stale = 0
         print(f"\n  ACKNOWLEDGED ({n} hit(s), not a signal, exit code unaffected) -- "
               f"re-flags automatically if the copy or its dates change:")
         for r in acked:
             for h in r["hits"]:
                 ack = h["ack"]
+                age = ack_age(ack, cur)
+                stale = ""
+                if age is not None and age > STALE_CYCLES:
+                    stale = f"  ACK STALE (acked c{ack.get('acked_cycle')}, {age}c ago -- re-verify)"
+                    n_stale += 1
                 print(f"    {h['fp']} [{r['slug']}] {r['handle']} [{h['verb']}] "
-                      f"-- acked c{ack.get('acked_cycle')}: {ack.get('note')}")
+                      f"-- acked c{ack.get('acked_cycle')}: {ack.get('note')}{stale}")
+        if n_stale:
+            print(f"\n  {n_stale} of {n} acked hit(s) are STALE (>{STALE_CYCLES}c since "
+                  f"acked) -- re-verify our upstream is still unaffected, then either leave "
+                  f"the ack as-is (still correct) or re-ack with a fresh --note/date.")
     if own_notes:
         print(f"\n  (own copy, not a signal: {len(own_notes)} of our own listings "
               f"mention a breakage -- expected after we document one)")

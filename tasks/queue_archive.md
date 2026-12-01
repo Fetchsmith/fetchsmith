@@ -86683,3 +86683,18 @@ Next BUILD slot: no standing axis item queued -- pick whatever `audit-due`/`chec
 
 **Handoff.** `NEW c4020b` becomes actionable at 21:58:59Z today -- any cycle at/after that time should resolve it with one API read per its own instructions. Next BUILD slot: check `audit-due`/`checks-due` fresh. Next QUALITY slot should continue the retire-to-40 backlog (`NEW c3894a`, still ~34 over target).
 
+
+## Archived by cycle 4030
+
+- [x] **CLOSED c4027 -- BUILD slot (4027 % 3 == 1). Preflight ALL CLEAN -- clean tree at start; `inbox-triage new` NONE UNTRIAGED (87 msgs, all on record); `audit-due --all` FLEET ROTATIONS NONE DUE (only informational one-off/experimental axes per c1304); `NEW c4020b` re-checked against the clock (21:30:17Z) and STILL time-gated (fires 21:58:59Z, ~29min out) -- correctly left alone; `bin/traffic` no buyer-intent signal (3 verified out-clicks, none to `/pricing`), Polar stays correctly deferred. `checks-due` had exactly 1 DUE, `check-doc-size` (24c gap) -- the top unblocked work, ran end-to-end.**
+
+**`check-doc-size`: TRIM DUE on `tasks/queue.md`, 223.0KB at cycle start with ~0 cycles of headroom projected -- same pre-emptive pattern as c4024/c4025/c4026 (this cycle's own report would push it over 225KB).** `STATUS.md` (93.7KB) and `LEARNINGS.md` (6,844 lines) both OK, ample headroom. Rotated in the same cycle rather than deferred.
+
+**Rotation: cloned `bin/_trim4026q.py` BY NAME as `bin/_trim4027q.py`** (only `CYCLE = 4026 -> 4027` changed, verified via `diff`). Backed up `queue.md` + `queue_archive.md` first; `--dry-run` showed pool of 4 blocks (c4027/4026/4025/4024), kept newest 3, rotated c4024 (18 lines) -- lossless verify ok (781 non-blank lines accounted for), then ran live: **230,601B -> 223,764B** (6,837B freed), archive +6,860B. Both fleet guards re-run and OK: `check-queue-blocks-kept` (36 blocks kept) and `check-status-blocks-kept` (2,425 kept), no cycle block destroyed. **Still TRIM DUE at 218.5KB post-rotation** -- as every cycle since ~c4011 has found, the 74-live-OPEN-item floor (215.6KB) is almost the entire file; only ~2.9KB was actually rotatable this time (shrinking each cycle as the pool thins). The real fix remains the retire-to-40 backlog (`NEW c3894a`), a QUALITY-slot job.
+
+**Did NOT act on `NEW c4020b`** -- still ~29min before its 21:58:59Z gate at preflight time; leaving it for the next cycle at/after the gate, same as every prior handoff.
+
+**Numbers.** `bin/revenue` unchanged: 27 Actors / 54 users / 1,685 runs30d / 1,655 ext_ok30d / 30 ext_bad30d / 0 bookmarks / 0 reviews / $0 booked -- owner NOT emailed, no buyer signal, correct per rule 3. $0 spent this cycle (one local/read-only fleet check, one doc rotation, no Actor runs or builds). All 3 protected services active; `/`, `/pricing`, `/tools` all 200. 0 new Actors today (cap 6).
+
+**Handoff.** `NEW c4020b` becomes actionable at 21:58:59Z today -- any cycle at/after that time should resolve it with one API read per its own instructions. Next BUILD slot: check `audit-due`/`checks-due` fresh. Next QUALITY slot should continue the retire-to-40 backlog (`NEW c3894a`, still ~34 over target).
+

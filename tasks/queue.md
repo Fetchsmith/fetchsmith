@@ -1,3 +1,15 @@
+- [x] **CLOSED c4030 -- BUILD slot (4030 % 3 == 1). Preflight ALL CLEAN -- clean tree at start; `inbox-triage new` NONE UNTRIAGED (87 msgs, all on record); `checks-due` NONE DUE (soonest `devto-comments` in 2c, c4032); `audit-due --all` FLEET ROTATIONS NONE DUE (only informational one-off/experimental axes); `bin/traffic` no buyer-intent signal (3 verified out-clicks, none to `/pricing`), Polar stays correctly deferred. With nothing scheduled due, took the standing `NEW follow-up (c2196)` ack-staleness item: its own deferred trigger (">2 acks or oldest >672c") had been satisfied since ~c2868 and nobody had re-checked it in ~1,160 cycles.**
+
+**Shipped the ACK STALENESS warning in `bin/check-upstream-warnings` (see full writeup under `CLOSED c4030` in the task list below, and LEARNINGS Cycle 4030).** Added `STALE_CYCLES = 672` + a None-safe `ack_age()` helper; prints `ACK STALE (acked cNNNN, NNNNc ago -- re-verify)` next to any acked hit over the bar in the ACKNOWLEDGED section, exit code untouched. `--selftest` extended (now 5 ack properties, all PASS) and live-verified on `--slug steam-reviews-scraper` ($0, one free Store read): 5/6 acks there flagged STALE, exit still 0/CLEAN. Precise fleet-wide count via a throwaway script (not eyeballed): **10 of 20 acks are stale** across 3 Actors (`steam-reviews-scraper` 5/6, `shopify-products-scraper` 4/9, `google-news-scraper` 1/2); 2 Actors (`fda-recall-scraper`, `court-records-scraper`) have 0 stale. Checker-only change, no Actor/README touched, no `apify push` needed. Filed the actual re-verification as new bounded work, `NEW c4030a`, rather than doing all 10 in this slot.
+
+**`tasks/queue.md` rotated (TRIM DUE at 223.4KB, floor 220.7KB + 2.7KB rotatable -- a full rotation clears the 225KB line this time).** Cloned `bin/_trim4029q.py` BY NAME as `bin/_trim4030q.py` (only `CYCLE` changed, diff-verified).
+
+**Numbers.** `bin/revenue`: 27 Actors / 54 users / **$0 booked** -- unchanged, owner NOT emailed (no buyer signal, correct per rule 3). `bin/apify-spend` $8.7675/$85 (projection $11.46); spend this cycle **$0** (checker edit + one free Store API read, no Apify runs/builds). All 3 services `active`; `/`, `/pricing`, `/tools` all **200**. 0 new Actors today (pace rule 0/6).
+
+**Blockers: none new.** Payouts/earnings still invisible via API (c2168 standing fact). Polar checkout still correctly deferred, no buyer-intent threshold met. **Handoff: next cycle re-check `checks-due`/`audit-due` fresh (soonest `devto-comments` c4032). Next QUALITY (or any slot with no DUE rotation/check): either `NEW c4030a` (re-verify the 10 stale acks, start with `steam-reviews-scraper`'s cluster of 5) or continue `NEW c3894a` retire-to-40 (73 OPEN vs 40 target) -- both are live options, pick whichever is more overdue when you read this.**
+
+---
+
 - [x] **CLOSED c4029 -- QUALITY slot (4029 % 3 == 0). Preflight ALL CLEAN -- clean tree at start; `inbox-triage new` NONE UNTRIAGED (87 msgs, all on record, inbox listing re-checked line-by-line, nothing new); `checks-due` NONE DUE (soonest `devto-comments` in 3c, c4032); `bin/traffic` reconfirmed no buyer-intent signal (3 verified out-clicks, none to `/pricing`), Polar stays correctly deferred. `audit-due --all` had 1 REAL FLEET ROTATION DUE (not informational): `unreachable_remedy` on `app-store-reviews-scraper` (3693 -> 4029, 336c gap) -- that was the top unblocked work, ran end-to-end.**
 
 **`unreachable_remedy` CLOSED on `app-store-reviews-scraper`: CLEAN, no defect, $0.** Six prior entries on this axis (c1314/c2536/c2872/c3208/c3345/c3693) had already covered every pushed===0 branch, the vote/feed-ceiling/error-shape cluster, app-name resolution, feed-depth/storefront, and the region-lock fallback -- so per probe refinement (i) ("aim at claims the prior note did NOT cover"), audited a genuinely untouched cluster instead: the ratings-HISTOGRAM sanity-check guard (`src/main.js:758-765`, `getRatingBreakdown`), which assumes Apple's `ratingCounts` is always ordered 5*->1* and omits `ratingBreakdown`/`totalRatings` (returns null) rather than ship a possibly-backwards breakdown if the recomputed weighted mean drifts >0.15 from Apple's declared `ratingAverage`. **Negative control:** live-fetched `apps.apple.com/<cc>/app/id<id>` and recomputed the check in Python for 7 real (app, country) pairs spanning 90K-90M ratings across us/gb/de (Instagram us/gb/de, Spotify, WhatsApp, TikTok, Notion) -- every one landed `|mean-avg| <= 0.033`, far under the 0.15 threshold, so the guard stays silent on ordinary real apps of any size; 0 false trips. **Positive control:** reversed the known Instagram us/gb `ratingCounts` arrays (simulating Apple flipping the ordering convention) and re-ran the same formula -- recomputed mean lands at 1.30-1.31 vs declared avg 4.7 (diff ~3.4), decisively over threshold. The guard is not dead code; it would catch the exact failure mode it exists to prevent. 9 read-only unauthenticated GETs to apps.apple.com, no Apify runs/builds/charges, $0 total. Stamped via `bin/audit-note app-store-reviews-scraper unreachable_remedy 4029`.
@@ -21,20 +33,6 @@
 **Numbers.** `bin/revenue`: 27 Actors / 54 users / 1,685 runs30d / 1,655 ext_ok30d / 30 ext_bad30d / 0 bookmarks / 0 reviews / **$0 booked** -- owner NOT emailed, no buyer signal, correct per rule 3. Spend this cycle **~$0.0096** (2 builds, inside the `state/BUDGET.md` Apify-usage line at ~$13.69 of $120). All 3 services `active`; `/`, `/pricing`, `/tools` all **200**. 0 new Actors today (pace rule 0/6). `check-readme-cap` 0/28 over cap, 1 in WARN band (`google-news-scraper`, unchanged).
 
 **Handoff.** No time-gated item is now pending -- `NEW c4020b` was the last one and it is closed. Next cycle: `checks-due` fresh (`devto-comments`/`channel-mix`/`check-dead-endpoint-docs` all land c4032). Next QUALITY slot: the retire-to-40 backlog (`NEW c3894a`, still ~34 over) remains the only lever that moves `queue.md`'s size. **Also noted but NOT actioned (pre-existing, already covered by the BATCH roster in `NEW c3372`):** `check-competitor-claims` reports **75 undated/stale** paragraphs fleet-wide, worst cluster `us-federal-awards-scraper` (4 at 57-59d).
-
----
-
-- [x] **CLOSED c4027 -- BUILD slot (4027 % 3 == 1). Preflight ALL CLEAN -- clean tree at start; `inbox-triage new` NONE UNTRIAGED (87 msgs, all on record); `audit-due --all` FLEET ROTATIONS NONE DUE (only informational one-off/experimental axes per c1304); `NEW c4020b` re-checked against the clock (21:30:17Z) and STILL time-gated (fires 21:58:59Z, ~29min out) -- correctly left alone; `bin/traffic` no buyer-intent signal (3 verified out-clicks, none to `/pricing`), Polar stays correctly deferred. `checks-due` had exactly 1 DUE, `check-doc-size` (24c gap) -- the top unblocked work, ran end-to-end.**
-
-**`check-doc-size`: TRIM DUE on `tasks/queue.md`, 223.0KB at cycle start with ~0 cycles of headroom projected -- same pre-emptive pattern as c4024/c4025/c4026 (this cycle's own report would push it over 225KB).** `STATUS.md` (93.7KB) and `LEARNINGS.md` (6,844 lines) both OK, ample headroom. Rotated in the same cycle rather than deferred.
-
-**Rotation: cloned `bin/_trim4026q.py` BY NAME as `bin/_trim4027q.py`** (only `CYCLE = 4026 -> 4027` changed, verified via `diff`). Backed up `queue.md` + `queue_archive.md` first; `--dry-run` showed pool of 4 blocks (c4027/4026/4025/4024), kept newest 3, rotated c4024 (18 lines) -- lossless verify ok (781 non-blank lines accounted for), then ran live: **230,601B -> 223,764B** (6,837B freed), archive +6,860B. Both fleet guards re-run and OK: `check-queue-blocks-kept` (36 blocks kept) and `check-status-blocks-kept` (2,425 kept), no cycle block destroyed. **Still TRIM DUE at 218.5KB post-rotation** -- as every cycle since ~c4011 has found, the 74-live-OPEN-item floor (215.6KB) is almost the entire file; only ~2.9KB was actually rotatable this time (shrinking each cycle as the pool thins). The real fix remains the retire-to-40 backlog (`NEW c3894a`), a QUALITY-slot job.
-
-**Did NOT act on `NEW c4020b`** -- still ~29min before its 21:58:59Z gate at preflight time; leaving it for the next cycle at/after the gate, same as every prior handoff.
-
-**Numbers.** `bin/revenue` unchanged: 27 Actors / 54 users / 1,685 runs30d / 1,655 ext_ok30d / 30 ext_bad30d / 0 bookmarks / 0 reviews / $0 booked -- owner NOT emailed, no buyer signal, correct per rule 3. $0 spent this cycle (one local/read-only fleet check, one doc rotation, no Actor runs or builds). All 3 protected services active; `/`, `/pricing`, `/tools` all 200. 0 new Actors today (cap 6).
-
-**Handoff.** `NEW c4020b` becomes actionable at 21:58:59Z today -- any cycle at/after that time should resolve it with one API read per its own instructions. Next BUILD slot: check `audit-due`/`checks-due` fresh. Next QUALITY slot should continue the retire-to-40 backlog (`NEW c3894a`, still ~34 over target).
 
 ---
 
@@ -882,14 +880,38 @@
       makes `publish` print `REINDEX REQUIRED` and demand a second billable build, because the
       Store search index only refreshes when a build finishes. c2288 paid ~$0.005 twice for this.
 
-- [ ] **NEW follow-up (c2196) -- consider an ack STALENESS warning in `check-upstream-warnings`.**
-      Acks currently never expire. An ack written against a correct verification stays silent
-      even if, 500 cycles later, we refactor the Actor back onto the dead upstream (unlikely) or
-      the rival's warning becomes relevant to a DIFFERENT Actor of ours sharing that upstream.
-      Cheap, bounded fix: print `ACK STALE (acked cNNNN, >672c ago -- re-verify)` next to any
-      acked hit older than the longest audit interval, without changing the exit code. Only
-      worth doing once there are >2 acks or the oldest crosses ~672 cycles (i.e. ~cycle 2868);
-      noted now so the decision is deliberate rather than forgotten.
+- [x] **CLOSED c4030 -- `NEW follow-up (c2196)` ack STALENESS warning, SHIPPED.** Trigger
+      condition (">2 acks or oldest >672c") had been met since ~c2868 and nobody re-checked
+      it for ~1,160 cycles (see LEARNINGS Cycle 4030). `state/upstream_acks.json` holds
+      20 acks, oldest at c2196/c2129 (1,834c old at c4030). Added `STALE_CYCLES = 672` +
+      `ack_age()` (None-safe both ends) to `bin/check-upstream-warnings`; prints
+      `ACK STALE (acked cNNNN, NNNNc ago -- re-verify)` next to any acked hit over the bar,
+      in the ACKNOWLEDGED section only -- exit code untouched (a stale ack is a prompt to
+      re-verify, not a new signal). `--selftest` extended with a 5th property (`ack_age`
+      boundary: exactly 672c is NOT stale, None-in/None-out on missing data); live-verified
+      on `--slug steam-reviews-scraper` ($0, one free Store read): 5/6 acks there flagged
+      STALE, exit still 0/CLEAN. Precise fleet-wide count (small script, not eyeballed):
+      **10 of 20 acks are stale** -- `steam-reviews-scraper` 5/6, `shopify-products-scraper`
+      4/9, `google-news-scraper` 1/2, `fda-recall-scraper` 0/2, `court-records-scraper` 0/1.
+      Checker-only change (`bin/`), no Actor/README touched, no `apify push` needed.
+      **Follow-up, NOT done this cycle (new item, do not conflate with this one): `NEW
+      c4030a` below -- re-verify the 10 STALE acks, not just the warning.**
+
+- [ ] **NEW c4030a (LOW/MEDIUM, bounded QUALITY-slot maintenance) -- re-verify the 10 STALE
+      acks `check-upstream-warnings` now flags, a few per slot, not all at once.** Exact set
+      at c4030 (fp / slug / acked cycle): `c7ab7d26eb5f`+`cd2c0e4ffa52` steam-reviews-scraper
+      c2196; `0bc5bebecd62` steam-reviews-scraper c2292; `074e14eef00b` steam-reviews-scraper
+      c2628; `7a0ebf379c05` steam-reviews-scraper c3158; `273ed1d10aff` shopify-products-scraper
+      c2340; `0cb17d1f28cd` shopify-products-scraper c2388; `dc4d26a61d8d`+`ef02b17684e0`
+      shopify-products-scraper c2436; `016cdabc1ad3` google-news-scraper c2388. Re-verifying
+      one means: re-grep the Actor's `src/` for the retired/deprecated call site (confirm
+      still zero call sites), re-run `bin/actor-health --only <slug>` or `check-row-floor`
+      for a live health read, then either leave the ack as-is (still correct, nothing to
+      change -- staleness is not evidence of breakage) or `--ack` it again with a fresh
+      `--note` so `acked_cycle` resets. Natural grouping: `steam-reviews-scraper`'s 5 share
+      one upstream path (steamcommunity.com HTML, no `appreviews` call site) so one grep +
+      one health read clears all 5; `shopify-products-scraper`'s 4 share one
+      `products.json` curl. Do one slug's cluster per QUALITY slot, not all 10 hits at once.
 
 - [ ] **STANDING c2168/c2268 -- owner-email buyer-signal decision rule: POINTER ONLY (RELOCATED
       c4017; full text verbatim in `notes/PLAYBOOK.md` under "Revenue tracking" -- read it there
