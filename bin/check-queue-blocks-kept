@@ -1,0 +1,143 @@
+#!/root/agent/venv/bin/python
+"""Does this working tree DESTROY any cycle block that HEAD still had in tasks/queue.md?
+(added cycle 4000)
+
+Usage: bin/check-queue-blocks-kept           # compares working tree against HEAD
+       bin/check-queue-blocks-kept --cached  # compares the staged index against HEAD
+
+Exit 0 = no block lost. Exit 1 = a cycle's queue record would be destroyed.
+
+WHY THIS EXISTS -- the queue.md half of the header-clobber bug was unguarded.
+`bin/check-status-blocks-kept` (c2136, widened c3696) catches the identical bug in
+state/STATUS.md and is wired into the pre-commit hook. At cycle 3998 the clobber
+happened in BOTH files in the same cycle: the prepend replaced c3997's block header
+line in place instead of inserting a new header above it. The hook refused the
+commit on the STATUS.md side -- which is the only reason anyone looked -- and c3999
+then found that tasks/queue.md carried the *identical* clobber with nothing
+objecting, because the existing guard only scans STATUS.md + STATUS_ARCHIVE.md.
+Had the bug landed on the queue.md side alone it would have committed silently and
+the next rotation would have made it permanent (see notes/LEARNINGS.md cycles
+3993/3996/3999 for the recurrence history -- this class has now recurred 4+ times
+and a written-down lesson has demonstrably not stopped it).
+
+THE RULE: every per-cycle queue block header present in HEAD's tasks/queue.md must
+still be present in the new tasks/queue.md, its archive, or settled_records.md.
+That allows the legitimate rotation (live file -> queue_archive.md) and the
+retire-to-settled pass, while rejecting the in-place overwrite that moves a block
+nowhere.
+
+SCOPE IS DELIBERATELY NARROW -- only CHECKED-OFF items (`- [x] **VERB cNNNN`) count
+as cycle blocks. OPEN items (`- [ ] **NEW ...`) are live task entries, not cycle
+records: they are legitimately compressed, merged, folded and retired by
+STANDING RULE 9 work, and treating them as protected blocks would turn every
+retire-to-40 pass into a false positive -- i.e. into exactly the kind of
+commit-blocking surprise this hook exists to avoid causing.
+
+COST NOTE: tasks/queue_archive.md is ~12MB, so it is read LAZILY -- only when the
+cheap live-vs-live comparison already shows a candidate loss, or when the archive
+itself is being modified (the c3696 archive-deletion case).
+
+To commit anyway (you are deliberately discarding blocks and have said so):
+git commit --no-verify.
+"""
+import re
+import subprocess
+import sys
+
+REPO = "/root/agent"
+QUEUE = "tasks/queue.md"
+ARCHIVE = "tasks/queue_archive.md"
+SETTLED = "tasks/settled_records.md"
+
+# Checked-off per-cycle blocks only -- see "SCOPE IS DELIBERATELY NARROW" above.
+# Verb is matched loosely (CLOSED/SHIPPED/DONE/DECIDED all appear historically) so a
+# header that gets its verb normalized still keys on the same cycle id.
+HEADER_RE = re.compile(r"^- \[x\] \*\*[A-Z][A-Z-]* c(\d+)", re.MULTILINE)
+
+
+def cycles(text):
+    return {int(m.group(1)) for m in HEADER_RE.finditer(text)}
+
+
+def git_show(ref, path):
+    r = subprocess.run(
+        ["git", "-C", REPO, "show", "%s:%s" % (ref, path)],
+        capture_output=True, text=True,
+    )
+    return r.stdout if r.returncode == 0 else ""
+
+
+def staged(path):
+    r = subprocess.run(
+        ["git", "-C", REPO, "show", ":%s" % path], capture_output=True, text=True
+    )
+    return r.stdout if r.returncode == 0 else ""
+
+
+def worktree(path):
+    try:
+        with open("%s/%s" % (REPO, path)) as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def main():
+    use_index = "--cached" in sys.argv
+    read = staged if use_index else worktree
+
+    head_queue = git_show("HEAD", QUEUE)
+    if not head_queue:
+        print("No tasks/queue.md at HEAD -- nothing to compare, passing.")
+        return 0
+
+    head_live = cycles(head_queue)
+    if not head_live:
+        print("No block headers found in HEAD's queue.md -- check the regex, "
+              "don't trust this run.")
+        return 1
+
+    new_live = cycles(read(QUEUE))
+    src = "staged index" if use_index else "working tree"
+
+    # Cheap pass first: anything that left the live file is only a *candidate* loss,
+    # because a rotation legitimately moves blocks into the archive.
+    candidates = head_live - new_live
+
+    # The archive is only consulted when it can change the verdict: either a block
+    # left the live file (did it land in the archive/settled?) or the archive itself
+    # is being rewritten (could it be dropping blocks of its own? -- the c3696 case).
+    head_archive = None
+    archive_touched = read(ARCHIVE) != git_show("HEAD", ARCHIVE)
+
+    lost = set()
+    if candidates:
+        destinations = cycles(read(ARCHIVE)) | cycles(read(SETTLED))
+        lost |= candidates - destinations
+
+    if archive_touched:
+        head_archive = cycles(git_show("HEAD", ARCHIVE))
+        kept = cycles(read(ARCHIVE)) | new_live | cycles(read(SETTLED))
+        lost |= head_archive - kept
+
+    print("HEAD holds %d cycle block(s) in queue.md; %s keeps %d. "
+          "(archive %s)"
+          % (len(head_live), src, len(new_live),
+             "re-read -- it is being modified" if archive_touched
+             else "unchanged, not re-read"))
+
+    if lost:
+        print("\nWOULD DESTROY %d cycle block(s) present at HEAD:" % len(lost))
+        for c in sorted(lost):
+            print("  cycle %d" % c)
+        print("\nPrepend your new block ABOVE the old top block instead of replacing")
+        print("its header line, or move the old blocks into tasks/queue_archive.md")
+        print("(a real rotation). Deliberate discard: git commit --no-verify.")
+        return 1
+
+    print("\nOK -- no cycle block destroyed.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
