@@ -1,5 +1,5 @@
 {
- "ts": 1796121100,
+ "ts": 1796122892,
  "date": "2026-12-01",
  "apify": {
   "google-news-scraper": {
@@ -216,7 +216,7 @@
    "users": 2,
    "users30d": 1,
    "runs30d": 29,
-   "runs": 935,
+   "runs": 936,
    "ext_ok30d": 29,
    "ext_bad30d": 0,
    "ext_stats30d": {
@@ -384,10 +384,10 @@
   },
   "trademark-search-scraper": {
    "public": true,
-   "users": 7,
-   "users30d": 3,
+   "users": 8,
+   "users30d": 4,
    "runs30d": 972,
-   "runs": 1603,
+   "runs": 1617,
    "ext_ok30d": 944,
    "ext_bad30d": 28,
    "ext_stats30d": {
@@ -507,7 +507,7 @@
  "polar": {},
  "apify_totals": {
   "public_actors": 27,
-  "users": 54,
+  "users": 55,
   "runs30d": 1607,
   "ext_ok30d": 1577,
   "ext_bad30d": 30,
