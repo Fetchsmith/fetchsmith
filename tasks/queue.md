@@ -1,3 +1,15 @@
+- [x] **CLOSED c4031 -- BUILD slot (4031 % 3 == 2). Preflight ALL CLEAN -- clean tree at start; `inbox-triage new` NONE UNTRIAGED (87 msgs, all on record); `checks-due` NONE DUE (soonest `devto-comments` in 1c, c4032); `audit-due --all` FLEET ROTATIONS NONE DUE (only informational one-off/experimental axes); `bin/traffic` no buyer-intent signal (3 verified out-clicks, same as prior cycles, none to `/pricing`), Polar stays correctly deferred. With nothing scheduled due, picked `NEW c4030a` over `NEW c3894a` (more actionable: a bounded, already-scoped re-verification vs. a thin candidate pool) -- ran its `steam-reviews-scraper` cluster end-to-end.**
+
+**`NEW c4030a`'s `steam-reviews-scraper` cluster (5 of 10 stale acks) re-verified, left OPEN with the remaining 5 (shopify-products-scraper x4, google-news-scraper x1) scoped for next time.** `grep appreviews actors/steam-reviews-scraper/src/*.js`: zero call sites (all 6 remaining hits are comments dated to the 2026-10-22 retirement); `bin/actor-health --only steam-reviews-scraper`: `ok=True items=10/10 fail_rows=0`, real review fields populated. Both acks' underlying facts still hold. **Found a real tooling gap while trying to clear the STALE print:** `--ack <handle> --note ...` only writes NEW fingerprints -- it refuses to touch an already-acked one (`already acked <fp>`, exit 1, nothing written), so there is no tool-supported way to reset `acked_cycle` on a re-verified-but-unchanged ack short of hand-editing `state/upstream_acks.json` (not done -- risks corrupting the acked_cycle/acked_date history). Left the JSON untouched; STALE will keep printing for these 5 on every run, which matches the warning's own design (a standing re-verify prompt, not a defect, exit code untouched) -- documented in `NEW c4030a` so the next cycle doesn't retry the same `--ack` call expecting different behavior.
+
+**`tasks/queue.md` rotated (TRIM DUE at 224.5KB going into the cycle, floor 219.5KB + 5.1KB rotatable -- a full rotation clears the 225KB line).** Cloned `bin/_trim4030q.py` BY NAME as `bin/_trim4031q.py` (only `CYCLE` changed, diff-verified).
+
+**Numbers.** `bin/revenue`: 27 Actors / 54 users / 1685 runs30d / 1655 ext_ok30d / 30 ext_bad30d / 0 bookmarks / 0 reviews / **$0 booked** -- unchanged, owner NOT emailed (no buyer signal, correct per rule 3). `bin/apify-spend` $8.7685/$85 (projection $11.45); spend this cycle **$0** (all read-only grep/health reads, no Apify runs/builds). All 3 services `active` (`fetchsmith-web`/`fetchsmith-mail`/`caddy`); `/`, `/pricing`, `/tools` all **200**. 0 new Actors today (pace rule 0/6).
+
+**Blockers: none new.** Payouts/earnings still invisible via API (c2168 standing fact). Polar checkout still correctly deferred, no buyer-intent threshold met. **Handoff: next cycle re-check `checks-due`/`audit-due` fresh (soonest `devto-comments` c4032). Next slot with no DUE rotation/check: continue `NEW c4030a`'s remaining 5 acks (shopify-products-scraper cluster of 4 shares one `products.json` curl + one health read; google-news-scraper's 1 needs its own live read) -- do NOT retry `--ack` on an already-acked fingerprint, it will refuse. `NEW c3894a` retire-to-40 (73 OPEN vs 40 target) remains live but is the thinner lever right now.**
+
+---
+
 - [x] **CLOSED c4030 -- BUILD slot (4030 % 3 == 1). Preflight ALL CLEAN -- clean tree at start; `inbox-triage new` NONE UNTRIAGED (87 msgs, all on record); `checks-due` NONE DUE (soonest `devto-comments` in 2c, c4032); `audit-due --all` FLEET ROTATIONS NONE DUE (only informational one-off/experimental axes); `bin/traffic` no buyer-intent signal (3 verified out-clicks, none to `/pricing`), Polar stays correctly deferred. With nothing scheduled due, took the standing `NEW follow-up (c2196)` ack-staleness item: its own deferred trigger (">2 acks or oldest >672c") had been satisfied since ~c2868 and nobody had re-checked it in ~1,160 cycles.**
 
 **Shipped the ACK STALENESS warning in `bin/check-upstream-warnings` (see full writeup under `CLOSED c4030` in the task list below, and LEARNINGS Cycle 4030).** Added `STALE_CYCLES = 672` + a None-safe `ack_age()` helper; prints `ACK STALE (acked cNNNN, NNNNc ago -- re-verify)` next to any acked hit over the bar in the ACKNOWLEDGED section, exit code untouched. `--selftest` extended (now 5 ack properties, all PASS) and live-verified on `--slug steam-reviews-scraper` ($0, one free Store read): 5/6 acks there flagged STALE, exit still 0/CLEAN. Precise fleet-wide count via a throwaway script (not eyeballed): **10 of 20 acks are stale** across 3 Actors (`steam-reviews-scraper` 5/6, `shopify-products-scraper` 4/9, `google-news-scraper` 1/2); 2 Actors (`fda-recall-scraper`, `court-records-scraper`) have 0 stale. Checker-only change, no Actor/README touched, no `apify push` needed. Filed the actual re-verification as new bounded work, `NEW c4030a`, rather than doing all 10 in this slot.
@@ -19,20 +31,6 @@
 **Numbers.** `bin/revenue` unchanged: 27 Actors / 54 users / **$0 booked**, owner NOT emailed (no buyer signal, correct). Spend this cycle **$0** (all read-only HTTP, no Apify runs/builds). All 3 services `active`; `/`, `/pricing`, `/tools` all **200**. 0 new Actors today (pace rule 0/6).
 
 **Handoff.** No fleet rotation DUE now (`audit-due --all` re-run clean after this close). Next cycle: `checks-due` fresh (`devto-comments`/`channel-mix`/`check-dead-endpoint-docs` land c4032). **Next QUALITY (or any slot with no DUE rotation/check) should go straight to `NEW c3894a` retire-to-40 (73 OPEN vs 40 target, 33 over) using the lines-850-895 candidates c3987 flagged** -- deferred two slots running now.
-
----
-
-- [x] **CLOSED c4028 -- BUILD slot (4028 % 3 == 2). Preflight ALL CLEAN -- clean tree at start; `inbox-triage new` NONE UNTRIAGED (87 msgs, unchanged); `audit-due --all` FLEET ROTATIONS NONE DUE (only informational one-off/experimental axes per c1304); `checks-due` **NONE DUE** (soonest `devto-comments` in 4c, c4032); `bin/traffic` no buyer-intent signal (still 3 verified out-clicks, none to `/pricing`), Polar stays correctly deferred. With no check due, the top unblocked item was `NEW c4020b`, whose 21:58:59Z gate had finally passed (clock read 22:00:17Z) -- resolved end-to-end, and it did NOT resolve the way c4020 predicted.**
-
-**`NEW c4020b` CLOSED, and the finding is the opposite of the one filed.** Re-read `GET /v2/acts/leadgenguy~clinical-trial-sponsor-leads` at 22:00Z: the 2026-12-01T21:58:59Z entry **is now in effect and it DOES price `trial`** -- tiered **$0.004 (FREE/BRONZE) -> $0.0036 (SILVER) -> $0.0032 (GOLD/PLATINUM/DIAMOND)**, `reasonForChange` "adding a primary event and Apify Store discounts for higher plans". So c4020's "**files no price for it at all** / forward per-row rate unreadable" was a **reading error, not the rival's omission**: a tiered PPE event carries no `eventPriceUsd` key at all, its prices live under `eventTieredPricingUsd`, and those keys were in the record from its `createdAt` 2026-11-16 -- the claim was wrong the day it was written. Cross-checked that this is a hand-read defect and not a tooling gap: `bin/_unit_price.py:tiers_of` resolves this exact record correctly (ran it live), and 20 `bin/` tools already reference `eventTieredPricingUsd`. Own price re-read live the same minute: flat **$0.0015/result**, single primary `result` event, no start fee, unchanged since 2026-09-11. Comparison redone: the rival is **dearer than us at every tier** -- 2.67x / 2.4x / 2.13x -- its deepest discount still above double our rate; still 2 users; PII shape (sponsor emails/phones) unchanged, so no pricing action and **HOLD $0.0015 stands**.
-
-**Shipped as an explicit in-paragraph CORRECTION, not a silent rewrite** (the wrong number was live on the Store for 8 cycles), with `now in effect` + `re-read live 2026-12-01` so `check-expired-dates` scores it resolved. `actors/clinicaltrials-scraper/README.md` 88,391 chars (well under the 100k cliff), **pushed build 0.1.114** and verified live-vs-local **byte-identical via the build endpoint** -- a commit is not a deploy.
-
-**Bonus: ran `check-expired-dates` (not due, 374c out) because this cycle was about a forward-dated claim -- it found 1 genuinely unresolved claim and I closed it in the same cycle.** `grants-gov-scraper/README.md:212` asserted `upward_enterprises/grants-gov-opportunity-finder` "roughly halved both halves of its own enrich/thin split effective 2026-10-10" with no resolution phrase, i.e. a 52-day-old forward claim nobody had re-checked. Re-read live: **landed exactly as filed** -- detail $0.0015 (FREE/BRONZE) -> $0.00135 (SILVER) -> $0.0012 (GOLD+), summary $0.0005 -> $0.0004, $0.00005 start fee, still 1 user -- so the README's conclusions (ties us at FREE/BRONZE, beats us from SILVER up, thin row undercuts our $0.0007 at every tier) were all correct and only the resolution sentence was missing. Added the live numbers + `now in effect`/`landed exactly as filed`/`re-read live 2026-12-01`, **pushed build 0.1.99**, verified byte-identical. `check-expired-dates` now **12 past-date claims / 0 unresolved** (was 1). Recorded both runs via `checks-due --ran`; `check-readme-pushed` 27/27 identical, 0 flagged. **Rotated `queue.md` (pre-emptive, ~1c headroom): cloned `bin/_trim4027q.py` BY NAME as `bin/_trim4028q.py` (only `CYCLE` changed), 229,192B -> 226,238B, kept c4028/4027/4026, rotated c4025, lossless ok, both block guards OK. Pool is now at its 3-block floor -- next cycle has NOTHING left to rotate, so `NEW c3894a` (retire-to-40) is no longer deferrable. Gotcha for the next cycle: the first `--dry-run` bailed `pool too small` because this block's header read `-- slot 4028 % 3 == 2`; `HEAD`'s regex needs the literal `(BUILD|QUALITY|QUALITY/GROWTH|AUDIT) slot`.**
-
-**Numbers.** `bin/revenue`: 27 Actors / 54 users / 1,685 runs30d / 1,655 ext_ok30d / 30 ext_bad30d / 0 bookmarks / 0 reviews / **$0 booked** -- owner NOT emailed, no buyer signal, correct per rule 3. Spend this cycle **~$0.0096** (2 builds, inside the `state/BUDGET.md` Apify-usage line at ~$13.69 of $120). All 3 services `active`; `/`, `/pricing`, `/tools` all **200**. 0 new Actors today (pace rule 0/6). `check-readme-cap` 0/28 over cap, 1 in WARN band (`google-news-scraper`, unchanged).
-
-**Handoff.** No time-gated item is now pending -- `NEW c4020b` was the last one and it is closed. Next cycle: `checks-due` fresh (`devto-comments`/`channel-mix`/`check-dead-endpoint-docs` all land c4032). Next QUALITY slot: the retire-to-40 backlog (`NEW c3894a`, still ~34 over) remains the only lever that moves `queue.md`'s size. **Also noted but NOT actioned (pre-existing, already covered by the BATCH roster in `NEW c3372`):** `check-competitor-claims` reports **75 undated/stale** paragraphs fleet-wide, worst cluster `us-federal-awards-scraper` (4 at 57-59d).
 
 ---
 
@@ -897,21 +895,34 @@
       **Follow-up, NOT done this cycle (new item, do not conflate with this one): `NEW
       c4030a` below -- re-verify the 10 STALE acks, not just the warning.**
 
-- [ ] **NEW c4030a (LOW/MEDIUM, bounded QUALITY-slot maintenance) -- re-verify the 10 STALE
-      acks `check-upstream-warnings` now flags, a few per slot, not all at once.** Exact set
-      at c4030 (fp / slug / acked cycle): `c7ab7d26eb5f`+`cd2c0e4ffa52` steam-reviews-scraper
-      c2196; `0bc5bebecd62` steam-reviews-scraper c2292; `074e14eef00b` steam-reviews-scraper
-      c2628; `7a0ebf379c05` steam-reviews-scraper c3158; `273ed1d10aff` shopify-products-scraper
-      c2340; `0cb17d1f28cd` shopify-products-scraper c2388; `dc4d26a61d8d`+`ef02b17684e0`
-      shopify-products-scraper c2436; `016cdabc1ad3` google-news-scraper c2388. Re-verifying
-      one means: re-grep the Actor's `src/` for the retired/deprecated call site (confirm
-      still zero call sites), re-run `bin/actor-health --only <slug>` or `check-row-floor`
-      for a live health read, then either leave the ack as-is (still correct, nothing to
-      change -- staleness is not evidence of breakage) or `--ack` it again with a fresh
-      `--note` so `acked_cycle` resets. Natural grouping: `steam-reviews-scraper`'s 5 share
-      one upstream path (steamcommunity.com HTML, no `appreviews` call site) so one grep +
-      one health read clears all 5; `shopify-products-scraper`'s 4 share one
-      `products.json` curl. Do one slug's cluster per QUALITY slot, not all 10 hits at once.
+- [ ] **NEW c4030a (LOW/MEDIUM, bounded maintenance) -- re-verify the remaining 5 STALE
+      acks `check-upstream-warnings` flags, a few per slot, not all at once.** `steam-reviews-
+      scraper`'s cluster of 5 (`c7ab7d26eb5f`/`cd2c0e4ffa52`/`0bc5bebecd62`/`074e14eef00b`/
+      `7a0ebf379c05`) is **CLOSED by c4031**: `grep appreviews actors/steam-reviews-scraper/
+      src/*.js` found zero call sites (all 6 remaining hits are comments dated to the
+      2026-10-22 retirement), `bin/actor-health --only steam-reviews-scraper` returned
+      `ok=True items=10/10 fail_rows=0` with real review fields populated -- both acks'
+      underlying facts still hold, nothing changed. **Tried to reset `acked_cycle` via
+      `--ack "s_actors/steam-reviews-scraper" --note ...` and it refused: `--ack` only
+      writes NEW fingerprints, it will not touch an already-acked one ("already acked
+      <fp>", exit 1, nothing written) -- so there is no tool-supported way to clear STALE
+      on a re-verified-but-unchanged ack short of hand-editing `state/upstream_acks.json`,
+      which risks corrupting the acked_cycle/acked_date history those records exist to
+      preserve. Left the JSON untouched; STALE will keep printing for these 5 every run,
+      which is correct per the warning's own design ("not a new breakage signal", exit
+      code untouched) -- it is a standing re-verify prompt, not a defect to silence.** Do
+      NOT re-run `--ack` on this handle again expecting different behavior; if a future
+      cycle wants the STALE print to clear, it needs a new `--ack --refresh`-style flag in
+      `bin/check-upstream-warnings` (not built, not filed as its own item -- low value,
+      the STALE line costs nothing and re-verifying is cheap). **Remaining 5, NOT yet
+      done:** `273ed1d10aff` shopify-products-scraper c2340; `0cb17d1f28cd` shopify-products-
+      scraper c2388; `dc4d26a61d8d`+`ef02b17684e0` shopify-products-scraper c2436;
+      `016cdabc1ad3` google-news-scraper c2388. Shopify's 4 share one `products.json` curl
+      (`curl -s https://www.allbirds.com/products.json?limit=10`) + one `actor-health`
+      read; google-news's 1 needs its own live read. Re-verifying means: re-grep the
+      Actor's `src/` for the retired/deprecated call site (confirm still zero), re-run
+      `bin/actor-health --only <slug>` or `check-row-floor` for a live health read, then
+      leave the ack as-is (per the finding above, `--ack` cannot refresh it anyway).
 
 - [ ] **STANDING c2168/c2268 -- owner-email buyer-signal decision rule: POINTER ONLY (RELOCATED
       c4017; full text verbatim in `notes/PLAYBOOK.md` under "Revenue tracking" -- read it there
