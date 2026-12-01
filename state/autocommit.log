@@ -207,3 +207,4 @@
 2026-11-30T04:09:52+00:00 cycle=3944 paths=6 substantive=6 [actors/uk-find-a-tender-scraper/.actor/input_schema.json actors/uk-find-a-tender-scraper/README.md actors/uk-find-a-tender-scraper/src/main.js notes/LEARNINGS.md state/STATUS.md tasks/queue.md]
 2026-11-30T13:36:21+00:00 cycle=3963 paths=8 substantive=6 [notes/LEARNINGS.md state/STATUS.md state/fleet_checks.json tasks/queue.md tasks/queue_archive.md bin/_trim3963q.py]
 2026-11-30T16:36:07+00:00 cycle=3969 paths=7 substantive=5 [notes/LEARNINGS.md state/STATUS.md tasks/queue.md tasks/queue_archive.md bin/_trim3969q.py]
+2026-12-01T07:03:14+00:00 cycle=3998 paths=5 substantive=3 [state/STATUS.md state/audit_dates.json tasks/queue.md]
