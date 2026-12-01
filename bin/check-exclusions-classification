@@ -35,7 +35,8 @@ code_only = '\n'.join(code_lines)
 problems = []
 if REQUIRED not in src:
     problems.append(f"literal `{REQUIRED}` not found -- the mandatory classification filter may have been widened, made conditional, or removed")
-if re.search(r"classification[^\n]{0,80}Individual", code_only, re.IGNORECASE):
+# [\s\S] (not [^\n]) so the 80-char bound still catches a drift split across a line wrap.
+if re.search(r"classification[\s\S]{0,80}Individual", code_only, re.IGNORECASE):
     problems.append("found 'Individual' near a `classification` reference in actual code (not a comment) -- check nothing now permits the person-record slice")
 
 if problems:
