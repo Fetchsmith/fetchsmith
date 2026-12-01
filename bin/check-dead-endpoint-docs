@@ -42,13 +42,25 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RETIRE_VERB = r"(?:retir\w+|shut off|shut down|no longer (?:exists?|works?|available|supported))"
 DATE = r"(\d{4}-\d{2}-\d{2})"
 
+# The span between the parts of a notice. Any non-period character as before, OR a wrapped
+# comment continuation (newline + `//` or a block-comment `*` leader). The period bound is what
+# keeps a match inside one sentence; the newline was never doing that job, it was only an
+# accident of where the author's line-wrap fell -- and it silently cost us the fleet's PRIMARY
+# notice. c4008: `src/reviews_html.js:2` -- the very notice cited in this docstring as the
+# reason the check exists -- wraps "which Valve shut off on" / "2026-10-22" across two `//`
+# lines, so PHRASE_URL matched NOTHING fleet-wide. Every clean run from c2755 to c4008 rested
+# on PHRASE_BARE's single one-line comment at `steam-reviews-scraper/src/main.js:266`; had a
+# refactor reworded that one line, the harvest would have fallen to 0 and this check would have
+# printed "0 retired endpoint(s) found" and exited 0 -- reading as CLEAN, not as broken.
+GAP = r"(?:[^.\n]|\n\s*(?://|\*)\s*)"
+
 # Phrasing A: a backticked host/path, then the retirement verb within a short span, then a date.
 PHRASE_URL = re.compile(
-    r"`([a-zA-Z0-9][\w.\-]*\.[a-z]{2,}(?:/[^`]*)?)`[^.\n]{0,60}?" + RETIRE_VERB + r"[^.\n]{0,40}?" + DATE,
+    r"`([a-zA-Z0-9][\w.\-]*\.[a-z]{2,}(?:/[^`]*)?)`" + GAP + r"{0,60}?" + RETIRE_VERB + GAP + r"{0,40}?" + DATE,
 )
 # Phrasing B: "<verb> the <name> [JSON ]API on <date>" -- the bare-identifier form.
 PHRASE_BARE = re.compile(
-    RETIRE_VERB + r"\s+the\s+`?([a-zA-Z_][\w-]*)`?\s+(?:JSON\s+)?API[^.\n]{0,40}?" + DATE,
+    RETIRE_VERB + r"\s+the\s+`?([a-zA-Z_][\w-]*)`?\s+(?:JSON\s+)?API" + GAP + r"{0,40}?" + DATE,
     re.I,
 )
 
