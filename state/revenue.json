@@ -1,5 +1,5 @@
 {
- "ts": 1796126653,
+ "ts": 1796130212,
  "date": "2026-12-01",
  "apify": {
   "google-news-scraper": {
@@ -387,7 +387,7 @@
    "users": 7,
    "users30d": 3,
    "runs30d": 972,
-   "runs": 1622,
+   "runs": 1649,
    "ext_ok30d": 944,
    "ext_bad30d": 28,
    "ext_stats30d": {
@@ -482,7 +482,7 @@
    "users": 1,
    "users30d": 0,
    "runs30d": 0,
-   "runs": 105,
+   "runs": 106,
    "ext_ok30d": 0,
    "ext_bad30d": 0,
    "ext_stats30d": {},
@@ -495,7 +495,7 @@
    "users": 1,
    "users30d": 0,
    "runs30d": 0,
-   "runs": 104,
+   "runs": 105,
    "ext_ok30d": 0,
    "ext_bad30d": 0,
    "ext_stats30d": {},
