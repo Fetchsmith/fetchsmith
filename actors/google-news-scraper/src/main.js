@@ -132,6 +132,18 @@ const normDate = (v, name) => {
 };
 const publishedAfter = normDate(input.publishedAfter, 'publishedAfter');
 const publishedBefore = normDate(input.publishedBefore, 'publishedBefore');
+// An inverted window (publishedAfter LATER than publishedBefore — the obvious swap-the-two-fields
+// mistake) can never match anything. Measured live cycle 4012 against news.google.com RSS on the
+// same query: `after:2026-11-20 before:2026-11-10` returns a well-formed feed with ZERO <item>s,
+// `after:2026-11-09 before:2026-11-11` returns 55. Before this, nothing in the run said so — no
+// warning fired at all, and the pushed===0 status message blamed the empty feed with "try a broader
+// query, different country/language, or check the RSS URL" (verified on live run pAzohXOzSY4Rsbk0s),
+// none of which can ever help when the window itself is empty. Silently swapping the dates would be
+// worse: it rewrites the buyer's stated intent. Name the real cause and let them fix it.
+// Note `after:X before:X` (same day) is NOT this case — it returned 1 item where the ±1-day window
+// returned 55, i.e. a real but tiny sliver of Google's own timezone, so it stays unwarned.
+const invertedWindow = Boolean(publishedAfter && publishedBefore && publishedAfter > publishedBefore);
+if (invertedWindow) log.warning(`publishedAfter (${publishedAfter}) is later than publishedBefore (${publishedBefore}) — that window is empty, so your search queries will return no articles. Swap the two dates (or widen the window) to get results.`);
 // Explicit dates win: Google applies the narrower of the two inconsistently, so never send both.
 let timeSuffix = '';
 if (publishedAfter || publishedBefore) {
@@ -643,6 +655,12 @@ const chargeNote = chargeLimitReached
 // earlier one in the same run (a common case — overlapping search terms) was invisible: pushed>0
 // from the OTHER feeds suppressed every pushed===0 branch, and none of the pushed>0 branches
 // below checked dedupedFeeds, so the run ended with no status message at all about it.
+// Same cause, the mixed-feed branch (cycle 4012): a run pairing an inverted-window search query
+// with a topic/RSS feed still pushes rows from the fixed feed, so the pushed===0 "why" array never
+// fires and the only thing said about the query was a bare "No results for: <query>".
+const invertedNote = invertedWindow && queries.length
+  ? ` Your publishedAfter (${publishedAfter}) is later than your publishedBefore (${publishedBefore}), so that window is empty and your search quer${queries.length > 1 ? 'ies' : 'y'} returned nothing — swap the two dates.`
+  : '';
 const dedupNote = dedupedFeeds.length
   ? `; every item found was a duplicate already returned by another query/RSS URL: ${dedupedFeeds.join(', ')}`
   : '';
@@ -656,7 +674,10 @@ if (pushed === 0 && chargeLimitReached) {
   // said nothing about the query also needing a broader term. List every cause that applies.
   const why = [];
   if (erroredFeeds.length) why.push(`the RSS request failed for: ${erroredFeeds.join(', ')} (see log for the error)`);
-  if (emptyFeeds.length) why.push(`Google News returned zero results for: ${emptyFeeds.join(', ')} (try a broader query, different "country"/"language", or check the RSS URL)`);
+  // The remedy swaps when the date window is the proven cause (cycle 4012): an inverted window
+  // makes every search query come back empty no matter how broad it is, so the generic
+  // broaden-it advice would send the customer to fix the one input that is not the problem.
+  if (emptyFeeds.length) why.push(`Google News returned zero results for: ${emptyFeeds.join(', ')} (${invertedWindow && queries.length ? `your publishedAfter (${publishedAfter}) is later than your publishedBefore (${publishedBefore}), so that window is empty — swap the two dates` : 'try a broader query, different "country"/"language", or check the RSS URL'})`);
   if (dedupedFeeds.length) why.push(`every item found was a duplicate already returned by another query/RSS URL: ${dedupedFeeds.join(', ')}`);
   if (!why.length && outOfWindowDropped) {
     // Items came back, but every one of them fell outside the requested date window. Saying
@@ -668,7 +689,7 @@ if (pushed === 0 && chargeLimitReached) {
 } else if (pushed === 0 && timeBudgetExceeded) {
   await Actor.setStatusMessage(`No articles returned before the run approached its time limit.${timeBudgetNote}`);
 } else if (emptyFeeds.length || erroredFeeds.length || dedupedFeeds.length || timeBudgetExceeded || maxResultsReached || chargeLimitReached) {
-  await Actor.setStatusMessage(`Pushed ${pushed} items. No results for: ${emptyFeeds.join(', ') || 'none'}${erroredFeeds.length ? `; request failed for: ${erroredFeeds.join(', ')}` : ''}${dedupNote}.${bodyNote}${decodeNote}${windowNote}${timeBudgetNote}${capNote}${chargeNote}`);
+  await Actor.setStatusMessage(`Pushed ${pushed} items. No results for: ${emptyFeeds.join(', ') || 'none'}${erroredFeeds.length ? `; request failed for: ${erroredFeeds.join(', ')}` : ''}${dedupNote}.${invertedNote}${bodyNote}${decodeNote}${windowNote}${timeBudgetNote}${capNote}${chargeNote}`);
 } else if ((fetchBody && bodiesFailed) || decodeNote || windowNote) {
   await Actor.setStatusMessage(`Pushed ${pushed} items.${bodyNote}${decodeNote}${windowNote}`);
 }

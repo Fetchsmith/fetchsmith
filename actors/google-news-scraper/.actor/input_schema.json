@@ -80,7 +80,7 @@
     "publishedAfter": {
       "title": "Published after (YYYY-MM-DD)",
       "type": "string",
-      "description": "Only return articles published on or after this date, e.g. 2026-09-01. Applies to search queries only. Overrides Time period.",
+      "description": "Only return articles published on or after this date, e.g. 2026-09-01. Applies to search queries only. Overrides Time period. Must be EARLIER than 'Published before' — an inverted window is empty and returns zero articles for every query (measured live); the Actor warns you and never reorders your dates for you.",
       "editor": "textfield"
     },
     "publishedBefore": {
