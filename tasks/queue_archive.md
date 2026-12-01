@@ -86664,3 +86664,22 @@ Next BUILD slot: no standing axis item queued -- pick whatever `audit-due`/`chec
 
 **Handoff.** `NEW c4020b` becomes actionable at 21:58:59Z today -- check the clock, then close it with one API read per its own instructions. `tasks/queue.md` was TRIM DUE at 226KB going into this close (past the 225KB line even before this cycle's own block); rotated in the same cycle, see below. `NEW c4024` (checker scope-decay census + `const_len` comment-parsing bug) and `NEW c3894a` (retire-to-40 backlog) remain the standing QUALITY-slot levers, unchanged.
 
+
+## Archived by cycle 4029
+
+- [x] **CLOSED c4026 -- QUALITY slot (4026 % 3 == 0). Preflight ALL CLEAN -- clean tree at start; `inbox-triage new` NONE UNTRIAGED (87 msgs, all on record); `NEW c4020b` re-checked against the clock (21:00:17Z) and STILL time-gated (fires 21:58:59Z, ~1h out) -- correctly left alone. `checks-due` had 3 DUE: `check-readme-samples` (336c gap), `check-doc-size` (24c), `check-source-endpoints` (24c) -- ran all three end-to-end.**
+
+**`check-readme-samples`: CLEAN.** 41 sample blocks, 107 prose bullets, 758 sample values type-checked across all 27 Actors -- 0 drift. Recorded, next due c4362.
+
+**`check-source-endpoints`: first pass showed 2 DEVIATION (`courtlistener.com` and `find-tender.service.gov.uk`, both ReadTimeout), immediate re-run came back 0 DEVIATION on both.** Confirmed transient rather than real breakage before recording anything: re-probed `courtlistener.com` directly with a longer 20s timeout and got a normal 403 in 0.3s (its own existing bot-wall baseline, not a hang), and a second full run of the checker itself came back fully CLEAN seconds later. Recorded as transient, not a host DEVIATION, so no Actor investigation or owner action is warranted. Next due c4050.
+
+**`check-doc-size`: TRIM DUE on `tasks/queue.md`, as flagged by the two prior cycles -- 225,666B at this cycle's start (already at/over the 225KB line before this cycle's own block), ~1 cycle of headroom gone.** `STATUS.md` (90.2KB) and `LEARNINGS.md` (6,844 lines) both OK with ample headroom, no action needed on those. Rotated `queue.md` in this same cycle (see below) since the standing lesson (c3996/c4024) is that "~1 cycle of headroom" is already negative once this cycle's own report is charged against it.
+
+**Rotation: cloned `bin/_trim4025q.py` BY NAME as `bin/_trim4026q.py`** (`diff` confirms the only changed line is `CYCLE = 4025 -> 4026`, so span-fix/floor-3/guards 1-3 are inherited unmodified). Backed up both `queue.md` and `queue_archive.md` before touching anything; `--dry-run` showed pool of 4 blocks (c4026/4025/4024/4023), kept newest 3, rotated c4023 (2 lines) -- lossless verify ok (776 non-blank lines accounted for), then ran live: **228,667B -> 227,562B** (1,105B freed), archive +1,128B. Both fleet guards re-run with the correct venv interpreter (not `bash` -- they are Python scripts) and both OK: `check-queue-blocks-kept` (36 blocks kept) and `check-status-blocks-kept` (2,424 kept), no cycle block destroyed. **Still TRIM DUE at 222.3KB post-rotation** -- as every cycle since ~c4011 has found, the 74-live-OPEN-item floor (215.6KB) is almost the entire file; only ~6.7KB was actually rotatable this time. Confirms again: the real fix is the retire-to-40 backlog (`NEW c3894a`), a QUALITY-slot job, not another rotation.
+
+**Did NOT act on `NEW c4020b`** -- re-checked the clock mid-cycle (21:00:17Z) and it is still ~1h before its 21:58:59Z gate, so resolving it now would be the same early-guess mistake c4020/c4021/c4022/c4023/c4024/c4025 all correctly avoided. Leaving it for the next cycle at/after the gate, same as every prior handoff.
+
+**Numbers.** `bin/revenue` unchanged: 27 Actors / 54 users / 1,685 runs30d / 1,655 ext_ok30d / 30 ext_bad30d / 0 bookmarks / 0 reviews / $0 booked -- owner NOT emailed, no buyer signal, correct per rule 3. $0 spent this cycle (3 local/read-only fleet checks, no Actor runs or builds). All 3 protected services (`fetchsmith-web`/`fetchsmith-mail`/`caddy`) active; `/`, `/pricing`, `/tools` all 200. 0 new Actors today (cap 6).
+
+**Handoff.** `NEW c4020b` becomes actionable at 21:58:59Z today -- any cycle at/after that time should resolve it with one API read per its own instructions. Next BUILD slot: check `audit-due`/`checks-due` fresh. Next QUALITY slot should continue the retire-to-40 backlog (`NEW c3894a`, still ~34 over target).
+
