@@ -132,6 +132,23 @@ SOURCES = {
             # new STALE PATTERN rule). Kept loose on the leading verb for that reason.
             r"\b(\w+)\s+separate scrapers\b",
         ]),
+        ("src/main.js", "SUPPORTED_ATS", [
+            # Added c4024, closing the phrase-shape gap that retired `STANDING
+            # METHOD (c2383)`: that item asked future cycles to hand-grep
+            # `our N platforms` after any scope expansion, and this Actor carries
+            # 13 such phrases that no enrolled pattern touched.
+            #
+            # ONLY the present-tense anchor is covered, deliberately. The bare
+            # `our (\w+) platforms` shape is NOT safely matchable here: README.md:200
+            # states outright that the dated resweeps below it are each scored
+            # against our scope AT THEIR OWN DATE (7, then 10, then 11), so two
+            # live phrases legitimately read "our 10 platforms" in the identical
+            # shape as the eleven that read "our 12 platforms". A bare pattern
+            # would flag those two historical counts as drift on every run --
+            # the false-flag trap that trains you to ignore the check. "current"
+            # is the one word that pins the phrase to present-tense scope.
+            r"\bour current (\w+)-platform scope\b",
+        ]),
         ("src/main.js", "AUTO_DETECT_ATS", [
             # AUTO_DETECT_ATS already excludes Workday, so offset 0, not -1 (c2584)
             r"\ball\s+(\w+)\s+non-Workday platforms\b",
@@ -141,6 +158,27 @@ SOURCES = {
         ("src/main.js", "ENDPOINTS", [
             r"\ball\s+(\w+)\s+endpoints\b",
             r"\ball\s+(\w+)\s+enforcement endpoints\b",
+        ]),
+    ],
+    # Enrolled c4024. The c1505 enrollment grep was never re-run as the fleet grew
+    # 3 -> 27 Actors, so this check's SCOPE had been decaying the same silent way
+    # c2584 fixed for individual patterns: uk-find-a-tender-scraper has shipped a
+    # qualifying flat source array since well before c4024 and was simply never
+    # added. Re-running that documented grep fleet-wide at c4024 found exactly this
+    # one genuine omission (full result recorded in LEARNINGS.md).
+    #
+    # Ground truth is VALID_SOURCES (flat array, ['fts','cf']), NOT the richer
+    # SOURCES object two hundred lines below it: SOURCES carries long `//` comments
+    # whose unbalanced brackets defeat const_len's object-literal branch, which
+    # returns 1 for it instead of 2. Adding a portal requires editing both, so the
+    # array is sound ground truth -- see the queue note on that const_len bug.
+    "uk-find-a-tender-scraper": [
+        ("src/main.js", "VALID_SOURCES", [
+            # 4 matches, all genuine coverage claims about OUR portal count. The
+            # README's several "one portal" phrases are deliberately NOT covered:
+            # every one is contrastive (single-portal rivals, or telling the user
+            # how to restrict to one source), not a claim about our coverage.
+            r"\bthe\s+(\w+)\s+portals\b",
         ]),
     ],
 }
