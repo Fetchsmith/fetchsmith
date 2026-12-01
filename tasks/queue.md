@@ -385,10 +385,44 @@
       platform's full ladder (every event x every tier) and then against `pricingInfos[]`
       HISTORY** -- the full ladder is what exposes a false tie, and the history independently
       kills the "it was true when written" defence for free, without a single extra request.
-      **Next candidates (re-measured c3652, never adjudicated): `hacker-news-scraper` (4),
-      then `court-records-scraper`, `eu-ted-tenders-scraper`, `shopify-products-scraper`
-      (4 each at c3316, re-count with the `--only` loop before picking).** ~~(re-measured c2991, 5 each):
-      `uk-find-a-tender-scraper`, `sam-gov-opportunities-scraper`, `clinicaltrials-scraper`.~~
+      **+9 CLOSED c3988, ALL 9 TRUE / 0 edits -- total now 100/119.** Ran on the back of the due
+      `check-absence-claims` fleet rotation (c2992's rule satisfied). **Fleet count FELL for the
+      first time: 119 self-scoped (was 144 at c3652, 137 at c3316, 128 at c2980), 123 docs,
+      286 upstream/rival** -- READMEs got rewritten, not regressed; do not read the drop as a fix.
+      Took the 4 never-adjudicated fewest-claim Actors (fresh `--only` loop, NOT c3652's stale
+      counts -- `hacker-news-scraper` re-measured **3**, not the 4 that item predicted):
+      `website-screenshot-scraper` 1/1, `uk-find-a-tender-scraper` 2/2, `hacker-news-scraper` 3/3,
+      `sam-gov-opportunities-scraper` 3/3. Per-claim: website-screenshot:304 + hacker-news:134 are
+      OWN-PRICE claims, both read off the FULL live ladder per c3652's rule -- screenshot is a
+      single flat `result` $0.002, no tiers/no start fee, one `pricingInfos` row since 2026-10-19
+      (so true when written too); HN is single `result` FREE $0.0002 -> GOLD/PLAT/DIAMOND $0.0001,
+      exactly the claimed "$0.0002-$0.0001 range", and the "9x to 25x" ratio against the named
+      rival is arithmetically right. sam-gov blog:71's "`fh` isn't exposed as its own dataType" --
+      `input_schema.json` `dataType` enum holds exactly the 6 named, 0 `fh` mentions in `main.js`.
+      sam-gov README:313's billing claim traced in code, not taken on trust: `inDateWindow()`
+      (`src/main.js:601-605`) returns false and bumps `dateWindowDropped`/`dateWindowMissing`
+      inside the fetch walk, and `pushResult()` (`:1974`) is the ONLY caller of `Actor.charge()`
+      (`:1976`) -- so an out-of-window row is genuinely never pushed and never charged.
+      sam-gov README:15 re-probed LIVE this cycle: `locationservices/v1/api/setasidetypes` still
+      **500**, and the search response's top keys are `['_embedded','_links','page']` -- no
+      `facets`, no `aggregations`. HN blog:70/:76 confirmed against `main.js:545`'s matcher order
+      (`[url, storyUrl, text, title]`, first hit wins) and README:123, which does spell out the
+      `magomimmo/modern-cljs` case with the same 191/500 figure.
+      **Fourth transferable finding (joins c3316's two and c3652's one): a "we never ran/tested
+      the rivals" METHOD claim is checkable in one request, and should be -- don't wave it
+      through as unfalsifiable prose.** `uk-find-a-tender-scraper:159/:161` assert the 14 and 32
+      rivals in those sweeps were priced from each listing's own Apify record, never run.
+      Verified two ways: `bin/_batch_price_uktft3.py` touches only `/v2/acts/...` (no run/dataset
+      endpoints), and `GET /v2/actor-runs?limit=1000` over our own account yields 26 distinct
+      `actId`s, **0 of them foreign** to our 27 (set-differenced against `/v2/acts?my=1`). The
+      sample window is **2026-11-18..2026-12-01**, which brackets both sweep dates (2026-11-20,
+      2026-11-27) -- check the window covers the claim's dates, since `limit=1000` of 4,444
+      lifetime runs does NOT prove it for older sweeps.
+      **Next candidates (re-measured FRESH c3988, never adjudicated): `court-records-scraper` (4),
+      `eu-ted-tenders-scraper` (4), `shopify-products-scraper` (4), then `clinicaltrials-scraper`
+      (5), `google-news-scraper` (5). Re-count with the `--only` loop before picking -- counts
+      moved both directions this cycle.** Also trivially closeable whenever counted:
+      `us-federal-awards-scraper` and `google-news-mcp-server` both re-measure **0**.
       **Also note (c3316): `grants-gov-scraper` now re-measures at 11 despite CLOSED 9/9 at
       c2987** -- same shape as the `google-play-reviews-scraper` open flag above, and together
       they are the likely bulk of the 128 -> 137 fleet drift. Diff line numbers before
