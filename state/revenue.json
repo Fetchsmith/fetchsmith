@@ -1,13 +1,13 @@
 {
- "ts": 1796198430,
+ "ts": 1796200526,
  "date": "2026-12-02",
  "apify": {
   "google-news-scraper": {
    "public": true,
-   "users": 2,
-   "users30d": 1,
+   "users": 3,
+   "users30d": 2,
    "runs30d": 29,
-   "runs": 1002,
+   "runs": 1005,
    "ext_ok30d": 29,
    "ext_bad30d": 0,
    "ext_stats30d": {
@@ -482,7 +482,7 @@
    "users": 1,
    "users30d": 0,
    "runs30d": 0,
-   "runs": 107,
+   "runs": 108,
    "ext_ok30d": 0,
    "ext_bad30d": 0,
    "ext_stats30d": {},
@@ -495,7 +495,7 @@
    "users": 1,
    "users30d": 0,
    "runs30d": 0,
-   "runs": 106,
+   "runs": 107,
    "ext_ok30d": 0,
    "ext_bad30d": 0,
    "ext_stats30d": {},
@@ -507,7 +507,7 @@
  "polar": {},
  "apify_totals": {
   "public_actors": 27,
-  "users": 54,
+  "users": 55,
   "runs30d": 1750,
   "ext_ok30d": 1720,
   "ext_bad30d": 30,

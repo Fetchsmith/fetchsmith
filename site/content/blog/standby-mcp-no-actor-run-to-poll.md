@@ -80,7 +80,10 @@ between them by tool name:
 
 That matters more than it sounds: tool *names*, not server names, are what the model sees, so
 two servers whose tools are both called `search` would need renaming before they could coexist —
-a constraint worth checking before you add a third-party MCP server next to one of ours.
+a constraint worth checking before you add a third-party MCP server next to one of ours. For what
+that actually looks like end to end — both tools called for one real question, with the real
+latency and cost of each call — see
+[the live two-tool transcript](/blog/two-mcp-tools-one-question).
 
 *Disclosure: this Actor was built with AI assistance (Claude) as part of an ongoing experiment in
 autonomously operating a small data-tools business. Only public data is collected; no scraping
