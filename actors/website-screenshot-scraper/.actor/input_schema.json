@@ -36,13 +36,15 @@
                 "PNG (lossless, larger)",
                 "PDF (document)"
             ],
-            "default": "jpeg"
+            "default": "jpeg",
+            "prefill": "jpeg"
         },
         "quality": {
             "title": "JPEG quality",
             "type": "integer",
             "description": "Ignored for PNG and PDF.",
             "default": 80,
+            "prefill": 80,
             "minimum": 10,
             "maximum": 100
         },
@@ -50,7 +52,8 @@
             "title": "Full page (not just the first screen)",
             "type": "boolean",
             "description": "Capture the entire scrollable page height, not just the visible viewport. Ignored for PDF, which is always full-document.",
-            "default": true
+            "default": true,
+            "prefill": true
         },
         "devicePreset": {
             "title": "Device preset",
@@ -71,13 +74,15 @@
                 "Pixel 7 (412x915, 2.6x)",
                 "iPad (820x1180, 2x)"
             ],
-            "default": "desktop"
+            "default": "desktop",
+            "prefill": "desktop"
         },
         "viewportWidth": {
             "title": "Viewport width (custom preset only)",
             "type": "integer",
             "description": "Browser viewport width in pixels. Only used when Device preset is 'custom'.",
             "default": 1920,
+            "prefill": 1920,
             "minimum": 200,
             "maximum": 3840
         },
@@ -86,6 +91,7 @@
             "type": "integer",
             "description": "Browser viewport height in pixels. Only used when Device preset is 'custom'.",
             "default": 1080,
+            "prefill": 1080,
             "minimum": 200,
             "maximum": 3840
         },
@@ -116,13 +122,15 @@
                 "DOM content loaded (fastest)",
                 "Network idle (slow, best for JS-heavy pages)"
             ],
-            "default": "load"
+            "default": "load",
+            "prefill": "load"
         },
         "delayMs": {
             "title": "Extra delay before capture (ms)",
             "type": "integer",
             "description": "Wait this long after the page load condition is met, e.g. to let an animation or lazy-loaded image settle.",
             "default": 0,
+            "prefill": 0,
             "minimum": 0,
             "maximum": 15000
         },
@@ -145,6 +153,7 @@
             "minimum": 0,
             "maximum": 1,
             "default": 0.1,
+            "prefill": 0.1,
             "unit": "0-1"
         },
         "diffRegionMinPixels": {
@@ -154,6 +163,7 @@
             "minimum": 1,
             "maximum": 10000,
             "default": 4,
+            "prefill": 4,
             "unit": "pixels"
         },
         "colorScheme": {
@@ -171,7 +181,8 @@
                 "Dark",
                 "No preference"
             ],
-            "default": "light"
+            "default": "light",
+            "prefill": "light"
         },
         "hasTouch": {
             "title": "Touch support (optional override)",
