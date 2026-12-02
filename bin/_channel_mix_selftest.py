@@ -172,6 +172,28 @@ def main():
         got = cm.bucket(ua, "/")[0]
         check(f"truncation-shaped engine stays {want}: {ua[60:85]}", got == want, f"got {got}")
 
+    # --- 7. c4032a: named entries pulled out of the `bot`/`crawler`/`spider` catch-all -----
+    # keenablebot/shapbot/velenpublicwebcrawler/auctraleadbot stay in OTHER_BOT (measured as
+    # breadth-first site/feed/sitemap walks, not per-query fetches); azureai-searchbot moves
+    # to AI (near-1:1 IP:hit ratio, scattered single-article hits -- the per-query RAG shape).
+    for ua, want in (
+        ("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; KeenableBot/1.0; "
+         "+https://keenable.ai", "other_bot"),
+        ("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ShapBot/0.1.0",
+         "other_bot"),
+        ("Mozilla/5.0 (compatible; VelenPublicWebCrawler/1.0; +https://velen.io)", "other_bot"),
+        ("AuctraLeadBot/1.0 (+https://auctra.dev; research; respects robots)", "other_bot"),
+        ("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; AzureAI-SearchBot/1.0;",
+         "ai"),
+    ):
+        got = cm.bucket(ua, "/blog/some-post")[0]
+        check(f"c4032a: {ua[:28]!r} buckets as {want}", got == want, f"got {got}")
+    # Negative control: the generic catch-alls must still work for a UA that names itself
+    # only as a bare "bot"/"crawler"/"spider" with no more specific match above them.
+    check("c4032a: unnamed generic bot still lands in other_bot (catch-all intact)",
+          cm.bucket("SomeRandomCrawlerThing/1.0", "/")[0] == "other_bot",
+          f"got {cm.bucket('SomeRandomCrawlerThing/1.0', '/')}")
+
     # Counted, never hardcoded: a stale literal here would under-report its own coverage.
     print(f"\n{'ALL PASS' if not FAILS else 'FAILURES: ' + ', '.join(FAILS)}"
           f"  ({len(RAN) - len(FAILS)}/{len(RAN)})")

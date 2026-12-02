@@ -82,6 +82,13 @@ AI = [  # answer engines, LLM retrieval and AI training crawlers
     "applebot",                                         # Apple Intelligence/Siri (1652)
     "youbot", "cohere-ai", "diffbot", "ccbot",
     "google-extended", "googleother", "mistralai-user", "deepseekbot",
+    "azureai-searchbot",
+                  # c4032a: 22 hits/7d from 20 DISTINCT IPs (near 1:1 IP:hit), 13 distinct
+                  # hours, 0 /static/* fetches, each IP hitting one or two specific /blog/
+                  # articles and nothing else -- the per-query RAG-fetch shape (like
+                  # amazon-bedrock-knowledgebase above), not a crawler's few-IP breadth-first
+                  # walk. Name is also unambiguous: this is Microsoft's Azure AI Search
+                  # retrieval product, used by Copilot-class answer engines.
 ]
 SEARCH = [  # classic index-and-rank search engines
     "googlebot", "adsbot-google", "bingbot", "msnbot", "duckduckbot", "duckassistbot",
@@ -114,8 +121,41 @@ OTHER_BOT = [  # SEO/backlink/monitoring/directory crawlers -- neither a buyer n
     "geedoshopproductfinder",
                   # c3020: 69 hits/7d, shopping-catalogue crawler -- /robots.txt, /sitemap.xml,
                   # /, /tools/<slug>. Declares itself inside an otherwise-plain Chrome UA.
+    "keenablebot",
+                  # c4032a: 400 hits/7d -- the single biggest row inside the `bot`/`crawler`/
+                  # `spider` catch-all, 22 IPs, 108 distinct hours (steady, not bursty), 0
+                  # 404s, 0 /static/* fetches. Dominated by 81 hits to /feed.xml (RSS
+                  # polling) plus one-off hits to every /go/<slug> redirect and several
+                  # /blog/<slug> posts -- a breadth-first walk of the whole site graph
+                  # (feed + internal links), not per-query article fetches. keenable.ai is
+                  # an AI company, but the NAME is not evidence (same rule as
+                  # ai-data-product-radar above) and the BEHAVIOUR here fails the per-query
+                  # test, so this stays in OTHER_BOT, not AI.
+    "shapbot",
+                  # c4032a: 76 hits/7d, 7 IPs, only 5 distinct hours, 0 404s, 0 /static/*.
+                  # Visits dozens of distinct /blog/<slug> posts ONE TIME EACH plus
+                  # /sitemap.xml and /robots.txt -- a systematic full-site content crawl
+                  # (sitemap-driven), not a response to any specific query. Same
+                  # breadth-first-not-per-query test as keenablebot above.
+    "velenpublicwebcrawler",
+                  # c4032a: 25 hits/7d, 5 IPs, self-declared "crawler" in its own UA. Visits
+                  # /checkout-soon, /contact, /privacy, /terms, /tools, /blog -- a generic
+                  # whole-site indexing walk, textbook OTHER_BOT.
+    "auctraleadbot",
+                  # c4032a: 22 hits/7d, 1 IP, 1 hour, 81.8% 404. Probes only
+                  # company-info/team paths (/team, /leadership, /about-us, /people,
+                  # /company/team, /imprint...) that mostly don't exist on this site -- a
+                  # lead-generation scraper hunting for staff names, textbook "neither a
+                  # buyer nor a channel".
     "headlesschrome", "bot", "crawler", "spider",  # generic catch-alls LAST
 ]
+# c4032a: measured but NOT added below the catch-alls above (too little evidence, same bar
+# as the deliberately-excluded Mac truncated-UA entry near SCANNER_UA_EXACT) --
+# "xai-searchbot" (5 hits/7d, 1 IP, 1 hour, one hit was `/.env` -- a scanner-shaped path a
+# real search engine would never request, so the UA is unverified/possibly spoofed) and a
+# long tail of single-digit-hit UAs (oursignal, GAI-Research, RegistercheckBot,
+# AgentTrustBot, dulenobot, ibou-search, HaloBot, NetAPI, ArnorBot, readylist-scrapper,
+# CHPBot, each <15 hits/7d). Revisit any of these only if its count grows past ~50.
 # Vulnerability scanners, matched on the REQUEST PATH, not the UA (found cycle 2012).
 # Why path and not UA: these fleets spoof ordinary browser UA strings, so every one of
 # them landed in `unclassified` -- and they were the two biggest rows in the histogram the
