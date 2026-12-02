@@ -50,6 +50,7 @@
       "type": "string",
       "description": "mostRecent or mostHelpful scan Apple's feed in that order and deliver rows as found. favorable/critical scan under mostRecent, then buffer and re-order the whole scanned set by star rating before delivery (favorable = 5-to-1, critical = 1-to-5, newest first within a tied rating) — cannot be combined with watchLabel. Apple's feed is sometimes empty for one sort order and full for the other on the very same app — if mostRecent/mostHelpful returns nothing, the Actor automatically retries under the other one, and every row records which order it came from in 'sortUsed'.",
       "default": "mostRecent",
+      "prefill": "mostRecent",
       "enum": [
         "mostRecent",
         "mostHelpful",
@@ -63,6 +64,7 @@
       "type": "integer",
       "description": "Apple exposes up to 500 (10 pages of 50). Counted before the review filters (rating/keyword/length/votes/date) are applied — a low cap combined with a narrow filter can miss matches deeper in the feed (see README FAQ).",
       "default": 200,
+      "prefill": 200,
       "minimum": 1,
       "maximum": 500
     },
@@ -70,12 +72,14 @@
       "title": "Include app metadata",
       "type": "boolean",
       "description": "Attach app name, developer, average rating and rating count to every review.",
-      "default": true
+      "default": true,
+      "prefill": true
     },
     "maxResults": {
       "title": "Max results (total)",
       "type": "integer",
       "default": 2000,
+      "prefill": 2000,
       "minimum": 1,
       "maximum": 50000,
       "description": "Overall cap on the number of reviews across all apps and countries."
