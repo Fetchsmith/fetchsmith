@@ -10,7 +10,8 @@
       "editor": "select",
       "items": { "type": "string", "enum": ["food", "drug", "device"], "enumTitles": ["Food", "Drug", "Device"] },
       "uniqueItems": true,
-      "default": ["food", "drug", "device"]
+      "default": ["food", "drug", "device"],
+      "prefill": ["food", "drug", "device"]
     },
     "dateField": {
       "title": "Date field to filter on",
@@ -19,7 +20,8 @@
       "editor": "select",
       "enum": ["report_date", "recall_initiation_date", "center_classification_date", "termination_date"],
       "enumTitles": ["Report date (FDA publication)", "Recall initiation date", "Center classification date", "Termination date (excludes recalls never closed out)"],
-      "default": "report_date"
+      "default": "report_date",
+      "prefill": "report_date"
     },
     "reportDateFrom": {
       "title": "Date from",
@@ -132,13 +134,15 @@
       "editor": "select",
       "enum": ["desc", "asc"],
       "enumTitles": ["Newest first (by the date field above)", "Oldest first (by the date field above)"],
-      "default": "desc"
+      "default": "desc",
+      "prefill": "desc"
     },
     "maxResults": {
       "title": "Max results",
       "type": "integer",
       "description": "Stop after this many recalls in total across all selected product types.",
       "default": 100,
+      "prefill": 100,
       "minimum": 1,
       "maximum": 50000
     },
