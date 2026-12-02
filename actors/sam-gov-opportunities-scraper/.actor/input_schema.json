@@ -9,6 +9,7 @@
             "description": "Which SAM.gov public dataset to pull. **Contract opportunities** (default) returns solicitations/awards. The three **wage determination** options return the Department of Labor determinations SAM.gov publishes: **Davis-Bacon Act** (construction, ~85k records), **Service Contract Act** (services, ~2.7k) and **Collective Bargaining Agreement** (~108k). Wage-determination modes support the keyword, state, active-only and max-results filters only — NAICS, set-aside, notice type, organization and detail enrichment are opportunity-only and are ignored (with a log warning) if set. They return the determination index (which determination applies to which state/counties, its revision and whether it is current), not the per-occupation hourly rate tables. **Assistance listings (CFDA)** returns the Catalog of Federal Domestic Assistance — federal grant/loan/direct-payment programs (~7.4k, ~2.9k currently active) — with objective, eligibility, funding-obligation history and agency contact per program. Supports keyword, organization, active-only and max-results only — NAICS/set-aside/notice-type/state are opportunity-only and ignored here (assistance-listing programs are nationwide, not filtered by place of performance). **Exclusions** returns SAM.gov's federal debarment/suspension list, restricted to organizations only (firms, vessels and special entity designations — ~35.2k records) — it never returns the individual-person exclusion records SAM.gov also publishes, to avoid shipping a people-search product; see the README for detail. Supports keyword (entity name) and organization only — NAICS/set-aside/notice-type/state/active-only are ignored (state is applied server-side but returns zero matches on this index; active-only has no effect on it at all).",
             "editor": "select",
             "default": "opportunities",
+            "prefill": "opportunities",
             "enum": [
                 "opportunities",
                 "wage-determinations-dbra",
@@ -30,7 +31,8 @@
             "title": "Keyword",
             "type": "string",
             "description": "Searched against opportunity title/description. For wage determinations it matches the determination's reference number (e.g. \"AK20260001\"), NOT trades or occupations. For assistance listings it matches title/objective/program number. For exclusions it matches the excluded entity's name. Leave empty for all. Defaults to \"contract\" for opportunities so a first test run never returns 0 rows; other data types default to empty.",
-            "editor": "textfield"
+            "editor": "textfield",
+            "prefill": "contract"
         },
         "naicsCodes": {
             "title": "NAICS codes",
@@ -144,7 +146,8 @@
             "title": "Active records only",
             "type": "boolean",
             "description": "Only return records SAM.gov currently flags active (for wage determinations: currently in force, i.e. not superseded by a later revision; for assistance listings: the program is currently active, ~2.9k of ~7.4k). Has no effect on exclusions — SAM.gov's exclusions index does not support server-side active-status filtering; check each row's own isActive/terminationDate fields instead. IMPORTANT: this is ON BY DEFAULT and, combined with Watch mode's \"also alert on lifecycle/deadline changes\", makes the active → inactive/awarded transition structurally unreportable — once a row goes inactive it stops matching the query entirely, so the change is never seen. Set this to false on any watchChanges run where you need that transition; see the README FAQ \"don't filter on the field you're watching\".",
-            "default": true
+            "default": true,
+            "prefill": true
         },
         "enrichDetail": {
             "title": "Enrich with detail call",
@@ -178,6 +181,7 @@
             "type": "integer",
             "description": "Stop after this many opportunities. SAM.gov's own search backend caps result depth at 10,000 for any single query — narrow keyword/filters to go deeper.",
             "default": 200,
+            "prefill": 200,
             "minimum": 1,
             "maximum": 10000
         },

@@ -22,6 +22,10 @@
             "default": [
                 "fts",
                 "cf"
+            ],
+            "prefill": [
+                "fts",
+                "cf"
             ]
         },
         "stages": {
@@ -48,6 +52,9 @@
             },
             "default": [
                 "tender"
+            ],
+            "prefill": [
+                "tender"
             ]
         },
         "updatedWithinDays": {
@@ -55,6 +62,7 @@
             "type": "integer",
             "description": "Only return notices published or updated in the last N days. Notices come back newest first.",
             "default": 7,
+            "prefill": 7,
             "minimum": 1,
             "maximum": 365
         },
@@ -126,6 +134,7 @@
             "type": "integer",
             "description": "Stop after this many notices.",
             "default": 100,
+            "prefill": 100,
             "minimum": 1,
             "maximum": 5000
         },
