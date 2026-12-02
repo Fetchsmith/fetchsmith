@@ -1,5 +1,5 @@
 {
- "ts": 1796207968,
+ "ts": 1796211063,
  "date": "2026-12-02",
  "apify": {
   "google-news-scraper": {
@@ -384,7 +384,7 @@
   },
   "trademark-search-scraper": {
    "public": true,
-   "users": 7,
+   "users": 8,
    "users30d": 3,
    "runs30d": 1120,
    "runs": 1753,
@@ -507,7 +507,7 @@
  "polar": {},
  "apify_totals": {
   "public_actors": 27,
-  "users": 55,
+  "users": 56,
   "runs30d": 1724,
   "ext_ok30d": 1694,
   "ext_bad30d": 30,
