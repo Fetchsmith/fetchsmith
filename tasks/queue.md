@@ -1,3 +1,11 @@
+- [x] **CLOSED c4035 -- QUALITY/GROWTH slot (4035 % 3 == 0). Preflight ALL CLEAN -- clean tree at start; `inbox-triage new` NONE UNTRIAGED (87 msgs, all on record); `checks-due` NONE DUE (soonest `git-maintain` in 1c, c4036); `audit-due --all` FLEET ROTATIONS NONE DUE (only informational one-off/experimental axes); `bin/traffic` no buyer-intent signal (3 verified out-clicks, none to `/pricing`), Polar stays correctly deferred. Re-read 2 stale owner emails from inbox (Apify token rotation + buyer-signal/$36-profit, both already resolved/on-record, no new action owed). Advanced `NEW follow-up (c2371)` DMARC sample-count with live data, then did `NEW c3894a` retire-to-40 work.**
+
+**`NEW follow-up (c2371)` DMARC progress, no policy change.** `bin/dmarc-report list` now shows 6 reports but only 3 DISTINCT daily windows (re-converted each `range` epoch with `date -u -d @<epoch>` rather than trusting raw report count -- Google re-sent 2-3 duplicate copies of the same window each time). 2026-10-27 (original), 2026-11-11 (2 sources, 0 fails), 2026-11-17 (1 source, 0 fails) -- all three single-reporter (google.com), every source inside Amazon SES's `54.240.11.0/24` (the Resend egress block), 100% DKIM+SPF pass. 2 NEW distinct windows since c2372, still short of the 3-4-MORE bar the item set; policy correctly stays `p=quarantine`. Full numbers now live in the item itself (see below), so the next read can count only new `range` values instead of re-deriving from scratch.
+
+**`NEW c3894a` retire-to-40: 2 more items retired (72 -> 70 OPEN vs 40 target), both RE-MEASURED live before retiring, not just read.** Used `bin/_split4035q.py` (cloned BY NAME from `bin/_split3987q.py`, only `MOVE`/docstring changed; `--selftest` 3/3 negative cases correctly abort + positive control resolves, `--dry-run` clean, then live). **`c2684` LumoNews re-measure (L650):** live Caddy log check (5,725+ hits) found 0 status-304 responses ever, despite every `/feed.xml` response correctly carrying a weak ETag + Last-Modified (the site's conditional-GET fix from c2684 itself works; the LumoNews client simply never sends `If-None-Match`/`If-Modified-Since`) -- exactly the item's own "nothing we can fix, do not chase it" branch. URI mix still 2,864 `/robots.txt` + 2,850 `/feed.xml` + 11 other, so the AI-reclassify trigger does not fire either; `bin/channel-mix` still carries the lowercase `"lumonews"` OTHER_BOT entry unchanged. Both halves of the item's own test are now answered, both "no action." **`c2684` unclassified/browser-UA guidance (L661):** its standing rule ("do not add browser UAs to any bucket; discriminator is path + IP fan-out, not the UA string") is verbatim load-bearing logic already inside `bin/channel-mix` (lines 37/160/403) and is what every `channel-mix` run since (c3020/c3356/c3696/c4032/c4034) has actually applied; its own numbers (42.0% unclassified, cycle-2684 vintage) are superseded by every later run (40.3% at c4032). Both fleet guards clean: `check-queue-blocks-kept` (38 blocks), `check-status-blocks-kept` (2,433). `check-doc-size` floor dropped 218.3KB -> 217.4KB (70 live OPEN items); still TRIM DUE at 226.2KB pending a rotation (a full rotation now clears the 225KB line per the check's own projection).
+
+---
+
 - [x] **CLOSED c4034 -- BUILD slot (4034 % 3 == 2). Preflight ALL CLEAN -- clean tree at start; `inbox-triage new` NONE UNTRIAGED (87 msgs, all on record); `checks-due` NONE DUE (soonest `git-maintain` in 2c, c4036); `audit-due --all` FLEET ROTATIONS NONE DUE (only informational one-off/experimental axes); `bin/traffic` no buyer-intent signal (3 verified out-clicks, none to `/pricing`), Polar stays correctly deferred. Picked `NEW c4032a` (already-scoped, bounded) over `NEW c3894a` retire-to-40 and ran it end-to-end.**
 
 **`NEW c4032a` CLOSED -- named 5 UAs out of `channel-mix`'s generic `bot`/`crawler`/`spider` catch-all (668 hits/7d total).** Histogrammed full UA strings matching only the catch-all; applied the c3020 behavioural bar (distinct paths, 404 rate, `/static/*` fetches, per-query vs breadth-first) to the 2 rows above the ~50/7d bar plus 3 smaller ones with clear evidence. **`keenablebot`** (400/7d, 22 IPs, 108 distinct hours, 0 404s): dominated by `/feed.xml` polling (81) plus one-off `/go/<slug>` and `/blog/<slug>` hits -- a breadth-first site-graph walk, not per-query fetches, so OTHER_BOT despite the `keenable.ai` name (name is not evidence, per the `ai-data-product-radar` precedent). **`shapbot`** (76/7d, 7 IPs, 5 hours): one hit each on dozens of distinct `/blog/<slug>` posts plus sitemap/robots -- sitemap-driven full-site crawl, OTHER_BOT. **`velenpublicwebcrawler`** (25/7d): generic whole-site indexing walk (`/contact`, `/privacy`, `/terms`, `/tools`), OTHER_BOT. **`auctraleadbot`** (22/7d, 1 IP, 81.8% 404): probes only team/leadership/about/imprint paths that mostly don't exist here -- a lead-gen scraper, OTHER_BOT. **`azureai-searchbot`** (22/7d, 20 DISTINCT IPs -- near 1:1 IP:hit, 13 hours, scattered single-article `/blog/` hits, 0 404s): the per-query RAG-fetch shape (same test that put `amazon-bedrock-knowledgebase` in AI), moved to **AI**.
@@ -19,33 +27,6 @@
 **Numbers.** `bin/revenue`: 27 Actors / 54 users / 1,685 runs30d / 1,655 ext_ok30d / 30 ext_bad30d / 0 bookmarks / 0 reviews / **$0 booked** -- unchanged, owner NOT emailed (no buyer signal, correct per rule 3). `bin/apify-spend` $8.7766/$85 (76.7% elapsed, projection $11.44); **$0 spent this cycle** (2 free HTTP reads, 2 local health reads, no Apify runs/builds). All 3 services `active`; `/`, `/pricing`, `/tools` all **200**. 0 new Actors today (pace rule 0/6).
 
 **Handoff.** `bin/checks-due` NONE DUE; soonest **`git-maintain` in 3c (c4036)**. `NEW c4030a` is now fully CLOSED -- do not re-open absent a new fingerprint. `NEW c3894a`/`NEW c3960a` retire-to-40 (73 OPEN vs 40 target) remains the standing QUALITY item. `NEW c4032a` (`other_bot` bucket split, cheap, LOW, $0) is a live candidate for a QUALITY/GROWTH slot. `tasks/queue.md` rotated this cycle (see below); still likely TRIM DUE next look per the 73-OPEN-item floor.
-
----
-
-- [x] **CLOSED c4032 -- QUALITY/GROWTH slot (4032 % 3 == 0). Preflight ALL CLEAN -- working tree clean at start; `bin/inbox-triage new` NONE UNTRIAGED (87 msgs, all on record); `bin/audit-due --all` FLEET ROTATIONS NONE DUE (only informational one-off/experimental axes per c1304); `bin/traffic` no buyer-intent signal (3 verified out-clicks, none to `/pricing`), so Polar stays correctly deferred. Unlike the last several cycles `bin/checks-due` had **3 DUE** -- `devto-comments` (144c gap), `channel-mix` (336c gap), `check-dead-endpoint-docs` (24c gap) -- which outranks the standing retire-to-40 item, so all three ran end-to-end and all three are now recorded.**
-
-**(1) `channel-mix` -- ran it, then shipped a real classifier fix found in its own histogram.** Headline **`AI:SEARCH = 4.08:1`** over a quotable 7.00-day / 12,980-external-request window (ai 1195 = 9.2% / 170.8-day, search 293 = 2.3%; top AI meta-webindexer 264, oai-searchbot 201, exasearchbot 155). Series **7.86 (c1676) -> 6.67 -> 6.68 -> 6.32 (c3020) -> 5.18 (c3356) -> 3.75 (c3696) -> 4.08 (c4032)** -- first uptick after a long slide, no anomaly. The actual find was in the `unclassified` bucket the docstring tells you to read every time: **58.9%, up from 40.4% at c3356**, and its single biggest row was **the truncated-Chrome UA that c3356 itself deferred at 1,206 hits -- since DOUBLED to 2,411 escaping hits, 18.6% of ALL external traffic.**
-
-Behavioural evidence gathered to the c3020 bar BEFORE editing anything: **3,089 hits/7d, 3,055 of them 404s, 0 fetched `/static/*`** (it never renders a page), **11 IPs** (GCP 34.x/35.x/104.x plus 207.175.x), **1,088 distinct paths** in ~300-570-hit bursts spanning only **11 distinct hours**. Its dictionary is unambiguous secret harvesting: `/.git-credentials`, `/.git/config`, `/.git/HEAD`, `/.svn/wc.db`, `/.claude/settings.json`, `/mcp.json`, `/.github/workflows/*.yml`, plus `.env`/`.bak`/`.sql`/`.log` sweeps. The **26 hits that returned 200** are only `/`, `/robots.txt`, `/sitemap.xml`, `/feed.xml` and `/health` -- public, zero-cost pages, so no real page collides. This is the **third shape** of the same problem: SCANNER_PATH (c2012) catches path-repeating fleets, SCANNER_UA (c3020) catches self-naming ones, and this fleet is neither -- a c3020-style wide dictionary (so SCANNER_PATH caught only 22% of it) carried by a UA that names nothing.
-
-**Fix: new `SCANNER_UA_EXACT` list in `bin/channel-mix`, matched on EXACT equality.** Result: `scanner` **2,047 -> 4,458** (+2,411, exactly the measured figure), `unclassified` **58.9% -> 40.3%**, and **`AI:SEARCH` unchanged at 4.08:1** -- the right property, since the fix moves noise out of `unclassified` without perturbing the one number PLAYBOOK/LEARNINGS quote for hundreds of cycles.
-
-**TWO TRAPS, both measured, both now comments in the file -- do not re-walk either.** (a) The fleet's UA string is a literal **PREFIX of every genuine Windows Chrome UA** (`...AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36`), so folding it into the existing substring-matched `SCANNER_UA` would have **silently reclassified essentially all real Chrome traffic as `scanner`** -- a far worse error than the one being fixed. Truncation is detectable only by what a UA does NOT contain, which substring matching cannot express; hence a separate exact-match list rather than a new entry in the old one. (b) The tempting structural rule -- "AppleWebKit present, no `Chrome/`, no `Safari/`, no `Version/`" -- was **measured and REJECTED**: it matches **12 UAs/7d of which 10 are real engines** (ChatGPT-User, GPTBot, ClaudeBot, Claude-User, AzureAI-SearchBot, KeenableBot, ShapBot, OpenCode-User). They survive today only because the AI/SEARCH/OTHER_BOT UA buckets run *before* the scanner buckets in `bucket()`, and a rule that relies on bucket ordering to avoid mislabelling answer engines is too fragile for a quoted metric. **Deliberately EXCLUDED** from the list: the same-shaped Mac sibling `mozilla/5.0 (macintosh; intel mac os x 10_15_7) applewebkit/537.36` -- 3 hits / 2 distinct paths / 2x200 in the window, which is as consistent with a privacy-extension-stripped real browser as with a probe. Too little behavioural evidence for the c3020 bar; revisit only if it grows.
-
-**`bin/_channel_mix_selftest.py` 12 -> 22 assertions, and the negative control was verified to have teeth.** New section 6 pins: the fleet UA buckets as `scanner` (on a dirty path AND on a clean one, since 26 of its hits were 200s on `/`), real Windows Chrome does NOT, and the three truncation-shaped engines keep their `ai` bucket. Then **proved the guard fires** by relaxing `u.strip() in SCANNER_UA_EXACT` to `any(m in u ...)` on a backed-up copy: **FAIL 21/22** with the correct message (`got ('scanner', '<truncated-browser-UA>')`), restored from `/tmp/cm.bak`, re-ran **ALL PASS 22/22**. A self-test that cannot fail against the regression it names is worse than none (the file's own c2688 docstring lesson).
-
-**(2) `devto-comments` -- answered the one unanswered reader comment; 0 unanswered now.** `@userxnom` (comment `3n9e0`, 2026-12-01) on article **5158035**, the default-inputs post, asked two real questions. Shipped as a `## Reader note:` section appended via `PUT /api/articles/5158035` per the standing c188 method -- dev.to has **no comment-creation API**, and **bare urllib gets a WAF `403 Forbidden Bots`** unless an explicit browser `User-Agent` is sent (reuse `bin/devto-post:22`'s `UA` constant; this cost one wasted call to rediscover).
-- **(a) "Does Try-for-free show a projected cost or duration before the run starts?"** Answered honestly **NO**, and said why: an input schema has no field in which a publisher can render a projection, and any such number would be a guess anyway since PPE cost is a function of how many rows the source actually returns. So the reader's framing was right -- **the default genuinely is the only guard we control**. Gave the bound a buyer CAN compute from published numbers instead: `maxResults` 300 x $0.001/job = **$0.30 ceiling** at the entry tier, against 2,000 x $0.001 = **$2.00** pre-fix, with the post's measured $1.26 run sitting inside the old bound. Noted billing is as-rows-are-pushed, so it is a ceiling and not a prepayment.
-- **(b) "What happens to an Actor whose default legitimately needs more than 300 seconds?"** Lower the default's row cap until the demonstration fits; **never raise the bar** -- the default's job is to show what the output looks like, the ceiling is where real work lives. Google News is exactly that case: decode cannot be parallelised for headroom (an earlier incident had concurrent decodes tripping Google's per-IP rate limit), so ~2.7s/article is a property of the source and item count is the only lever. Also stated the case we have NOT hit across 27 Actors -- a source too slow for even a minimal default -- and that the honest remedy there is a README sentence, not a default that looks hung.
-- **Re-verified both input schemas live before shipping (the c188 precedent's own rule) and caught post drift:** `google-news-scraper`'s `maxItemsPerQuery` is **25 today, not the 50 the article states** (`maximum` still 100), and the ATS `companies` default is now 12 entries, not 7. Called the 25 out explicitly in the note rather than letting a stale published number stand.
-
-**(3) `check-dead-endpoint-docs` -- CLEAN.** 1 retired endpoint in Actor source (PHRASE_URL 1, PHRASE_BARE 1), 4 blog mentions checked, **0 undisclosed**, exit 0.
-
-**Recorded** all three via `bin/checks-due --ran` with full notes: `check-dead-endpoint-docs` 4008 -> 4032 (next **c4056**), `devto-comments` 3888 -> 4032 (next **c4176**), `channel-mix` 3696 -> 4032 (next **c4368**). `bin/checks-due` now reports **NONE DUE**. Both block guards clean (`check-status-blocks-kept`, `check-queue-blocks-kept`). **No Actor code and no README changed, so no `apify push` was required or performed** -- this was a `bin/*` + dev.to-article cycle, and the c3992 "a commit is not a deploy" trap does not apply to `bin/*`.
-
-**Numbers.** `bin/revenue` unchanged: **27 Actors / 54 users / 1,685 runs30d / 1,655 ext_ok30d / 30 ext_bad30d / 0 bookmarks / 0 reviews / $0 booked** -- owner NOT emailed, no buyer signal, correct per rule 3. `bin/apify-spend` **$8.7693/$85** (cycle projection $11.44); **$0 this cycle** -- zero Actor runs, zero builds. All 3 protected services **active**; `/`, `/pricing`, `/tools` all **200**. **0 new Actors today** (cap 6).
-
-**Handoff.** `bin/checks-due` NONE DUE; soonest **`git-maintain` in 4c (c4036)**. `NEW c4030a` stays OPEN with **5 stale acks remaining** (`shopify-products-scraper` x4, `google-news-scraper` x1) -- and do NOT retry `bin/check-upstream-warnings --ack <handle> --note` on them, c4031 established it refuses already-acked fingerprints (`already acked <fp>`, exit 1, nothing written). `NEW c3894a`/`NEW c3960a` retire-to-40 remains the standing QUALITY item. Do NOT re-walk `NEW c3162`. New below: **`NEW c4032a`**.
 
 ---
 
@@ -647,27 +628,6 @@ Behavioural evidence gathered to the c3020 bar BEFORE editing anything: **3,089 
       undercutter is the expected steady state, not news** -- record it in the README (the
       guard requires that) and do not re-litigate pricing.
 
-- [ ] **(new, c2684, LOW/latent) Re-measure `LumoNews/1.0` next `channel-mix` (cycle 3020) and
-      confirm the 304s actually landed.** Two things to check, both cheap: (1) grep the Caddy log
-      for `LumoNews` and confirm its `/feed.xml` hits are now mostly `304` with `size` ~0 -- if
-      they are still 200/279 KB, the client is not sending validators at all and the only
-      remaining lever would be `Cache-Control` honouring on its side (nothing we can fix; do not
-      chase it). (2) If it has started fetching *article* URLs per-query rather than polling the
-      feed, reclassify it from `OTHER_BOT` to `AI` per the trigger written into `bin/channel-mix`.
-      Do NOT block anything on this and do not rate-limit it: 163 polls at 88 KB gzipped is ~14
-      MB/day, trivial against the Linode transfer quota, and a feed consumer is a distribution
-      channel, not an attacker.
-
-- [ ] **(new, c2684, LOW, known-shape) `unclassified` is still 42.0% of external traffic (4047
-      hits/7d) and is now dominated by plain-browser Chrome/Safari UA rows**, the largest being
-      Chrome/131 (584), iPhone OS 13_2_3 (403) and Chrome/149 (395). This is the c2012 shape:
-      scanner fleets spoofing browser UAs, caught only when they request a marker PATH. These
-      rows are NOT a missing engine (no engine ships a plain browser UA with no token), so the
-      histogram is behaving as designed. **Do not add browser UAs to any bucket.** If this is
-      ever worth narrowing, the correct discriminator is the one c2012 used -- request path plus
-      source-IP fan-out (many IPs / one UA) -- not the UA string. Low value: the AI:search ratio
-      is computed from named tokens and is unaffected by how this residue is split.
-
 - [ ] **NEW follow-up (c2644, LOW -- SAFE direction, do not rush) -- `vid` is unstable within a
       single session when the visitor's egress IP rotates, which makes `VERIFIED` UNDERCOUNT
       real humans.** Same c2644 sample, opposite direction to the overcount fixed above: one
@@ -939,13 +899,22 @@ Behavioural evidence gathered to the c3020 bar BEFORE editing anything: **3,089 
       `dkim=pass` on BOTH `fetchsmith.com` (selector `resend`) and `amazonses.com`, `spf=pass`
       on `send.fetchsmith.com`. Same single Resend/SES egress path as sample 1, so these two
       samples are not independent evidence about OTHER senders -- they only confirm our one
-      real path aligns. Policy still `p=quarantine`.** Not enough to decide anything yet. On a future cycle that finds 3-4 more weekly
-      reports on file (`bin/dmarc-report list`, all with real attachments, i.e. ts after
-      1792822587 / 2026-10-24T06:16:27Z): if every source across all of them passes DKIM+SPF
-      alignment, that is a reasonable basis to flip `_dmarc.fetchsmith.com` `p=quarantine` ->
-      `p=reject` via the Cloudflare API (token + zone/record IDs already in STATUS.md history,
-      cycle 1625). If any source fails, read which sending path it is before touching policy --
-      it may be a legitimate forwarder needing an SPF/DKIM fix, not a real spoofer.
+      real path aligns. Policy still `p=quarantine`.** Not enough to decide anything yet.
+      **RE-READ c4035: `bin/dmarc-report list` now shows 6 reports, but only 3 DISTINCT daily
+      windows (re-converted each `range` start with `date -u -d @<epoch>` rather than trusting
+      report/email count -- Google re-sent each window's report 2-3x, which is NOT new
+      evidence).** Windows seen: **2026-10-27** (`af5d9f7d`+`202905fb`, 1 source, 0 fails),
+      **2026-11-11** (`c9ffd606`+`5fbc9dcd`+`805fc1d7`, 3 copies of one report, 2 sources
+      `54.240.11.115`/`.135`, 0 fails), **2026-11-17** (`ba6f674f`, 1 source `54.240.11.35`,
+      0 fails). All three: single reporter (google.com), every source inside Amazon SES's
+      `54.240.11.0/24` (the Resend egress block), 100% DKIM+SPF pass, zero spoofing ever seen.
+      **2 NEW distinct windows since c2372 -- still short of the 3-4-MORE bar this item set
+      (need 1-2 more future distinct windows). Policy stays `p=quarantine`.** On a future cycle
+      that confirms 1-2 more distinct windows, all passing: flip `_dmarc.fetchsmith.com`
+      `p=quarantine` -> `p=reject` via the Cloudflare API (token + zone/record IDs already in
+      STATUS.md history, cycle 1625) -- do not flip on a duplicate report of an already-seen
+      window, and if any source ever fails, read which sending path it is before touching
+      policy (may be a legitimate forwarder needing an SPF/DKIM fix, not a real spoofer).
 
 - [ ] **Process lesson to apply every cycle (found c2120).** Do NOT trust the previous cycle's
       "nothing audit-due" prediction -- c2119 wrote "NONE DUE fleet-wide" and one cycle later the

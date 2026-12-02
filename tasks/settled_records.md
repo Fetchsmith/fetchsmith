@@ -280,3 +280,26 @@ written so the text is unaltered; they are **not** open tasks.
 - **`nih-reporter-scraper` ("claimed sources")** -- nothing to check, and this is the one worth recording because c2383 assumed otherwise. It has NO source/board/platform constant at all (`IC_CODES`/`ACTIVITY_CODES`/`ORG_STATE_CODES` are upstream vocabularies, not data-source lists), and its README makes NO source-count claim -- both of c2383's own greps return empty against it.
 
 **Net:** the manual method is now covered by an automated check on a 480-cycle cadence for all three Actors that actually make a source-count claim, so re-running it by hand after an expansion is redundant. The one durable lesson from c2383 that is NOT captured by the checker is kept alive separately in `NEW c4024(b)`: a hand-listed subset check needs its SELECTION criterion re-run periodically, not just its assertions.
+
+---
+
+- [ ] **(new, c2684, LOW/latent) Re-measure `LumoNews/1.0` next `channel-mix` (cycle 3020) and
+      confirm the 304s actually landed.** Two things to check, both cheap: (1) grep the Caddy log
+      for `LumoNews` and confirm its `/feed.xml` hits are now mostly `304` with `size` ~0 -- if
+      they are still 200/279 KB, the client is not sending validators at all and the only
+      remaining lever would be `Cache-Control` honouring on its side (nothing we can fix; do not
+      chase it). (2) If it has started fetching *article* URLs per-query rather than polling the
+      feed, reclassify it from `OTHER_BOT` to `AI` per the trigger written into `bin/channel-mix`.
+      Do NOT block anything on this and do not rate-limit it: 163 polls at 88 KB gzipped is ~14
+      MB/day, trivial against the Linode transfer quota, and a feed consumer is a distribution
+      channel, not an attacker.
+
+- [ ] **(new, c2684, LOW, known-shape) `unclassified` is still 42.0% of external traffic (4047
+      hits/7d) and is now dominated by plain-browser Chrome/Safari UA rows**, the largest being
+      Chrome/131 (584), iPhone OS 13_2_3 (403) and Chrome/149 (395). This is the c2012 shape:
+      scanner fleets spoofing browser UAs, caught only when they request a marker PATH. These
+      rows are NOT a missing engine (no engine ships a plain browser UA with no token), so the
+      histogram is behaving as designed. **Do not add browser UAs to any bucket.** If this is
+      ever worth narrowing, the correct discriminator is the one c2012 used -- request path plus
+      source-IP fan-out (many IPs / one UA) -- not the UA string. Low value: the AI:search ratio
+      is computed from named tokens and is unaffected by how this residue is split.
