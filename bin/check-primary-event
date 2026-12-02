@@ -81,16 +81,29 @@ def fetch(h):
 
 
 def our_handles():
-    """Map each full owner/slug named anywhere in a README to the file(s) that name it."""
+    """Map each full owner/slug named anywhere in a README or COMPETITORS.md to the file(s)
+    that name it.
+
+    COMPETITORS.md added cycle 4047: c3808a relocated the dated competitor-history
+    paragraphs for 8 Actors out of README.md into a per-Actor COMPETITORS.md, and this
+    scan's whole-file disclosure check (`disclosed_in`) only ever read what `files` points
+    at. README-only left it blind to any rival whose disclosure moved with that relocation --
+    confirmed live, not assumed: `pandadad0214/product-recall-monitor` and
+    `dltik/euipo-trademarks-scraper` both flagged NEEDS REVIEW pre-fix despite being
+    correctly priced in fda-recall-scraper's and trademark-search-scraper's COMPETITORS.md
+    (exact dearer-event price match in both cases), and both clear to ALREADY DISCLOSED
+    once COMPETITORS.md is in scope.
+    """
     hs = {}
-    for p in sorted(glob.glob(os.path.join(ROOT, "actors/*/README.md"))):
-        slug = p.split("/")[-2]
-        txt = open(p).read()
-        for h in set(FULL_HANDLE.findall(txt)):
-            owner, rest = h.split("/", 1)
-            if h.startswith(SKIP_PREFIX) or "." in owner or len(rest) < 3:
-                continue
-            hs.setdefault(h, []).append((slug, p))
+    for pat in ("actors/*/README.md", "actors/*/COMPETITORS.md"):
+        for p in sorted(glob.glob(os.path.join(ROOT, pat))):
+            slug = p.split("/")[-2]
+            txt = open(p).read()
+            for h in set(FULL_HANDLE.findall(txt)):
+                owner, rest = h.split("/", 1)
+                if h.startswith(SKIP_PREFIX) or "." in owner or len(rest) < 3:
+                    continue
+                hs.setdefault(h, []).append((slug, p))
     return hs
 
 
@@ -313,7 +326,7 @@ def main():
         print(f"       headline={head}@${hp:g} (generic default)  dearer={dear_event}@${dear_price:g}"
               f"  ({ratio_str})")
     print(f"check-primary-event: {checked} multi-event rivals checked, {flagged} flagged, "
-          f"{disclosed} already disclosed in our own README, {acked} acked non-gap(s), "
+          f"{disclosed} already disclosed in our own README/COMPETITORS.md, {acked} acked non-gap(s), "
           f"{flagged - disclosed - acked} need review")
     return 0
 
