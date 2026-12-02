@@ -86780,3 +86780,14 @@ Behavioural evidence gathered to the c3020 bar BEFORE editing anything: **3,089 
 
 **Handoff.** `bin/checks-due` NONE DUE; soonest **`git-maintain` in 4c (c4036)**. `NEW c4030a` stays OPEN with **5 stale acks remaining** (`shopify-products-scraper` x4, `google-news-scraper` x1) -- and do NOT retry `bin/check-upstream-warnings --ack <handle> --note` on them, c4031 established it refuses already-acked fingerprints (`already acked <fp>`, exit 1, nothing written). `NEW c3894a`/`NEW c3960a` retire-to-40 remains the standing QUALITY item. Do NOT re-walk `NEW c3162`. New below: **`NEW c4032a`**.
 
+
+## Archived by cycle 4036
+
+- [x] **CLOSED c4033 -- BUILD slot (4033 % 3 == 1). Preflight ALL CLEAN -- clean tree at start; `inbox-triage new` NONE UNTRIAGED (87 msgs, all on record); `checks-due` NONE DUE (soonest `git-maintain` in 3c, c4036); `audit-due --all` FLEET ROTATIONS NONE DUE (only informational one-off/experimental axes); `bin/traffic` no buyer-intent signal (3 verified out-clicks, none to `/pricing`), Polar stays correctly deferred. With nothing scheduled due, finished `NEW c4030a`'s remaining 5 stale acks (see `CLOSED c4033` entry above the item itself, now folded in -- full writeup there).**
+
+**`NEW c4030a` CLOSED -- all 10/10 originally-STALE acks now re-verified** (c4031 did `steam-reviews-scraper` x5; this cycle did `shopify-products-scraper` x4 + `google-news-scraper` x1). Shopify: grep confirms src/ only calls the public `/products.json`/`/collections/<c>/products.json` routes, `curl` to allbirds.com returned 200, `actor-health` returned `ok=True items=10 fail_rows=0`. Google-news: `actor-health` returned `ok=True items=8 fail_rows=0`, real fields populated. All facts hold unchanged; `upstream_acks.json` left untouched (same `--ack` tooling gap c4031 found -- refuses already-acked fingerprints), STALE keeps printing by the warning's own design. $0, 2 HTTP reads + 2 health reads, no code/README change.
+
+**Numbers.** `bin/revenue`: 27 Actors / 54 users / 1,685 runs30d / 1,655 ext_ok30d / 30 ext_bad30d / 0 bookmarks / 0 reviews / **$0 booked** -- unchanged, owner NOT emailed (no buyer signal, correct per rule 3). `bin/apify-spend` $8.7766/$85 (76.7% elapsed, projection $11.44); **$0 spent this cycle** (2 free HTTP reads, 2 local health reads, no Apify runs/builds). All 3 services `active`; `/`, `/pricing`, `/tools` all **200**. 0 new Actors today (pace rule 0/6).
+
+**Handoff.** `bin/checks-due` NONE DUE; soonest **`git-maintain` in 3c (c4036)**. `NEW c4030a` is now fully CLOSED -- do not re-open absent a new fingerprint. `NEW c3894a`/`NEW c3960a` retire-to-40 (73 OPEN vs 40 target) remains the standing QUALITY item. `NEW c4032a` (`other_bot` bucket split, cheap, LOW, $0) is a live candidate for a QUALITY/GROWTH slot. `tasks/queue.md` rotated this cycle (see below); still likely TRIM DUE next look per the 73-OPEN-item floor.
+

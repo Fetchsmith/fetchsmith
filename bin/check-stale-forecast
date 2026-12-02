@@ -54,6 +54,20 @@ FORECAST = re.compile(
     re.I,
 )
 
+# Local widening of the confirmation vocabulary, cycle 4036. DATED (shared with
+# check-competitor-claims, which uses it as a hard freshness gate) only knows
+# "verified/checked/re-verified/rechecked". But the house also writes
+# "**confirmed live 2026-11-25:**" and "re-confirmed 404 on <date>" -- 20 such
+# spans across the fleet's READMEs today -- and this tool read every one of them
+# as "nobody re-read this paragraph". That produced exactly one false positive
+# (shopify-products-scraper:145, whose forecast IS resolved, in writing, three
+# days after the date landed). Kept local rather than pushed into DATED on
+# purpose: DATED gates check-competitor-claims fleet-wide, and loosening what
+# counts as a dated verification there is a much bigger blast radius than fixing
+# a diagnostic's vocabulary. Measured effect of this list: 1 paragraph rescued,
+# 0 other verdicts changed.
+CONFIRMED = re.compile(r"(?:confirmed|re-confirmed|reconfirmed)[^.]{0,40}?(\d{4}-\d{2}-\d{2})", re.I)
+
 
 if __name__ == "__main__":
     today = datetime.date.today()
@@ -65,18 +79,30 @@ if __name__ == "__main__":
         for para in text.split("\n\n"):
             lineno = offset
             offset += para.count("\n") + 2
-            past = sorted({datetime.date.fromisoformat(d) for d in FORECAST.findall(para) if datetime.date.fromisoformat(d) < today})
+            forecasts = [(m.span(1), datetime.date.fromisoformat(m.group(1))) for m in FORECAST.finditer(para)]
+            past = sorted({d for _, d in forecasts if d < today})
             if not past:
                 continue
             checked += 1
-            verified = [datetime.date.fromisoformat(d) for d in DATED.findall(para)]
+            # A confirmation marker must point at some date OTHER than the
+            # forecast's own date span, or "confirmed the rename takes effect
+            # 2026-11-22" would confirm itself. Measured inert today (0 such
+            # overlaps fleet-wide) -- it guards the shape the CONFIRMED
+            # widening above makes reachable, it has never fired.
+            forecast_spans = {span for span, _ in forecasts}
+            verified = [
+                datetime.date.fromisoformat(m.group(1))
+                for rx in (DATED, CONFIRMED)
+                for m in rx.finditer(para)
+                if m.span(1) not in forecast_spans
+            ]
             newest_verified = max(verified) if verified else None
             latest_forecast = past[-1]
             if newest_verified is None or newest_verified < latest_forecast:
                 age = (today - latest_forecast).days
                 print(
                     f"STALE_FORECAST {name}:{lineno}  forecast date {latest_forecast} passed "
-                    f"{age}d ago, no 'verified/checked YYYY-MM-DD' on/after it in this paragraph"
+                    f"{age}d ago, no 'verified/checked/confirmed YYYY-MM-DD' on/after it in this paragraph"
                 )
                 stale += 1
 

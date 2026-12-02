@@ -47,7 +47,14 @@ sources = _ccc.sources
 # future rephrasing can't make a real claim invisible to this detector the
 # way it did to USERS four times running.
 HANDLE = re.compile(r"`([a-z][a-z0-9_.-]{2,}(?:/[A-Za-z0-9_.-]+)?)`")
-NUMUSER = re.compile(r"([0-9][0-9,]{0,9})\s*(?:users?\b|\bu\b)")
+# Cycle 4036: the number may not END in a comma. A real count never does
+# ("1,500 users" keeps its internal comma), but a DATE followed by a clause that
+# starts with the word "user" does -- "re-verified live 2026-11-03, user counts
+# 2026-11-20" handed the detector "03," as a user count and paired it with
+# whatever backtick sat within 120 chars, which was a real rival handle, so it
+# could not be killed via EXCLUDE (tried and reverted this cycle: the bogus
+# number just re-homes to the next handle in the window).
+NUMUSER = re.compile(r"([0-9](?:[0-9,]{0,8}[0-9])?)\s*(?:users?\b|\bu\b)")
 WINDOW = 120
 
 # Phrases that put a number next to the word "user(s)" without the number
