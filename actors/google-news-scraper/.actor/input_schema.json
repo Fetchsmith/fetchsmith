@@ -94,6 +94,7 @@
       "type": "string",
       "description": "e.g. en-US, en-GB, de, fr, es, pt-BR, ar, ja",
       "default": "en-US",
+      "prefill": "en-US",
       "editor": "textfield"
     },
     "country": {
@@ -101,6 +102,7 @@
       "type": "string",
       "description": "Two-letter country code, e.g. US, GB, DE, IN, EG",
       "default": "US",
+      "prefill": "US",
       "editor": "textfield"
     },
     "maxItemsPerQuery": {
@@ -108,6 +110,7 @@
       "type": "integer",
       "description": "Google returns up to 100 per feed. Default is 25 — decoding the real publisher URL for each article is a sequential 2-request round trip, and Google's per-IP rate limit on that endpoint has gotten slower since this default was last tuned, so 50+ articles can now take 4-5 minutes; raise it if you don't need every article back quickly.",
       "default": 25,
+      "prefill": 25,
       "minimum": 1,
       "maximum": 100
     },
@@ -115,7 +118,8 @@
       "title": "Resolve real article URLs",
       "type": "boolean",
       "description": "Google News links are encoded redirects. When on, each link is decoded to the publisher's URL (one extra request per article). Forced back on if 'Extract full article text' is on, since the body lives on the publisher's page (see FAQ).",
-      "default": true
+      "default": true,
+      "prefill": true
     },
     "fetchArticleBody": {
       "title": "Extract full article text",
@@ -128,6 +132,7 @@
       "type": "integer",
       "description": "Truncate articleBody to this many characters (articleBodyTruncated tells you when it happened). Only used when 'Extract full article text' is on.",
       "default": 20000,
+      "prefill": 20000,
       "minimum": 500,
       "maximum": 200000
     },
@@ -142,6 +147,7 @@
       "type": "integer",
       "description": "Overall cap across all queries.",
       "default": 500,
+      "prefill": 500,
       "minimum": 1,
       "maximum": 5000
     },
