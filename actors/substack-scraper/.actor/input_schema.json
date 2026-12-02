@@ -33,6 +33,7 @@
       "type": "integer",
       "description": "How many top publications to take from each category in discoverCategories.",
       "default": 10,
+      "prefill": 10,
       "minimum": 1,
       "maximum": 100
     },
@@ -42,6 +43,7 @@
       "description": "Filter discovered publications by type. Only applies to discoverCategories. Note: Substack's category leaderboards are almost entirely `newsletter` publications — a live sweep of the whole technology leaderboard (300 publications) found zero podcast-type ones — so \"Podcasts only\" usually returns nothing outside the `podcast` category. If you want podcast *episodes*, use contentType=podcast instead: newsletter-type publications do publish podcast posts.",
       "editor": "select",
       "default": "all",
+      "prefill": "all",
       "enum": [
         "all",
         "newsletter",
@@ -71,6 +73,7 @@
       "description": "Which Substack leaderboard ranking to pull publications from for discoverCategories: overall, or paid-only (Substack ranks paid as its own list, e.g. substack.com/leaderboard/technology/paid). \"free\" is accepted for backwards compatibility but is NOT a real Substack leaderboard tier — verified live across 3 categories and every page depth, it always returns the exact same list as \"all\" (which mixes free and paid-tier publications), never a free-only ranking. Use \"paid\" to find monetized newsletters; there is no upstream free-only equivalent.",
       "editor": "select",
       "default": "all",
+      "prefill": "all",
       "enum": [
         "all",
         "free",
@@ -98,7 +101,8 @@
       "title": "Include full article text",
       "type": "boolean",
       "description": "Fetch each post's full body and return it as clean plain text. Costs one extra request per post; free posts return the whole article, paywalled posts return the public preview.",
-      "default": true
+      "default": true,
+      "prefill": true
     },
     "includeBodyHtml": {
       "title": "Include raw HTML body",
@@ -117,6 +121,7 @@
       "type": "integer",
       "description": "Cap on comments returned per post.",
       "default": 50,
+      "prefill": 50,
       "minimum": 1,
       "maximum": 1000
     },
@@ -143,7 +148,8 @@
         "Podcast episodes only",
         "Threads only"
       ],
-      "default": "all"
+      "default": "all",
+      "prefill": "all"
     },
     "audienceFilter": {
       "title": "Free / paid posts",
@@ -160,7 +166,8 @@
         "Free posts only",
         "Paid posts only"
       ],
-      "default": "all"
+      "default": "all",
+      "prefill": "all"
     },
     "publishedAfter": {
       "title": "Published after (ISO date)",
@@ -209,6 +216,7 @@
       "type": "integer",
       "description": "How deep to go into each publication's archive. This counts posts SCANNED, before audienceFilter/publishedAfter/publishedBefore are applied — so when you use those filters (or searchQuery, which returns matches in relevance order, not date order), raise this well above the number of results you want, or matching posts deeper in the archive are never looked at.",
       "default": 50,
+      "prefill": 50,
       "minimum": 1,
       "maximum": 5000
     },
@@ -217,6 +225,7 @@
       "type": "integer",
       "description": "Overall cap across all publications, posts and comments. This is what you pay for.",
       "default": 200,
+      "prefill": 200,
       "minimum": 1,
       "maximum": 10000
     }

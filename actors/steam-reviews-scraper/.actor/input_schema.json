@@ -8,6 +8,7 @@
       "type": "string",
       "description": "reviews = player reviews for the given games; games = the store record for each game (price, genres, developer, review score summary, optional live player count).",
       "default": "reviews",
+      "prefill": "reviews",
       "enum": [
         "reviews",
         "games"
@@ -39,6 +40,7 @@
       "type": "integer",
       "description": "Reviews only: how many reviews to SCAN per game before moving to the next one (max 5000). This counts reviews looked at, before the keyword/minPlaytimeHours filter is applied — a low cap combined with a narrow filter can return far fewer matches than actually exist deeper in Steam's feed. Raise it if the log warns the cap was hit while filtering.",
       "default": 200,
+      "prefill": 200,
       "minimum": 1,
       "maximum": 5000
     },
@@ -47,6 +49,7 @@
       "type": "integer",
       "description": "Hard cap on rows pushed to the dataset across all games — also caps what you are charged.",
       "default": 2000,
+      "prefill": 2000,
       "minimum": 1,
       "maximum": 50000
     },
@@ -55,6 +58,7 @@
       "type": "string",
       "description": "Steam language code for the reviews to return: english, schinese (Chinese), tchinese, russian, german, french, spanish, japanese, koreana (Korean), brazilian (Brazilian Portuguese), latam (Latin American Spanish), ... or \"all\" for every language. Use Steam's own code, not the plain language name — an unrecognized code (e.g. \"chinese\" or \"korean\") fails open to English reviews with no error.",
       "default": "english",
+      "prefill": "english",
       "editor": "textfield"
     },
     "reviewType": {
@@ -62,6 +66,7 @@
       "type": "string",
       "description": "positive = thumbs-up reviews only, negative = thumbs-down only.",
       "default": "all",
+      "prefill": "all",
       "enum": [
         "all",
         "positive",
@@ -79,6 +84,7 @@
       "type": "string",
       "description": "Currently a no-op (first 2026-10-23 source change — Steam's community review pages, which this Actor now reads, have no purchase-type filter; re-verified live 2026-11-12, still absent). Kept here in case that changes.",
       "default": "all",
+      "prefill": "all",
       "enum": [
         "all",
         "steam",
@@ -102,6 +108,7 @@
       "type": "string",
       "description": "recent = newest first, updated = most recently edited first, all = Steam's helpfulness ranking (all-time by default, or pair with 'Last N days' below for one of Steam's own bucketed time windows), funny = Steam's \"Funny\" tab, the reviews with the most funny votes, always all-time. 'recent'/'updated'/'funny' have no date control at all; 'all' is the one exception (found live 2026-11-12, reachable only via the filter menu's onclick handlers, not a link — an earlier same-day check missed it). For an exact day count instead of a bucket, use 'Reviews after/before'.",
       "default": "recent",
+      "prefill": "recent",
       "enum": [
         "recent",
         "updated",
@@ -154,13 +161,15 @@
       "type": "string",
       "description": "Two-letter country code used for store prices and availability (us, gb, de, ...).",
       "default": "us",
+      "prefill": "us",
       "editor": "textfield"
     },
     "includeGameInfo": {
       "title": "Attach game info to every review",
       "type": "boolean",
       "description": "Adds gameName, developers, publishers, genres, releaseDate and storeUrl to each review row (one extra request per game).",
-      "default": true
+      "default": true,
+      "prefill": true
     },
     "includePlayerCount": {
       "title": "Include live player count",
@@ -179,6 +188,7 @@
       "type": "integer",
       "description": "How many games to take from each search term. Steam's own store search returns at most 10 matches per term and offers no paging, so any value above 10 has no effect — the run warns and reports it in RUN_SUMMARY.ignoredInputs when you set one. To cover more games, list them in \"apps\" as store URLs or App IDs.",
       "default": 10,
+      "prefill": 10,
       "minimum": 1,
       "maximum": 50
     },
