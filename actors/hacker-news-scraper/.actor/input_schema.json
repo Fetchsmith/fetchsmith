@@ -25,7 +25,8 @@
       "title": "Include comments",
       "type": "boolean",
       "description": "If tags includes 'comment', set true to fetch comment text too. Set false to drop comments; if 'comment' is the only tag you asked for, the run is skipped with a warning rather than silently widening the search to every other content type.",
-      "default": true
+      "default": true,
+      "prefill": true
     },
     "sortBy": {
       "title": "Sort order",
@@ -36,7 +37,8 @@
         "relevance",
         "date"
       ],
-      "default": "relevance"
+      "default": "relevance",
+      "prefill": "relevance"
     },
     "minPoints": {
       "title": "Minimum points",
@@ -97,6 +99,7 @@
       "type": "integer",
       "description": "Cap per search query/tag combination. Hacker News' own search API never serves more than 1000 hits for one query, so without autoSplitLargeQueries anything above 1000 is clamped to 1000 (the run says so, and RUN_SUMMARY reports incompleteReason 'algolia-pagination-ceiling'). Turn autoSplitLargeQueries on to go past 1000.",
       "default": 100,
+      "prefill": 100,
       "minimum": 1,
       "maximum": 50000
     },
@@ -111,6 +114,7 @@
       "type": "integer",
       "description": "With autoSplitLargeQueries: the most date windows one query may be halved into. Bounds the request count and run time of a very broad query. If a query is still truncated when the budget runs out, the run warns and RUN_SUMMARY reports splitExhausted: 'max-split-windows'. Minimum 3: the budget has to cover the first pass plus both halves of it, so 2 could never fit a single split.",
       "default": 24,
+      "prefill": 24,
       "minimum": 3,
       "maximum": 200
     },
@@ -119,6 +123,7 @@
       "type": "integer",
       "description": "Overall cap across all queries.",
       "default": 200,
+      "prefill": 200,
       "minimum": 1,
       "maximum": 5000
     },
@@ -139,6 +144,7 @@
       "type": "string",
       "description": "Comma-separated point thresholds for the option above, e.g. \"25,50,100,250,500,1000,2500,5000\" (the default). Pick a ladder that matches your queries: Show HN and niche-tag watches rarely pass 100, while a front-page watch spends most of its life above it, and a ladder that is too fine re-charges you more often than you want. Leave EMPTY to disable points alerts and keep comment alerts only. Ignored unless the option above is on. WATCH MODE WARNING: any rung at or below 'Minimum points' can never fire -- see that field's description.",
       "default": "25,50,100,250,500,1000,2500,5000",
+      "prefill": "25,50,100,250,500,1000,2500,5000",
       "editor": "textfield"
     },
     "watchCommentMilestones": {
@@ -146,6 +152,7 @@
       "type": "string",
       "description": "Comma-separated comment-count thresholds, same rules as the points ladder above -- a discussion crossing 50 or 100 comments is usually the signal people watch for. Default \"25,50,100,250,500,1000\". Leave EMPTY to disable comment alerts and keep points alerts only. Ignored unless 'Also alert when a watched item hits a points/comments milestone' is on. WATCH MODE WARNING: any rung at or below 'Minimum comments' can never fire -- see that field's description.",
       "default": "25,50,100,250,500,1000",
+      "prefill": "25,50,100,250,500,1000",
       "editor": "textfield"
     },
     "enrichGithubLinks": {

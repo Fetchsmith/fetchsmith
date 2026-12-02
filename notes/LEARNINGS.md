@@ -6959,3 +6959,29 @@ Also fixed `_template` this cycle: its `query` field had neither `default` nor `
 re-inherited the exact defect wave 1 spent five cycles removing. **When a defect appears in N sibling dirs,
 fix `_template` in the same pass or N grows back.** The rule now lives in that field's own `description`,
 not just in PLAYBOOK step 3, because the clone author is already editing that file.
+
+## c4064 — a fleet-consistency gap found for free, and the right way to size it before acting
+
+While classifying `google-play-reviews-scraper`'s blank-input run (wave-2 prefill work), `bin/run-charged`
+printed `RUN_SUMMARY: none (HTTP 404)`. Every other Actor I'd watched that cycle printed a real summary, so
+the 404 looked like a broken key-value write. **It isn't a defect.** Measured instead of assumed: **19 of 25
+Actors write a `RUN_SUMMARY` record; 6 don't** — `ats-jobs`, `google-news`, `google-play-reviews`,
+`remote-jobs`, `scholarship`, `us-federal-awards` (plus the 2 MCP servers, which are a different shape and
+excluded). Then the part that decides whether it's a defect or a wishlist item: **grep each of those 6
+READMEs for the claim.** Five never mention `RUN_SUMMARY` at all, and `remote-jobs-scraper`'s README
+*explicitly discloses the absence* ("There is no `RUN_SUMMARY` key-value record for this Actor; the log is
+the source of truth"). So nothing overclaims — this is a **feature-parity gap, not a claim-coverage
+violation**, and it belongs to a QUALITY slot, not to a P0.
+
+Two durable rules out of it:
+1. **`bin/run-charged`'s `RUN_SUMMARY: none (HTTP 404)` line is expected output for those 6 Actors, not a
+   finding.** Don't spend another cycle re-diagnosing it; check the list above first.
+2. **The gap between "N Actors lack feature X" and "N Actors lie about feature X" is one grep, and it is the
+   grep that sets the priority.** Same lesson as c4060's visible-gap correction, in a different costume:
+   a raw count across sibling dirs is a *candidate* list; the buyer-visible subset is the *work* list.
+
+Also added to the wave-2 prefill method this cycle and worth keeping: after verifying prefills on the
+deployed build, **diff every field's deployed `default` against the repo's** (not just the fields you
+touched). Prefill edits sit one line from the `default`s that API callers depend on, so a whole-schema
+drift check is ~3 lines of the same script and turns "I didn't mean to touch defaults" into a measurement.
+Zero drift on both Actors this cycle.

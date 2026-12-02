@@ -23,14 +23,16 @@
       "type": "string",
       "description": "Play Store country code (affects app availability and review language).",
       "editor": "textfield",
-      "default": "us"
+      "default": "us",
+      "prefill": "us"
     },
     "language": {
       "title": "Language code",
       "type": "string",
       "description": "Language for reviews and app details.",
       "editor": "textfield",
-      "default": "en"
+      "default": "en",
+      "prefill": "en"
     },
     "sort": {
       "title": "Sort order",
@@ -42,13 +44,15 @@
         "RATING",
         "HELPFULNESS"
       ],
-      "default": "NEWEST"
+      "default": "NEWEST",
+      "prefill": "NEWEST"
     },
     "maxReviewsPerApp": {
       "title": "Max reviews per app",
       "type": "integer",
       "description": "Fetch cap per app, counted before rating/keyword/appVersion/date filters are applied — a low cap combined with a narrow filter can miss matches deeper in the feed (see README FAQ). Raising it cannot help when sort=RATING excludes the star ratings you want; switch to NEWEST instead.",
       "default": 100,
+      "prefill": 100,
       "minimum": 1,
       "maximum": 5000
     },
@@ -56,7 +60,8 @@
       "title": "Include app details record",
       "type": "boolean",
       "description": "Also push one extra item per app with title, developer, rating, installs, price, description.",
-      "default": true
+      "default": true,
+      "prefill": true
     },
     "genres": {
       "title": "App genres",
@@ -70,6 +75,7 @@
       "type": "integer",
       "description": "Hard cap across all apps and app-detail records.",
       "default": 500,
+      "prefill": 500,
       "minimum": 1,
       "maximum": 20000
     },
@@ -135,7 +141,8 @@
         "Has a developer reply",
         "No developer reply"
       ],
-      "default": "any"
+      "default": "any",
+      "prefill": "any"
     },
     "minReviewLength": {
       "title": "Minimum review text length",
