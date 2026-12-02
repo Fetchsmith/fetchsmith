@@ -901,7 +901,9 @@ function classifyRootCause(reason) {
 // Repeat-offender signal: how many recalls openFDA has on record for this EXACT firm string on
 // this same productType feed, all-time -- not the run's own window, which is why this needs its
 // own query rather than reusing the page the row came from.
-// RESOLVED 2026-10-26 (c2294 left this discrepancy open, c2297 closed it): a bare
+// RESOLVED 2026-10-26 (c2294 left this discrepancy open, c2297 closed it), and RE-MEASURED
+// LIVE 2026-12-02 (c4068) with every number below byte-identical -- 120/111 and the same four
+// buckets, so this discrepancy is a stable property of openFDA's analyzer, not a data blip: a bare
 // `search=recalling_firm:"Pfizer Inc."` returns 120, but `count=recalling_firm.exact` buckets the
 // SAME firm at only 111. Live-diffed the aggregation: 111 ("Pfizer Inc.") + 5 ("Pfizer Inc") + 2
 // ("PFIZER INC") + 2 ("PFIZER, INC") = 120 exactly -- the bare `search=` clause is NOT a strict
