@@ -8,6 +8,7 @@
       "type": "string",
       "description": "Word or brand to search for. Matches trademarks whose name contains this term (see Match mode for a whole-word match or an ends-with-these-letters match instead). Multiple words are ANDed, not ORed -- comma, pipe, space and the literal word OR all behave the same way; run the Actor once per brand to check alternatives (see FAQ).",
       "editor": "textfield",
+      "prefill": "coffee",
       "default": "coffee"
     },
     "matchMode": {
@@ -27,6 +28,7 @@
         "Whole word anywhere (startsWith)",
         "Ends with these letters (endsWith)"
       ],
+      "prefill": "contains",
       "default": "contains"
     },
     "offices": {
@@ -35,6 +37,10 @@
       "description": "Two-letter office codes to search, e.g. US (USPTO), EM (EUIPO), GB, DE, FR, JP, CN, WO (WIPO). Case-insensitive -- a lowercase or mixed-case code is corrected for you (TMview itself matches office codes case-sensitively). TMview covers exactly 81 offices; a code outside that set (e.g. \"UK\" instead of \"GB\", or \"EU\" instead of \"EM\") matches no trademark at all, so the run warns and tells you in its status message instead of just returning an empty dataset. Leave empty to search all 81 offices in TMview.",
       "editor": "stringList",
       "default": [
+        "US",
+        "EM"
+      ],
+      "prefill": [
         "US",
         "EM"
       ]
@@ -101,7 +107,8 @@
       "description": "Stop after this many trademarks.",
       "default": 50,
       "minimum": 1,
-      "maximum": 5000
+      "maximum": 5000,
+      "prefill": 50
     },
     "watchLabel": {
       "title": "Watch label",

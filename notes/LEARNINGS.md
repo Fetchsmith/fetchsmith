@@ -6912,3 +6912,21 @@ billing bug) -- fixed in README (3 spots) + `.actor/input_schema.json`, version 
 4. **Measure the doc floor BOTH before and after your own write-up, and publish the AFTER number.** c4052's compression took `tasks/queue.md`'s floor 230.7KB -> 225.5KB (0.5KB off the 225KB line), but its own ledger + STATUS prose then cost ~1.3KB of permanent floor, landing at 226.8KB -- still 1.8KB over. Quoting only the pre-write-up figure would have handed the next cycle a floor that had already moved, which is the same stale-number trap `NEW c3894a`'s own ~3,280B-per-write-up break-even rule describes. Both numbers are real; the gap between them IS the break-even rule in action.
 
 5. **Every named `bin/_split*q.py` template pointer in the queue has gone stale within a few cycles -- always `ls -la bin/_split*q.py` first.** `_split3933q.py` never existed at all; `_3900`/`_3908`/`_3909`/`_3972`/`_3987` were each superseded. At c4052 the newest was `_split4035q.py`. The items themselves now say "re-run the `ls` rather than trusting this sentence either," which is the right form for any pointer-to-newest-file in a durable doc.
+
+## cycle 4056 — `prefill` vs `default` in an Apify input schema is a REVENUE bug, not cosmetics
+
+Apify's Console input form populates from **`prefill`**, not `default`. `default` only applies when a key is **absent from the submitted input** — so a schema with `default: "coffee"` and no `prefill` renders an **empty** text box on the Store page. The visitor clicks Start, the form submits `searchTerm: ""` (present but empty, so `default` never fires), and the run finishes **SUCCEEDED with 0 rows, 0 charge events, `error: null` and no warning**. Green run, empty dataset, no explanation, no money.
+
+Measured live on `trademark-search-scraper`, the fleet's highest-traffic Actor (1,120 runs30d = 65% of all 1,724, +148/24h, `bad` pinned at 28 so every new run succeeded), via two `bin/run-charged` calls:
+- `{}` → 50 rows, `chargedEventCounts {result: 50}` → **$0.10 billable**
+- `{"searchTerm": ""}` → **0 rows, 0 charged, SUCCEEDED, error:null**
+
+**Three lessons that generalise:**
+
+1. **A missing `prefill` can explain "lots of successful runs, zero revenue, zero bookmarks" all at once.** Before concluding that external traffic is inert platform noise, test the blank-form path. The c3916 `charge_event_verified` note had attributed 910 unbilled succeeded runs to "non-billable platform/example-input traffic" — the zero-rows observation was correct but the **cause** was our own empty input box, which is fixable. A correct observation with a wrong cause is worse than no note, because it closes the question.
+
+2. **`bin/check-charges` passing proves nothing about whether you get paid.** It verifies `Actor.charge()` exists and event names match. A PPE Actor can be perfectly wired and still earn $0 because it is handed input that legitimately yields no rows. Charge-plumbing and charge-*opportunity* are separate failure classes; only a live run on the input a real visitor submits tests the second.
+
+3. **Follow the DEVIATION, not the total.** `bin/revenue`'s own caveat says per-Actor deviation from the ~29-run baseline is the only usable demand signal, and that is exactly what surfaced this: one Actor 38x the fleet baseline and accelerating. Fleet totals hid it completely.
+
+**Standing rule:** every buyer-facing `.actor/input_schema.json` must carry `prefill` on the 3–5 fields a visitor sees first, mirroring the existing `default` (never change the `default` — API callers depend on it). Fix `actors/_template/` too, or every new Actor reinherits the defect. Verify on the **deployed** build (`GET /v2/actor-builds/<id>` → `actorDefinition.input`), never on the local file, then `bin/enum-canary --actor <slug>`. Measured at c4056: **11 of 25 public Actors had ZERO prefill**, the other 14 only 1–2 out of 10–45 fields — filed as `NEW c4056a`. Caveat for that sweep: Actors with a `required` field (`ats-jobs` → `companies`, `shopify-products` → `storeUrls`) fail **loudly** on a blank form instead, so they lose the trial visibly and cannot produce the silent-zero shape.
