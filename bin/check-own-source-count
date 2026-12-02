@@ -194,6 +194,33 @@ SOURCES = {
             r"\bthe\s+(\w+)\s+portals\b",
         ]),
     ],
+    # Enrolled c4041, closing `NEW c4040a`. That item's own text guessed this tool
+    # "already scans count phrases fleet-wide" -- FALSE, checked by reading the loop
+    # below: it only ever visits `SOURCES.items()`, so a count claim in any of the
+    # other ~23 Actors is not reported OR silently skipped, it is simply never read.
+    # Re-ran the c1505 fleet grep for real (every `src/main.js` for a top-level
+    # ALL_CAPS array/object whose name contains source/board/platform/ATS/endpoint/
+    # site/portal) and found exactly 2 unenrolled qualifying constants: this one, and
+    # `DEADLINE_SOURCES` in eu-ted-tenders-scraper -- which does NOT qualify despite
+    # the name: it is a field-priority order ("try the tender-receipt deadline, then
+    # generic, then expressions-of-interest"), not a count of sources we cover, and
+    # its README never numbers it. `sam-gov-opportunities-scraper` carries this same
+    # TOPTIER_AGENCY_NAMES constant (107 entries, confirmed via const_len) but its
+    # README only says "one of USAspending's top-tier agency names" with no number
+    # anywhere -- nothing to check there. Ground truth here is USAspending's own
+    # reference list (`GET /v2/references/toptier_agencies/`), snapshotted into our
+    # code rather than scraped live; the README cites the live count via a markdown
+    # link. Verified via const_len before enrolling: 111, exactly matching the claim
+    # below (no drift). A naive manual split (string.split on "',") undercounts this
+    # by 1 -- one entry ("Commission for the Preservation of America's Heritage
+    # Abroad") is double-quoted specifically because its text contains an apostrophe
+    # -- which is exactly the const_len robustness this tool already has and a
+    # by-hand census must not skip.
+    "us-federal-awards-scraper": [
+        ("src/main.js", "TOPTIER_AGENCY_NAMES", [
+            r"\[(\d+)\s+top-tier agency names\]",
+        ]),
+    ],
 }
 
 def _selftest():
@@ -210,6 +237,9 @@ def _selftest():
         # an apostrophe ("can't") made the OLD two-pass strip (strings, then comments)
         # mistake it for a string-literal start and eat the `cf:` key alive.
         ("uk-find-a-tender-scraper/src/main.js", "SOURCES", 2),
+        # c4041: a hand split on "'," undercounts this by 1 -- one entry is
+        # double-quoted because its text contains an apostrophe.
+        ("us-federal-awards-scraper/src/main.js", "TOPTIER_AGENCY_NAMES", 111),
     ]
     ok = True
     for rel, const_name, expected in cases:
