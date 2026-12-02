@@ -147,6 +147,38 @@ SCANNER_PATH = [
 SCANNER_UA = [
     "tlm-audit-scanner",   # c3020: 1500 hits/7d, 1497 distinct paths, 1493 404s, 1 IP
 ]
+# Scanners whose UA is a TRUNCATED browser string -- matched on EXACT equality, never as a
+# substring (cycle 4032). This is the third shape of the same problem: the fleet below has a
+# c3020-style wide dictionary (1,088 distinct paths in 7d, so SCANNER_PATH catches only 22%
+# of it) but, unlike TLM-Audit-Scanner, it does NOT name itself -- it sends a Chrome UA with
+# the `(KHTML, like Gecko) Chrome/x Safari/537.36` tail cut off. First seen at c3356 as a
+# deferred 1,206-hit unclassified row; by c4032 it had doubled to 2,411 escaping hits, the
+# single biggest row in the histogram and 18.6% of ALL external traffic.
+# WHY EXACT AND NOT SUBSTRING -- read this before adding an entry. The string below is a
+# literal PREFIX of every genuine Windows Chrome UA ("...AppleWebKit/537.36 (KHTML, like
+# Gecko) Chrome/131.0.0.0 Safari/537.36"), so putting it in SCANNER_UA above would silently
+# reclassify essentially all real Chrome traffic as `scanner`. Truncation can only be
+# detected by what the UA does NOT contain, which substring matching cannot express.
+# DELIBERATELY NOT a structural rule ("AppleWebKit without Chrome/Safari/Version"): measured
+# at c4032 that pattern matches 12 UAs/7d, and 10 of them are real engines -- ChatGPT-User,
+# GPTBot, ClaudeBot, Claude-User, AzureAI-SearchBot, KeenableBot, ShapBot, OpenCode-User.
+# They survive today only because the AI/SEARCH/OTHER_BOT UA buckets run before this one;
+# a rule that depends on bucket ordering to avoid mislabelling answer engines is too
+# fragile for a number that gets quoted for hundreds of cycles.
+# FALSE-POSITIVE AUDIT (same bar as SCANNER_PATH/SCANNER_UA -- re-run if you add an entry):
+# 3,055 of this fleet's 3,089 hits/7d were 404s and 0 fetched /static/* (it never renders a
+# page). 11 IPs across GCP (34.x/35.x/104.x) and 207.175.x, in ~300-570-hit bursts spanning
+# just 11 distinct hours. Its dictionary is unambiguous secret harvesting: /.git-credentials,
+# /.git/config, /.svn/wc.db, /.claude/settings.json, /mcp.json, /.github/workflows/*.yml,
+# plus .env/.bak/.sql/.log sweeps. The 26 hits that returned 200 are /, /robots.txt,
+# /sitemap.xml, /feed.xml and /health -- public, zero-cost pages, no real page collides.
+# DELIBERATELY NOT included: "mozilla/5.0 (macintosh; intel mac os x 10_15_7)
+# applewebkit/537.36" -- the same truncation shape, but only 3 hits / 2 paths / 2x200 in the
+# window, which is as consistent with a privacy-extension-stripped real browser as with a
+# probe. Too little behavioural evidence to meet the c3020 bar; revisit if it grows.
+SCANNER_UA_EXACT = [
+    "mozilla/5.0 (windows nt 10.0; win64; x64) applewebkit/537.36",
+]
 
 
 def bucket(ua, uri=""):
@@ -158,6 +190,10 @@ def bucket(ua, uri=""):
     for m in SCANNER_UA:
         if m in u:
             return "scanner", m
+    # Exact equality, NOT substring -- see the SCANNER_UA_EXACT comment for why substring
+    # matching here would reclassify all real Windows Chrome traffic as `scanner`.
+    if u.strip() in SCANNER_UA_EXACT:
+        return "scanner", "<truncated-browser-UA>"
     # Path-based, and only AFTER the UA buckets: a real engine fetching an odd path stays
     # in its own bucket. A UA that is itself a URL is never a real client.
     # Cycle 3020: match the PERCENT-DECODED path as well as the raw one. The c3020 scanner

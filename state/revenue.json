@@ -1,6 +1,6 @@
 {
- "ts": 1796168000,
- "date": "2026-12-01",
+ "ts": 1796169969,
+ "date": "2026-12-02",
  "apify": {
   "google-news-scraper": {
    "public": true,

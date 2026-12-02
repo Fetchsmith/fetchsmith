@@ -144,6 +144,34 @@ def main():
     weeks = [l for l in wk.splitlines() if l.strip().startswith("2026-W")]
     check("--weekly sees many weeks, not just one", len(weeks) >= 7, f"got {len(weeks)} week rows")
 
+    # --- 6. SCANNER_UA_EXACT must stay EXACT-match (cycle 4032) -------------------
+    # The entry is a literal PREFIX of every genuine Windows Chrome UA, so if a later edit
+    # folds it into SCANNER_UA (substring) or relaxes the `in SCANNER_UA_EXACT` test to a
+    # startswith/substring scan, essentially ALL real Chrome traffic silently becomes
+    # `scanner`. The negative control below is the whole point of this section -- it fails
+    # loudly on exactly that edit, which no other assertion in this file would notice.
+    BARE = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+    REAL_CHROME = BARE + " (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    check("truncated fleet UA buckets as scanner",
+          cm.bucket(BARE, "/.git/HEAD")[0] == "scanner",
+          f"got {cm.bucket(BARE, '/.git/HEAD')}")
+    check("NEGATIVE CONTROL: real Windows Chrome is NOT scanner",
+          cm.bucket(REAL_CHROME, "/")[0] != "scanner",
+          f"got {cm.bucket(REAL_CHROME, '/')}")
+    # Even on a clean path the fleet UA must still be caught -- 26 of its hits were 200s on
+    # /, /robots.txt and /feed.xml, so path evidence alone does not cover it.
+    check("truncated fleet UA is scanner on a clean path too",
+          cm.bucket(BARE, "/")[0] == "scanner", f"got {cm.bucket(BARE, '/')}")
+    # Ordering guard: the 10 real engines that share the truncation SHAPE must keep their
+    # own buckets. These matched the structural rule rejected at c4032.
+    for ua, want in (
+        ("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.4)", "ai"),
+        ("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0)", "ai"),
+        ("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0", "ai"),
+    ):
+        got = cm.bucket(ua, "/")[0]
+        check(f"truncation-shaped engine stays {want}: {ua[60:85]}", got == want, f"got {got}")
+
     # Counted, never hardcoded: a stale literal here would under-report its own coverage.
     print(f"\n{'ALL PASS' if not FAILS else 'FAILURES: ' + ', '.join(FAILS)}"
           f"  ({len(RAN) - len(FAILS)}/{len(RAN)})")
