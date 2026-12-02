@@ -1664,7 +1664,84 @@ ENTRIES = [
     },
 ]
 
+# --- enrollment coverage (cycle 4040) -------------------------------------
+# ENTRIES is an OPT-IN list: an Actor (or a second sample block inside an
+# already-enrolled Actor) that nobody hand-verifies is simply never spot-checked,
+# and until this cycle the output said nothing about it -- "0 mismatches" answered
+# "is what I cover correct", never "do I still cover the right things". That is the
+# exact shape that let bin/check-own-source-count's enrollment sit frozen from
+# cycle 1505 to 4024 (~2,500 cycles) with a real gap in it; see LEARNINGS.md c4024.
+#
+# The applicable universe is borrowed from bin/check-readme-samples' own fleet-wide
+# detector (its OUTPUT_RE, same regex, kept byte-identical on purpose) rather than
+# invented here: a ```json fence under a heading that reads like an output row.
+# Reported as a WARN, deliberately NOT exit 1, unlike bin/check-store-rank's hard
+# exit on uncovered Actors: adding a QUERIES entry there is two honest search
+# strings, whereas enrolling here requires hand-verifying live JSON paths against a
+# real response first (see this file's docstring), so failing the cadence on it
+# would block the check on work it cannot do itself. WARN + a number is the loud-
+# but-non-blocking middle, same call bin/check-rental-converts makes.
+OUTPUT_RE = re.compile(r"output|sample row|result row", re.I)
+
+
+def applicable_blocks():
+    """[(slug, heading)] -- every output-row json fence in a LIVE Actor's README."""
+    registry = json.load(open(f"{ACTORS}/registry.json"))
+    out = []
+    for slug in sorted(t["slug"] for t in registry["tools"] if t["status"] == "live"):
+        path = f"{ACTORS}/{slug}/README.md"
+        if not os.path.exists(path):
+            continue
+        lines = open(path).read().splitlines()
+        heading, i = "", 0
+        while i < len(lines):
+            h = HEADING_RE.match(lines[i])
+            if h:
+                heading = h.group(1).strip()
+            f = FENCE_RE.match(lines[i])
+            if f and f.group(1) == "json":
+                j = i + 1
+                while j < len(lines) and not lines[j].startswith("```"):
+                    j += 1
+                if OUTPUT_RE.search(heading):
+                    out.append((slug, heading, i + 1))
+                i = j
+            i += 1
+    return out
+
+
+def report_coverage():
+    # Mirror sample_block() exactly, do NOT compare headings for equality: an
+    # entry's "heading" is a case-insensitive SUBSTRING and sample_block() returns
+    # the FIRST fence it matches. Three entries rely on that today (two grants-gov
+    # headings truncated before a `(`, one sam-gov mid-heading phrase), and an
+    # equality test reported all three as uncovered -- wrong by 3. The first-match
+    # rule also means a substring that matches two blocks only ever checks block 1,
+    # so the second stays genuinely uncovered and must still be listed.
+    blocks = applicable_blocks()
+    covered = set()
+    for e in ENTRIES:
+        needle = e["heading"].lower()
+        for idx, (slug, heading, _) in enumerate(blocks):
+            if slug == e["slug"] and needle in heading.lower():
+                covered.add(idx)  # first match wins, exactly as sample_block() does
+                break
+    uncovered = [b for i, b in enumerate(blocks) if i not in covered]
+    print(
+        f"coverage: {len(blocks) - len(uncovered)}/{len(blocks)} live output-row "
+        f"sample block(s) enrolled in ENTRIES "
+        f"({len({b[0] for b in blocks}) } live Actor(s) have one)"
+    )
+    if uncovered:
+        print(f"WARN: {len(uncovered)} sample block(s) are spot-checked by nobody:")
+        for slug, heading, lineno in uncovered:
+            print(f"  UNCOVERED {slug}/README.md:{lineno}  {heading!r}")
+
+
 def main():
+    if "--coverage" in sys.argv:
+        report_coverage()
+        sys.exit(0)
     failures = []
     checked_entries = 0
     for entry in ENTRIES:
@@ -1700,6 +1777,7 @@ def main():
     print(f"check-readme-live-row: {checked_entries} entr{'y' if checked_entries == 1 else 'ies'} checked, {len(failures)} mismatch(es)")
     for f in failures:
         print(f"MISMATCH: {f}")
+    report_coverage()
     sys.exit(1 if failures else 0)
 
 
