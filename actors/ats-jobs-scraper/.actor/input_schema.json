@@ -57,6 +57,56 @@
           "ats": "bamboohr",
           "slug": "californiaclosets"
         }
+      ],
+      "prefill": [
+        {
+          "ats": "greenhouse",
+          "slug": "airbnb"
+        },
+        {
+          "ats": "ashby",
+          "slug": "ramp"
+        },
+        {
+          "ats": "lever",
+          "slug": "leverdemo"
+        },
+        {
+          "ats": "recruitee",
+          "slug": "vandebron"
+        },
+        {
+          "ats": "workable",
+          "slug": "getresponse"
+        },
+        {
+          "ats": "smartrecruiters",
+          "slug": "ElasticBandCompany"
+        },
+        {
+          "ats": "workday",
+          "slug": "okgov.wd1.myworkdayjobs.com/okgovjobs"
+        },
+        {
+          "ats": "teamtailor",
+          "slug": "oatly"
+        },
+        {
+          "ats": "personio",
+          "slug": "ottonova"
+        },
+        {
+          "ats": "breezy",
+          "slug": "the-san-francisco-standard"
+        },
+        {
+          "ats": "rippling",
+          "slug": "findhelp"
+        },
+        {
+          "ats": "bamboohr",
+          "slug": "californiaclosets"
+        }
       ]
     },
     "titleKeyword": {
@@ -147,13 +197,15 @@
       "title": "Include job descriptions",
       "type": "boolean",
       "description": "Include the full HTML and plain-text job description. Turn off for a smaller/faster dataset. The description keyword filters still work with this off — the text is fetched, matched, then dropped from the rows.",
-      "default": true
+      "default": true,
+      "prefill": true
     },
     "maxJobsPerCompany": {
       "title": "Max jobs per company",
       "type": "integer",
       "description": "Cap on how many postings that pass your filters are kept per company (the filters are applied first, then this cap). Kept low by default so a run with no input at all finishes fast and cheap on a first try; raise it explicitly for bulk pulls.",
       "default": 50,
+      "prefill": 50,
       "minimum": 1,
       "maximum": 5000
     },
@@ -162,6 +214,7 @@
       "type": "integer",
       "description": "Stop the whole run after this many postings are pushed, across all companies. Kept low by default so a run with no input at all finishes fast and cheap on a first try; raise it explicitly for bulk pulls.",
       "default": 300,
+      "prefill": 300,
       "minimum": 1,
       "maximum": 100000
     },
