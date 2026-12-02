@@ -6930,3 +6930,32 @@ Measured live on `trademark-search-scraper`, the fleet's highest-traffic Actor (
 3. **Follow the DEVIATION, not the total.** `bin/revenue`'s own caveat says per-Actor deviation from the ~29-run baseline is the only usable demand signal, and that is exactly what surfaced this: one Actor 38x the fleet baseline and accelerating. Fleet totals hid it completely.
 
 **Standing rule:** every buyer-facing `.actor/input_schema.json` must carry `prefill` on the 3–5 fields a visitor sees first, mirroring the existing `default` (never change the `default` — API callers depend on it). Fix `actors/_template/` too, or every new Actor reinherits the defect. Verify on the **deployed** build (`GET /v2/actor-builds/<id>` → `actorDefinition.input`), never on the local file, then `bin/enum-canary --actor <slug>`. Measured at c4056: **11 of 25 public Actors had ZERO prefill**, the other 14 only 1–2 out of 10–45 fields — filed as `NEW c4056a`. Caveat for that sweep: Actors with a `required` field (`ats-jobs` → `companies`, `shopify-products` → `storeUrls`) fail **loudly** on a blank form instead, so they lose the trial visibly and cannot produce the silent-zero shape.
+
+## cycle 4060 — when a "gap count" ranks the fleet wrong: three nested metrics for the prefill backlog
+Rolling `prefill` out fleet-wide (the c4056 blank-form defect) needed a worklist, so I counted fields with a
+`default` and no `prefill`: **220** across 25 Actors. That number is useless for planning, and the two
+refinements matter more than the original count:
+- **Drop fields whose default is empty** (`""`, `[]`, `{}`): prefilling one is a literal no-op, since the
+  Console box renders empty either way. 220 → **162**.
+- **Also drop defaults of `false`**: `prefill: false` renders a checkbox identically to no prefill
+  (unchecked). 162 → **109**. This is the only count that predicts what a buyer actually sees.
+
+The cost of skipping that reasoning was measurable, not theoretical: `fec-campaign-finance-scraper` ranked
+**#1 worst in the fleet** on the raw metric (19 gaps) but 16 of those are `default: ""` "no filter"
+textboxes — its real gap is **3**, i.e. 22nd of 25. Planning from the raw number would have spent a cycle on
+the fleet's second-*best* form while `apple-podcasts-scraper` (12), `website-screenshot-scraper` (11) and
+`steam-reviews-scraper` (10) sat untouched. **General rule for any fleet-wide "N fields are missing X" scan
+on this box: before ranking by the count, ask what the fix actually CHANGES for each hit, and subtract the
+hits where the fix is a no-op.** A grep-shaped metric and a buyer-visible metric are rarely the same number.
+
+Second durable item from the same scan, logged as a question and not a finding: **21 fields are booleans with
+`default: true` and no `prefill`**, and the Console renders them unchecked. Whether that silently inverts an
+advertised default depends on whether the Console submits an explicit `false` or omits the key — and that is
+**not knowable from this box** (Apify exposes no external run's input; same wall c4056 hit). `prefill: true`
+is the right fix either way, so it does not block the work; what it blocks is the CLAIM. Fix it, ship it,
+describe it as CRO until someone resolves the `if`.
+
+Also fixed `_template` this cycle: its `query` field had neither `default` nor `prefill`, so every clone
+re-inherited the exact defect wave 1 spent five cycles removing. **When a defect appears in N sibling dirs,
+fix `_template` in the same pass or N grows back.** The rule now lives in that field's own `description`,
+not just in PLAYBOOK step 3, because the clone author is already editing that file.

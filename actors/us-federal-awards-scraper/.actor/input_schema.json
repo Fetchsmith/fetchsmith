@@ -15,6 +15,7 @@
       "description": "\"Prime\" returns the federal award itself (the default). \"Sub-award\" returns the FSRS sub-contract / sub-grant records filed *under* prime awards — who the prime contractor actually paid, with the prime award ID and URL on every row so you can join back. Every filter below applies in both modes, but in sub-award mode they target the sub-recipient (e.g. \"Recipients\" and \"Recipient states\" match the sub-awardee, and \"Award IDs\" matches the PRIME award ID and returns all of its sub-awards). Only prime awards whose recipient filed FSRS reports have sub-awards, so sub-award mode returns fewer rows.",
       "editor": "select",
       "default": "prime",
+      "prefill": "prime",
       "enum": [
         "prime",
         "subaward"
@@ -30,6 +31,9 @@
       "description": "Which kinds of federal awards to pull. Each category is fetched with its own query (the API refuses to mix contract and grant codes in one request), then merged into one dataset.",
       "editor": "select",
       "default": [
+        "contracts"
+      ],
+      "prefill": [
         "contracts"
       ],
       "items": {
@@ -215,6 +219,7 @@
       "description": "Ordering of results within each category. Loans are sorted by loan value / issued date, which are their equivalents of amount / start date. In sub-award mode the equivalents are sub-award amount / sub-award date / sub-awardee name; sub-awards carry no last-modified date, so that option falls back to sub-award date.",
       "editor": "select",
       "default": "awardAmount",
+      "prefill": "awardAmount",
       "enum": [
         "awardAmount",
         "lastModifiedDate",
@@ -234,6 +239,7 @@
       "description": "Whether the sort field runs high-to-low (descending, e.g. biggest awards first) or low-to-high.",
       "editor": "select",
       "default": "desc",
+      "prefill": "desc",
       "enum": [
         "desc",
         "asc"
@@ -248,6 +254,7 @@
       "type": "integer",
       "description": "Stop after this many awards in total (across all selected categories). You are only charged for awards actually returned.",
       "default": 100,
+      "prefill": 100,
       "minimum": 1,
       "maximum": 10000
     },

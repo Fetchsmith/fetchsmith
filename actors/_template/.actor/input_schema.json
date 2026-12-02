@@ -6,14 +6,17 @@
     "query": {
       "title": "Search query",
       "type": "string",
-      "description": "What to search for.",
-      "editor": "textfield"
+      "description": "What to search for. TEMPLATE RULE (do not ship without doing this): the seed/primary field needs BOTH a non-empty `default` (Apify's automated Store test runs the Actor with body `{}` and sees only defaults) AND a matching `prefill` (the Console input form populates from `prefill` alone, so a field with a default but no prefill renders as an EMPTY box and a trial visitor gets a SUCCEEDED run with an empty dataset and no error -- cycle 4056 measured that on trademark-search-scraper). Keep the two equal and replace both placeholders below.",
+      "editor": "textfield",
+      "default": "QUERY",
+      "prefill": "QUERY"
     },
     "maxResults": {
       "title": "Max results",
       "type": "integer",
-      "description": "Stop after this many results.",
+      "description": "Stop after this many results. Every field with a `default` should carry an equal `prefill`, not just the seed field.",
       "default": 50,
+      "prefill": 50,
       "minimum": 1,
       "maximum": 5000
     }

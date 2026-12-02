@@ -20,7 +20,8 @@
         "Committee spending / disbursements (Sched. B)",
         "Independent expenditures, for/against (Sched. E)"
       ],
-      "default": "candidates"
+      "default": "candidates",
+      "prefill": "candidates"
     },
     "recipientName": {
       "title": "Recipient / vendor name",
@@ -178,7 +179,8 @@
       "title": "Include financial totals",
       "type": "boolean",
       "description": "For each candidate found, fetch their campaign financial totals (receipts, disbursements, cash on hand, individual contributions) from the FEC's totals endpoint. Adds one extra request per candidate. Candidates mode only.",
-      "default": true
+      "default": true,
+      "prefill": true
     },
     "maxResults": {
       "title": "Max results",
@@ -186,6 +188,7 @@
       "description": "Stop after this many rows (candidates, contributions, disbursements or independent expenditures, depending on searchMode).",
       "editor": "number",
       "default": 20,
+      "prefill": 20,
       "minimum": 1,
       "maximum": 500
     },
