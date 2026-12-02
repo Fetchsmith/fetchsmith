@@ -160,19 +160,22 @@
             "title": "Exclude subprojects",
             "type": "boolean",
             "description": "Exclude subproject records of multi-component awards (P01/U54 centers), which otherwise duplicate their parent project.",
-            "default": true
+            "default": true,
+            "prefill": true
         },
         "includePublications": {
             "title": "Include linked PubMed publications",
             "type": "boolean",
             "description": "Join each project to the PubMed papers it produced (PMIDs + count) via NIH RePORTER's publications endpoint. Batched, so it costs roughly one extra request per 25 projects.",
-            "default": true
+            "default": true,
+            "prefill": true
         },
         "includeAbstract": {
             "title": "Include abstract text",
             "type": "boolean",
             "description": "Include the full project abstract and public-health-relevance statement. Turn off for a smaller dataset.",
-            "default": true
+            "default": true,
+            "prefill": true
         },
         "maxResults": {
             "title": "Max results",
@@ -181,7 +184,8 @@
             "editor": "number",
             "minimum": 1,
             "maximum": 20000,
-            "default": 100
+            "default": 100,
+            "prefill": 100
         }
     }
 }
