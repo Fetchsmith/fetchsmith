@@ -76,7 +76,8 @@
       "title": "De-duplicate across boards",
       "type": "boolean",
       "description": "Fold postings that appear on more than one board into a single row (matched on normalized company + job title, newest kept). The row then lists the other boards in \"alsoOn\" and their links in \"duplicateUrls\". De-duplication happens BEFORE charging, so you are never billed twice for one job. Turn off to get one row per board copy.",
-      "default": true
+      "default": true,
+      "prefill": true
     },
     "resultOrder": {
       "title": "Result order",

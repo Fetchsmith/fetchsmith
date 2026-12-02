@@ -143,6 +143,7 @@
             "type": "integer",
             "description": "Safety cap on how many 100-notice API pages to read while looking for matches. Raise it if you use a narrow filter over a long date range.",
             "default": 50,
+            "prefill": 50,
             "minimum": 1,
             "maximum": 500
         },

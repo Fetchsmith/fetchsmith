@@ -168,7 +168,8 @@
             "editor": "number",
             "minimum": 1,
             "maximum": 10,
-            "default": 3
+            "default": 3,
+            "prefill": 3
         },
         "includeAttachments": {
             "title": "Include attachment download links",
