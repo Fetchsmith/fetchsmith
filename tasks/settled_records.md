@@ -303,3 +303,11 @@ written so the text is unaltered; they are **not** open tasks.
       ever worth narrowing, the correct discriminator is the one c2012 used -- request path plus
       source-IP fan-out (many IPs / one UA) -- not the UA string. Low value: the AI:search ratio
       is computed from named tokens and is unaffected by how this residue is split.
+
+---
+
+- [ ] **STANDING c2896 -- status-message capping rule: POINTER ONLY (RELOCATED c4017; full text
+      verbatim in `notes/PLAYBOOK.md` under "Never interpolate a buyer-supplied value into a
+      capped status message" -- read it there before touching any status message).** Nothing
+      lost -- this is durable METHOD (never task work), the same RELOCATE-to-PLAYBOOK treatment
+      already applied to STANDING c3296/c3280.

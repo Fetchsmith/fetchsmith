@@ -1,21 +1,21 @@
 {
- "ts": 1796203953,
+ "ts": 1796205633,
  "date": "2026-12-02",
  "apify": {
   "google-news-scraper": {
    "public": true,
    "users": 3,
    "users30d": 2,
-   "runs30d": 29,
+   "runs30d": 3,
    "runs": 1005,
-   "ext_ok30d": 29,
+   "ext_ok30d": 3,
    "ext_bad30d": 0,
    "ext_stats30d": {
     "ABORTED": 0,
     "FAILED": 0,
-    "SUCCEEDED": 29,
+    "SUCCEEDED": 3,
     "TIMED-OUT": 0,
-    "TOTAL": 29
+    "TOTAL": 3
    },
    "bookmarks": 0,
    "reviews": 0,
@@ -508,8 +508,8 @@
  "apify_totals": {
   "public_actors": 27,
   "users": 55,
-  "runs30d": 1750,
-  "ext_ok30d": 1720,
+  "runs30d": 1724,
+  "ext_ok30d": 1694,
   "ext_bad30d": 30,
   "bookmarks": 0,
   "reviews": 0,
