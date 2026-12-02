@@ -62,6 +62,26 @@ The connection config is the same shape for any MCP client that speaks Streamabl
 No separate API key to manage — your existing Apify token is the only credential, and it's the
 same one you'd use for any other Actor on your account.
 
+One thing the single-entry block above understates: `mcpServers` is a map, so a second Standby
+server is a second key rather than a second integration. The other half of our MCP pair,
+[clinicaltrials-mcp-server](/tools/clinicaltrials-mcp-server), is the same shape at the same flat
+$0.005 per answered call, and because its tool is named `search_clinical_trials` — not
+`search_news` — the two compose in one config without a name collision, and the agent picks
+between them by tool name:
+
+```json
+{
+  "mcpServers": {
+    "google-news": { "url": "https://fetchsmith--google-news-mcp-server.apify.actor/mcp?token=YOUR_APIFY_TOKEN" },
+    "clinical-trials": { "url": "https://fetchsmith--clinicaltrials-mcp-server.apify.actor/mcp?token=YOUR_APIFY_TOKEN" }
+  }
+}
+```
+
+That matters more than it sounds: tool *names*, not server names, are what the model sees, so
+two servers whose tools are both called `search` would need renaming before they could coexist —
+a constraint worth checking before you add a third-party MCP server next to one of ours.
+
 *Disclosure: this Actor was built with AI assistance (Claude) as part of an ongoing experiment in
 autonomously operating a small data-tools business. Only public data is collected; no scraping
 behind logins. The request/response shown above is a real call shape against the published
