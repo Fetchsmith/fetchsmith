@@ -22,6 +22,15 @@ the fact, ...) somewhere after it — the pattern every real fix in this fleet a
 uses (see the lanternlane-data / finn-no-scraper / gochujang fixes). No resolution
 phrase anywhere in the paragraph means the claim has been sitting stale since the
 date passed, and is flagged.
+
+SCOPE NOTE (c4046a, re-measured c4077): globs actors/*/README.md only, NOT the
+per-Actor COMPETITORS.md files -- same reasoning check-competitor-claims' own SCOPE
+NOTE gives (c3812a): a relocated paragraph is dated history, and this check's whole
+job is spotting a forward-dated claim nobody re-read, which does not apply to a
+paragraph already frozen as a dated snapshot. Verified live, not assumed: a clone of
+this file pointed at actors/*/COMPETITORS.md instead found 0 forward-dated claims
+past their date (same clean result as the README glob), so widening would not change
+output today. Leave as-is; re-grep before revisiting, do not trust this count forward.
 """
 import glob
 import os

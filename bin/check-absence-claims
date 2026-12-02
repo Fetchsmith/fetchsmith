@@ -72,6 +72,22 @@ What is deliberately NOT flagged, and why:
     those bare would flag every sentence in the blog. The c2864 claim still trips the
     rule: it wrote `` `date` `` in backticks, which is the house style for a field.
 
+SCOPE NOTE (c4046a, re-measured c4077): REG/sources() glob actors/*/README.md and
+site/content/blog/*.md only, NOT the per-Actor COMPETITORS.md files -- checked live,
+not assumed. A clone of this file pointed at actors/*/COMPETITORS.md instead of the
+README glob surfaced 8 files' worth of tier-A hits (ats-jobs, google-news, grants-gov,
+hacker-news, remote-jobs, sam-gov-opportunities, trademark-search, uk-find-a-tender),
+all read end to end this cycle: every one is the documented rival/upstream false-
+positive class above (a sentence about a RIVAL's or an upstream API's missing field
+that happens to name one of our own declared fields nearby), except one real self-
+scoped claim on sam-gov-opportunities-scraper ("this Actor's input schema has no
+postedFrom/postedTo or deadline-range field") -- which is dated history, already
+corrected two paragraphs later in the same file once the feature shipped (build
+0.1.74), the exact relocated-dated-snapshot shape check-competitor-claims' own SCOPE
+NOTE (c3812a) describes. Zero live, unresolved self-scoped defects found. Leave the
+glob as-is; re-grep (clone this file, swap the README pattern) before trusting this
+forward, since a future relocation could still carry a genuine stale self-claim.
+
 Read-only. No network, no auth, no platform cost.
 
 Usage:
