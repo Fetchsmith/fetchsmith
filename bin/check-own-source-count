@@ -85,9 +85,22 @@ def const_len(path, const_name):
     if end is None:
         return None
     body = src[start + 1:end]
-    # strip string literals first so commas/colons inside URLs etc. (e.g. "https://...")
-    # don't get miscounted as structural
-    stripped = re.sub(r"'[^']*'|\"[^\"]*\"|`[^`]*`", "''", body)
+    # Strip string literals and comments in ONE left-to-right pass so commas/colons/
+    # brackets inside either don't get miscounted as structural (cycle 4024). Comments
+    # must NOT be stripped as a separate pass after strings: a comment containing an
+    # apostrophe (e.g. "can't", "Apify's") would otherwise be mistaken by the string
+    # regex for the start of a string literal, which then greedily matches to the NEXT
+    # real quote anywhere later in the body -- silently eating real code (including a
+    # whole key) in between. A single alternation handles this correctly because at
+    # the `//`/`/*` position the comment branch wins before any later apostrophe is
+    # ever considered a string start. Found on uk-find-a-tender-scraper's SOURCES
+    # object, whose `cf:` key vanished this way: const_len returned 1, not 2.
+    stripped = re.sub(
+        r"/\*.*?\*/|//[^\n]*|'[^']*'|\"[^\"]*\"|`[^`]*`",
+        lambda m: "" if m.group(0)[0] == "/" else "''",
+        body,
+        flags=re.DOTALL,
+    )
     if open_ch == "[":
         items = [x for x in re.split(r",", stripped) if x.strip()]
         return len(items)
@@ -182,6 +195,33 @@ SOURCES = {
         ]),
     ],
 }
+
+def _selftest():
+    """Regression test for the cycle-4024 comment-stripping bug in const_len --
+    run with `--selftest` any time const_len itself is touched again."""
+    cases = [
+        ("remote-jobs-scraper/src/main.js", "ALL_SOURCES", 7),
+        ("remote-jobs-scraper/src/main.js", "PAGINATED_SOURCES", 2),
+        ("ats-jobs-scraper/src/main.js", "SUPPORTED_ATS", 12),
+        ("ats-jobs-scraper/src/main.js", "AUTO_DETECT_ATS", 11),
+        ("fda-recall-scraper/src/main.js", "ENDPOINTS", 3),
+        ("uk-find-a-tender-scraper/src/main.js", "VALID_SOURCES", 2),
+        # the object literal const_len used to misparse as 1: a `//` comment containing
+        # an apostrophe ("can't") made the OLD two-pass strip (strings, then comments)
+        # mistake it for a string-literal start and eat the `cf:` key alive.
+        ("uk-find-a-tender-scraper/src/main.js", "SOURCES", 2),
+    ]
+    ok = True
+    for rel, const_name, expected in cases:
+        got = const_len(os.path.join(ROOT, "actors", rel), const_name)
+        print(f"{'OK' if got == expected else 'FAIL'}: {const_name} in {rel} -> {got} (expected {expected})")
+        ok = ok and got == expected
+    print("SELFTEST PASS" if ok else "SELFTEST FAIL")
+    sys.exit(0 if ok else 1)
+
+
+if "--selftest" in sys.argv:
+    _selftest()
 
 flagged = 0
 checked = 0
