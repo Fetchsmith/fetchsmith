@@ -66,6 +66,22 @@ other date untouched, so no date is ever restamped onto a fact it does not attes
 --only <substr> narrows the sweep to matching files (repeatable) so a cycle can --fix a few
 Actors and still have time to push their builds. It is NOT a valid run of record for the
 fleet_checks.json cadence -- see sources().
+
+SCOPE NOTE (c3812a): sources() globs actors/*/README.md only, NOT the per-Actor
+COMPETITORS.md files cycle 3812 (NEW c3808a) started relocating dated competitor-audit
+history into (to stay under Apify's Store-page truncation cap). That is deliberate, not
+a gap to close: a relocated paragraph is explicitly dated history ("verified live
+2026-10-03: ..."), correct as a record of what was true then, and running USER COUNTS /
+FRESHNESS / DISAGREEMENT against it would either flag hundreds of by-design-stale lines
+as STALE or force a meaningless re-date of a snapshot that isn't supposed to change.
+check-handle-liveness.sources() intentionally mirrors this same glob for the same reason
+(see its docstring). check-novelty-claims and check-price-superiority, by contrast, DO
+read COMPETITORS.md -- both were built relocation-aware because their claims (a feature
+being "new", a price being "the lowest") can be falsified by content that moved rather
+than changed, which is a different failure mode than staleness. If COMPETITORS.md ever
+needs its own staleness pass, it needs a history-aware mode (only flag a paragraph whose
+own verified-date is younger than the date the README's current baseline paragraph
+carries) -- do not just widen this glob by one line.
 """
 import datetime
 import glob
