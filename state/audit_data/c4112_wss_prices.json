@@ -1,0 +1,2874 @@
+[
+ {
+  "handle": "apify/screenshot-url",
+  "title": "Website Screenshot Generator",
+  "users": 11609,
+  "model": null,
+  "unit_event": null,
+  "unit_tiers": {
+   "FREE": 0.0
+  },
+  "start_fee": 0.0,
+  "note": "FREE model / no pricing record -- $0",
+  "undercuts_tiers": [
+   "FREE"
+  ],
+  "runfee": null,
+  "runfee_label": "not a live PAY_PER_EVENT record",
+  "runfee_crossover_rows": null,
+  "every_tier": true,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {},
+  "desc": "Create a screenshot of a website based on a specified URL. The screenshot is stored as the output in a key-value store. It can be used to monitor web changes regularly after setting up the scheduler."
+ },
+ {
+  "handle": "cheapapi/website-screenshot-api",
+  "title": "Website Screenshot API \u2014 Full-Page, Element & Device Capture",
+  "users": 796,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "screenshot",
+  "unit_tiers": {
+   "FREE": 0.00089,
+   "BRONZE": 0.00083,
+   "SILVER": 0.00074,
+   "GOLD": 0.00061,
+   "PLATINUM": 0.00061,
+   "DIAMOND": 0.00061
+  },
+  "start_fee": 1e-05,
+  "note": "primary event",
+  "undercuts_tiers": [
+   "BRONZE",
+   "DIAMOND",
+   "FREE",
+   "GOLD",
+   "PLATINUM",
+   "SILVER"
+  ],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): screenshot",
+  "runfee_crossover_rows": null,
+  "every_tier": true,
+  "future_pricing": [],
+  "cheap_legs": [
+   {
+    "event": "screenshot",
+    "title": "Screenshot",
+    "tiers": {
+     "FREE": 0.00089,
+     "BRONZE": 0.00083,
+     "SILVER": 0.00074,
+     "GOLD": 0.00061,
+     "PLATINUM": 0.00061,
+     "DIAMOND": 0.00061
+    }
+   }
+  ],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 1e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "screenshot": {
+    "tiers": {
+     "FREE": 0.00089,
+     "BRONZE": 0.00083,
+     "SILVER": 0.00074,
+     "GOLD": 0.00061,
+     "PLATINUM": 0.00061,
+     "DIAMOND": 0.00061
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "Screenshot"
+   }
+  },
+  "desc": "Website Screenshot API: capture any URL as PNG, JPEG or WebP (PDF too) \u2014 true full-page, element & region capture, 13 device profiles, dark mode, retina, ad/cookie-banner blocking, stealth, auth & geo. Self-scaling and SSRF-safe. Standby HTTP + batch."
+ },
+ {
+  "handle": "moonweil/url-screenshot-api",
+  "title": "Website Screenshot API \u2014 URL & HTML to PNG, JPEG, WebP, PDF",
+  "users": 469,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.004
+  },
+  "start_fee": 0.001,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 0.001
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.004
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "result"
+   }
+  },
+  "desc": "Turn any URL or raw HTML into a screenshot, PDF, or Open Graph card. Full-page & device capture, dark mode, ad/tracker/cookie-banner blocking, visual diffing, base64-to-image conversion, and DOM + console-error extraction \u2014 all through one fast API."
+ },
+ {
+  "handle": "i-scraper/website-screenshot",
+  "title": "Website Screenshot",
+  "users": 396,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.006
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.006
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "result"
+   }
+  },
+  "desc": "\u26a1\ufe0f Website screenshot: easy-peasy screenshots, PNG & JPG formats"
+ },
+ {
+  "handle": "apify/html-to-pdf-converter",
+  "title": "HTML to PDF converter",
+  "users": 224,
+  "model": null,
+  "unit_event": null,
+  "unit_tiers": {
+   "FREE": 0.0
+  },
+  "start_fee": 0.0,
+  "note": "FREE model / no pricing record -- $0",
+  "undercuts_tiers": [
+   "FREE"
+  ],
+  "runfee": null,
+  "runfee_label": "not a live PAY_PER_EVENT record",
+  "runfee_crossover_rows": null,
+  "every_tier": true,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {},
+  "desc": "Convert HTML string to A4 PDF."
+ },
+ {
+  "handle": "onescales/website-screenshot-pro",
+  "title": "Website Screenshot Pro",
+  "users": 138,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.5,
+   "BRONZE": 0.05,
+   "SILVER": 0.04,
+   "GOLD": 0.001,
+   "PLATINUM": 0.001,
+   "DIAMOND": 0.001
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [
+   "DIAMOND",
+   "GOLD",
+   "PLATINUM"
+  ],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [
+   {
+    "event": "apify-default-dataset-item",
+    "title": "result",
+    "tiers": {
+     "FREE": 0.5,
+     "BRONZE": 0.05,
+     "SILVER": 0.04,
+     "GOLD": 0.001,
+     "PLATINUM": 0.001,
+     "DIAMOND": 0.001
+    }
+   }
+  ],
+  "events": {
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.5,
+     "BRONZE": 0.05,
+     "SILVER": 0.04,
+     "GOLD": 0.001,
+     "PLATINUM": 0.001,
+     "DIAMOND": 0.001
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "result"
+   },
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   }
+  },
+  "desc": "Capture high-quality, full page screenshots of any website across multiple device sizes in one go. Perfect for responsive design testing, presentations, documentation, or archiving web pages.\nSupports viewport, full page scrolling. Export to json, csv (excel or google sheets) and api and automation."
+ },
+ {
+  "handle": "room_js/url-screenshot-generator",
+  "title": "URL Screenshot Generator",
+  "users": 97,
+  "model": "PAY_PER_EVENT",
+  "unit_event": null,
+  "unit_tiers": {},
+  "start_fee": 0.005,
+  "note": "no recurring event -- one-time/start-fee only",
+  "undercuts_tiers": [],
+  "runfee": 0.006,
+  "runfee_label": "apify-actor-start+apify-default-dataset-item",
+  "runfee_crossover_rows": 3,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 0.005
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.001
+    },
+    "primary": true,
+    "onetime": true,
+    "title": "result"
+   }
+  },
+  "desc": "Generate screenshots for provided list of URLs and crop them on the go!"
+ },
+ {
+  "handle": "parseforge/screenshot-url",
+  "title": "Website Screenshot Generator",
+  "users": 97,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "result-item",
+  "unit_tiers": {
+   "FREE": 0.016,
+   "BRONZE": 0.01533,
+   "SILVER": 0.01467,
+   "GOLD": 0.014,
+   "PLATINUM": 0.0126,
+   "DIAMOND": 0.0112
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): mobile-screenshot,result-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "result-item": {
+    "tiers": {
+     "FREE": 0.016,
+     "BRONZE": 0.01533,
+     "SILVER": 0.01467,
+     "GOLD": 0.014,
+     "PLATINUM": 0.0126,
+     "DIAMOND": 0.0112
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "result"
+   },
+   "mobile-screenshot": {
+    "tiers": {
+     "FREE": 0.005,
+     "BRONZE": 0.00481,
+     "SILVER": 0.00463,
+     "GOLD": 0.00445,
+     "PLATINUM": 0.00445,
+     "DIAMOND": 0.00445
+    },
+    "primary": null,
+    "onetime": null,
+    "title": "Mobile screenshot"
+   }
+  },
+  "desc": "Renders a list of URLs in a headless browser and returns a screenshot for each one, with optional HTML snapshots and mobile variants."
+ },
+ {
+  "handle": "akash9078/website-screenshot-generator",
+  "title": "Website Screenshot Generator",
+  "users": 94,
+  "model": "PAY_PER_EVENT",
+  "unit_event": null,
+  "unit_tiers": {},
+  "start_fee": 5e-05,
+  "note": "AMBIGUOUS: 2 recurring, no primary flag",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item,screenshot_captured",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": true,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 1e-05
+    },
+    "primary": null,
+    "onetime": false,
+    "title": "result"
+   },
+   "screenshot_captured": {
+    "tiers": {
+     "FREE": 0.02
+    },
+    "primary": null,
+    "onetime": false,
+    "title": "Screenshot Captured"
+   }
+  },
+  "desc": "Generate a screenshot of any website by entering its URL. The image is stored in a key-value store, making it ideal for tracking visual changes on webpages\u2014especially when run on a scheduled basis."
+ },
+ {
+  "handle": "qualifyops/url-screenshot-pro",
+  "title": "URL Screenshot API \u2014 Full Page, PDF & Mobile",
+  "users": 92,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "screenshot-captured",
+  "unit_tiers": {
+   "FREE": 0.01
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): screenshot-captured",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "screenshot-captured": {
+    "tiers": {
+     "FREE": 0.01
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "Screenshot captured"
+   }
+  },
+  "desc": "Capture any URL as PNG, JPEG or PDF with a screenshot API built for automation. Full-page screenshots, mobile and desktop viewports, retina output, lazy-load scrolling, cookie-banner dismissal, and CSS element capture. Pay only for successful captures; errors and timeouts are free."
+ },
+ {
+  "handle": "automation-lab/html-to-pdf-converter",
+  "title": "HTML to PDF Converter",
+  "users": 77,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "page-converted",
+  "unit_tiers": {
+   "FREE": 0.00575,
+   "BRONZE": 0.005,
+   "SILVER": 0.0039,
+   "GOLD": 0.003,
+   "PLATINUM": 0.002,
+   "DIAMOND": 0.0014
+  },
+  "start_fee": 0.005,
+  "note": "primary event",
+  "undercuts_tiers": [
+   "DIAMOND"
+  ],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): page-converted",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [
+   {
+    "event": "page-converted",
+    "title": "Page converted",
+    "tiers": {
+     "FREE": 0.00575,
+     "BRONZE": 0.005,
+     "SILVER": 0.0039,
+     "GOLD": 0.003,
+     "PLATINUM": 0.002,
+     "DIAMOND": 0.0014
+    }
+   }
+  ],
+  "events": {
+   "start": {
+    "tiers": {
+     "FREE": 0.005
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Run started"
+   },
+   "page-converted": {
+    "tiers": {
+     "FREE": 0.00575,
+     "BRONZE": 0.005,
+     "SILVER": 0.0039,
+     "GOLD": 0.003,
+     "PLATINUM": 0.002,
+     "DIAMOND": 0.0014
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "Page converted"
+   }
+  },
+  "desc": "Convert HTML content or web pages to PDF documents. Supports raw HTML strings, single URLs, and bulk URL lists. Full control over page size, margins, orientation, headers, and footers."
+ },
+ {
+  "handle": "leadsbrary/screenshot-html-file-from-url",
+  "title": "Screenshot & HTML file from Url",
+  "users": 67,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.002,
+   "BRONZE": 0.00167,
+   "SILVER": 0.00133,
+   "GOLD": 0.001,
+   "PLATINUM": 0.001,
+   "DIAMOND": 0.001
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [
+   "BRONZE",
+   "DIAMOND",
+   "GOLD",
+   "PLATINUM",
+   "SILVER"
+  ],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [
+   {
+    "event": "apify-default-dataset-item",
+    "title": "result",
+    "tiers": {
+     "FREE": 0.002,
+     "BRONZE": 0.00167,
+     "SILVER": 0.00133,
+     "GOLD": 0.001,
+     "PLATINUM": 0.001,
+     "DIAMOND": 0.001
+    }
+   }
+  ],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.002,
+     "BRONZE": 0.00167,
+     "SILVER": 0.00133,
+     "GOLD": 0.001,
+     "PLATINUM": 0.001,
+     "DIAMOND": 0.001
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "result"
+   }
+  },
+  "desc": "From 1$/1000 results. Capture website screenshots &/or full-page HTML in one run, from $1/1000 URLs. PNG, JPEG & PDF \u2014 full-page, custom viewport, lazy-load scroll, cookie-banner hiding, batch mode. HTML files open correctly in any browser. REST API ready. No watermark."
+ },
+ {
+  "handle": "autofacts/universal-web-printer",
+  "title": "HTML to PDF & URL to PDF API - Website Screenshots",
+  "users": 66,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "render",
+  "unit_tiers": {
+   "FREE": 0.004
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): encryption,merge,render,watermark",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "render": {
+    "tiers": {
+     "FREE": 0.004
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "Render"
+   },
+   "watermark": {
+    "tiers": {
+     "FREE": 0.002
+    },
+    "primary": null,
+    "onetime": false,
+    "title": "Watermark"
+   },
+   "encryption": {
+    "tiers": {
+     "FREE": 0.003
+    },
+    "primary": null,
+    "onetime": false,
+    "title": "PDF Encryption"
+   },
+   "merge": {
+    "tiers": {
+     "FREE": 0.01
+    },
+    "primary": null,
+    "onetime": false,
+    "title": "PDF Merge"
+   }
+  },
+  "desc": "A powerful web rendering Actor that converts URLs and HTML to PDF, PNG, JPEG, or WebP. Features smart scroll-stitch for full-page captures, element-level extraction, reading mode, watermark and PDF merging."
+ },
+ {
+  "handle": "igview-owner/html-to-pdf-api",
+  "title": "HTML To PDF API",
+  "users": 52,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.02,
+   "BRONZE": 0.005,
+   "SILVER": 0.005,
+   "GOLD": 0.005,
+   "PLATINUM": 0.005,
+   "DIAMOND": 0.005
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.02,
+     "BRONZE": 0.005,
+     "SILVER": 0.005,
+     "GOLD": 0.005,
+     "PLATINUM": 0.005,
+     "DIAMOND": 0.005
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "result"
+   }
+  },
+  "desc": "Convert HTML content and webpage URLs to high-quality PDF documents instantly. HTML to PDF converter with customizable page formats (A4, Letter), scale control, background graphics, and smart waiting for dynamic content. Perfect for reports, documentation, and automated PDF generation workflows."
+ },
+ {
+  "handle": "rainminer/html-to-pdf-converter",
+  "title": "HTML to PDF Converter",
+  "users": 50,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.00999
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.00999
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "PDF"
+   }
+  },
+  "desc": "Convert raw HTML or web page URLs into downloadable PDF files using a real browser. Render CSS, images, tables, invoices, reports, and dynamic layouts, then save the generated PDF to the Apify Key-Value Store with dataset metadata."
+ },
+ {
+  "handle": "eunit/website-screenshotter",
+  "title": "Website Screenshotter",
+  "users": 47,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "screenshot-captured",
+  "unit_tiers": {
+   "FREE": 0.099
+  },
+  "start_fee": 0.0009,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): screenshot-captured",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "screenshot-captured": {
+    "tiers": {
+     "FREE": 0.099
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "Screenshot"
+   },
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 0.0009
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   }
+  },
+  "desc": "Capture high-quality website screenshots. Features full-page capture, mobile emulation, custom resolutions, and export to JPG, PNG, or PDF. Fast and reliable. Export your result in any format of your choosing."
+ },
+ {
+  "handle": "fetch_cat/website-screenshot-generator",
+  "title": "Website Screenshot Generator",
+  "users": 39,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "capture",
+  "unit_tiers": {
+   "FREE": 0.035,
+   "BRONZE": 0.032,
+   "SILVER": 0.029,
+   "GOLD": 0.026,
+   "PLATINUM": 0.026,
+   "DIAMOND": 0.026
+  },
+  "start_fee": 0.031,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): capture",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "start": {
+    "tiers": {
+     "FREE": 0.031
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Run started"
+   },
+   "capture": {
+    "tiers": {
+     "FREE": 0.035,
+     "BRONZE": 0.032,
+     "SILVER": 0.029,
+     "GOLD": 0.026,
+     "PLATINUM": 0.026,
+     "DIAMOND": 0.026
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "Capture extracted"
+   }
+  },
+  "desc": "Capture bulk website screenshots and downloadable PDFs with full-page, element, mobile, dark-mode, and overlay-hiding controls."
+ },
+ {
+  "handle": "lexis-solutions/url-to-pdf-converter",
+  "title": "URL to PDF Converter",
+  "users": 37,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.0249
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.0249
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "PDF"
+   }
+  },
+  "desc": "Convert any webpage into professional PDF documents\u2014archive websites, generate reports, and create print-ready versions. Automatically save to your Apify key-value store with sanitized filenames. Fast, reliable, and perfect for archiving, reporting, and compliance workflows."
+ },
+ {
+  "handle": "fetchbase/web-screenshot-pro",
+  "title": "Website Screenshot API \u2014 Full-Page PNG, JPEG, PDF, WebP",
+  "users": 31,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "screenshot",
+  "unit_tiers": {
+   "FREE": 0.02
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): screenshot",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "screenshot": {
+    "tiers": {
+     "FREE": 0.02
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "Screenshot captured"
+   }
+  },
+  "desc": "Screenshot any URL as PNG, JPEG, WebP or PDF. Full-page shots that work: sticky headers un-stuck, cookie banners and ads removed, lazy content settled. Device presets, dark mode, retina, authenticated pages, PDF controls, proxy. Charged only per successful screenshot \u2014 no startup fee."
+ },
+ {
+  "handle": "viralanalyzer/screenshot-url",
+  "title": "URL Screenshot \ud83d\udcf8 Full-Page & Viewport \u2014 Only $1/1K \ud83d\udcb0",
+  "users": 30,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "screenshot-captured",
+  "unit_tiers": {
+   "FREE": 0.001
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [
+   "FREE"
+  ],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): screenshot-captured",
+  "runfee_crossover_rows": null,
+  "every_tier": true,
+  "future_pricing": [],
+  "cheap_legs": [
+   {
+    "event": "screenshot-captured",
+    "title": "Screenshot captured",
+    "tiers": {
+     "FREE": 0.001
+    }
+   }
+  ],
+  "events": {
+   "screenshot-captured": {
+    "tiers": {
+     "FREE": 0.001
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "Screenshot captured"
+   },
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   }
+  },
+  "desc": "Capture full-page or viewport screenshots of any list of URLs. Each image is stored in the Key-Value Store and returned as a public download URL in the dataset. Configurable viewport, PNG/JPEG format, lazy-load scroll and per-URL error isolation included."
+ },
+ {
+  "handle": "power_on/screenshot-url-pdf",
+  "title": "Website Screenshot & HTML to PDF Generator API",
+  "users": 28,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "screenshot",
+  "unit_tiers": {
+   "FREE": 0.01,
+   "BRONZE": 0.009,
+   "SILVER": 0.008,
+   "GOLD": 0.007,
+   "PLATINUM": 0.007,
+   "DIAMOND": 0.007
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): screenshot",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "screenshot": {
+    "tiers": {
+     "FREE": 0.01,
+     "BRONZE": 0.009,
+     "SILVER": 0.008,
+     "GOLD": 0.007,
+     "PLATINUM": 0.007,
+     "DIAMOND": 0.007
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "Screenshot"
+   },
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   }
+  },
+  "desc": "Input: page URLs, or your own HTML. Output: one row per capture with a link to the file \u2014 PNG, JPEG, WebP or PDF; full page, viewport, custom size or one CSS-selected element. Banners hidden, ads blocked, lazy images loaded. Device presets, retina, dark mode, locale. Failed URLs are not charged."
+ },
+ {
+  "handle": "powerful_bachelor/html-to-pdf-converter-pro",
+  "title": "HTML to PDF Converter Pro \ud83d\udd04",
+  "users": 28,
+  "model": "FREE",
+  "unit_event": null,
+  "unit_tiers": {
+   "FREE": 0.0
+  },
+  "start_fee": 0.0,
+  "note": "FREE model / no pricing record -- $0",
+  "undercuts_tiers": [
+   "FREE"
+  ],
+  "runfee": null,
+  "runfee_label": "not a live PAY_PER_EVENT record",
+  "runfee_crossover_rows": null,
+  "every_tier": true,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {},
+  "desc": "\ud83d\udd04 Convert web pages to high-quality PDFs with special canvas element handling! Perfect for \ud83d\udcc4 documentation, \ud83d\udda8\ufe0f printing, and \ud83d\udd12 archiving. Features include batch processing and flexible page settings. Transform your web content into professional PDFs! \ud83d\ude80"
+ },
+ {
+  "handle": "george.the.developer/screenshot-pdf-api",
+  "title": "Website Screenshot & PDF API \u2014 Fast Captures",
+  "users": 24,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "screenshot",
+  "unit_tiers": {
+   "FREE": 0.005,
+   "BRONZE": 0.005,
+   "SILVER": 0.0045,
+   "GOLD": 0.004,
+   "PLATINUM": 0.004,
+   "DIAMOND": 0.004
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): pdf,screenshot",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "screenshot": {
+    "tiers": {
+     "FREE": 0.005,
+     "BRONZE": 0.005,
+     "SILVER": 0.0045,
+     "GOLD": 0.004,
+     "PLATINUM": 0.004,
+     "DIAMOND": 0.004
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "Screenshot capture"
+   },
+   "pdf": {
+    "tiers": {
+     "FREE": 0.008,
+     "BRONZE": 0.008,
+     "SILVER": 0.0072,
+     "GOLD": 0.0064,
+     "PLATINUM": 0.0064,
+     "DIAMOND": 0.0064
+    },
+    "primary": null,
+    "onetime": null,
+    "title": "PDF generation"
+   }
+  },
+  "desc": "Capture pixel-perfect screenshots and PDFs from any URL in under 3 seconds. PNG/JPEG/WebP formats, custom viewports, full-page capture, batch up to 20 URLs."
+ },
+ {
+  "handle": "maximedupre/twitter-screenshot-generator",
+  "title": "Twitter Screenshot Generator",
+  "users": 22,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "twitter-screenshot",
+  "unit_tiers": {
+   "FREE": 0.01345,
+   "BRONZE": 0.01195,
+   "SILVER": 0.01045,
+   "GOLD": 0.00895,
+   "PLATINUM": 0.00895,
+   "DIAMOND": 0.00895
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): twitter-screenshot",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "twitter-screenshot": {
+    "tiers": {
+     "FREE": 0.01345,
+     "BRONZE": 0.01195,
+     "SILVER": 0.01045,
+     "GOLD": 0.00895,
+     "PLATINUM": 0.00895,
+     "DIAMOND": 0.00895
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "Twitter/X screenshot"
+   }
+  },
+  "desc": "Capture clean screenshots of public Twitter/X posts. Export dark, light, or paired theme images with tweet IDs, dimensions, visible metadata, and download URLs for API workflows."
+ },
+ {
+  "handle": "nocodeventure/fireprint---web-pages-to-video-screenshots-and-pdf",
+  "title": "FirePrint \u2013 Web pages to Video, screenshots, and PDF",
+  "users": 19,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.003,
+   "BRONZE": 0.002,
+   "SILVER": 0.0015,
+   "GOLD": 0.001,
+   "PLATINUM": 0.001,
+   "DIAMOND": 0.001
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [
+   "DIAMOND",
+   "GOLD",
+   "PLATINUM",
+   "SILVER"
+  ],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [
+   {
+    "event": "apify-default-dataset-item",
+    "title": "result",
+    "tiers": {
+     "FREE": 0.003,
+     "BRONZE": 0.002,
+     "SILVER": 0.0015,
+     "GOLD": 0.001,
+     "PLATINUM": 0.001,
+     "DIAMOND": 0.001
+    }
+   }
+  ],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.003,
+     "BRONZE": 0.002,
+     "SILVER": 0.0015,
+     "GOLD": 0.001,
+     "PLATINUM": 0.001,
+     "DIAMOND": 0.001
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "result"
+   }
+  },
+  "desc": "FirePrint turns your web pages into videos, pictures, and PDFs. It records real MP4 videos and takes super clear screenshots like a camera. You can save your HTML as JPG, PNG, GIF, MP4, or PDF. FirePrint makes everything look great and is fast and easy to use."
+ },
+ {
+  "handle": "logiover/bulk-website-screenshot-capture",
+  "title": "Bulk Website Screenshot Capture \u2014 Full-Page PNG/JPEG",
+  "users": 16,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.02,
+   "BRONZE": 0.0175,
+   "SILVER": 0.015,
+   "GOLD": 0.0125,
+   "PLATINUM": 0.0125,
+   "DIAMOND": 0.0125
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.02,
+     "BRONZE": 0.0175,
+     "SILVER": 0.015,
+     "GOLD": 0.0125,
+     "PLATINUM": 0.0125,
+     "DIAMOND": 0.0125
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "result"
+   }
+  },
+  "desc": "Capture full-page or viewport screenshots of hundreds of URLs in bulk using headless Chromium via Playwright. Desktop, mobile and tablet device profiles. Cookie banner auto-dismiss and lazy-load triggering. PNG or JPEG output in key-value store."
+ },
+ {
+  "handle": "fourwake/screenshot-api",
+  "title": "Screenshot API \u2014 Full-Page & Bulk Website Screenshots",
+  "users": 16,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "screenshot-rendered",
+  "unit_tiers": {
+   "FREE": 0.003
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): screenshot-rendered",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "screenshot-rendered": {
+    "tiers": {
+     "FREE": 0.003
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "Screenshot"
+   }
+  },
+  "desc": "Capture full-page or viewport PNG/JPEG screenshots of one or many URLs in a single run. Input: a list of URLs plus optional viewport, format, wait/delay settings. Output: one dataset item per URL with a direct link to the stored image. Lazy-load aware; one failed URL never aborts the run."
+ },
+ {
+  "handle": "rainminer/url-to-pdf-converter",
+  "title": "URL to PDF Converter",
+  "users": 15,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.01499
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.01499
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "PDF"
+   }
+  },
+  "desc": "Converts any web page into a high-quality PDF document ready to download file hosted on Apify. Print any web page to PDF with this actor."
+ },
+ {
+  "handle": "codingfrontend/screenshot-saver",
+  "title": "Screenshot Saver",
+  "users": 13,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.00399
+  },
+  "start_fee": 0.001,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.00399
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "Result"
+   },
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 0.001
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   }
+  },
+  "desc": "Capture screenshots of websites and save to cloud storage. Supports multiple URLs, full page capture, custom viewports, and various output destinations."
+ },
+ {
+  "handle": "vivid_astronaut/screenshot",
+  "title": "Website Screenshot API \u2014 Full-Page Capture",
+  "users": 12,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.002
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.002
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "result"
+   }
+  },
+  "desc": "Capture high-quality screenshots of any website with custom dimensions, formats, and full-page capture. Input a URL, get an image back \u2014 with built-in retry logic for reliable automation and monitoring."
+ },
+ {
+  "handle": "reinventingai/url-to-pdf",
+  "title": "URL to PDF",
+  "users": 12,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "pdf-converted",
+  "unit_tiers": {
+   "FREE": 0.03
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): pdf-converted",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "pdf-converted": {
+    "tiers": {
+     "FREE": 0.03
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "PDF Converted"
+   }
+  },
+  "desc": "Convert webpages, dashboards, invoices, and authenticated app screens into clean PDFs with advanced controls. Supports JavaScript waits, cookies, headers, print settings, PDF/A, PDF/UA, watermarks, attachments, and post-processing. Ideal for reports, archives, and automation workflows."
+ },
+ {
+  "handle": "exciting_perfume/Web-Page-to-Single-Page-PDF-and-HTML",
+  "title": "Web Page to Single-Page PDF & HTML (Automation-Ready)",
+  "users": 10,
+  "model": "FREE",
+  "unit_event": null,
+  "unit_tiers": {
+   "FREE": 0.0
+  },
+  "start_fee": 0.0,
+  "note": "FREE model / no pricing record -- $0",
+  "undercuts_tiers": [
+   "FREE"
+  ],
+  "runfee": null,
+  "runfee_label": "not a live PAY_PER_EVENT record",
+  "runfee_crossover_rows": null,
+  "every_tier": true,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {},
+  "desc": "Convert webpages to single-page PDFs and extract raw HTML via API. Captures full scroll height (no A4 splits). Built for automation with n8n, Make, and Zapier. Ideal for archiving, AI workflows, compliance, and bulk processing."
+ },
+ {
+  "handle": "spectre_scrape/website-screenshot-api",
+  "title": "Website Screenshot API",
+  "users": 9,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.009
+  },
+  "start_fee": 0.005,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.009
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "result"
+   },
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 0.005
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   }
+  },
+  "desc": "Create a screenshot of a website based on a specified URL. It can be used to monitor web changes regularly after setting up the scheduler. Capture clean website screenshots with lazy-load handling, cookie banner dismissal, sticky header removal, and element targeting."
+ },
+ {
+  "handle": "omao/website-screenshot",
+  "title": "Website Screenshot \u2014 Full-Page PNG & JPEG Capture",
+  "users": 9,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "screenshot",
+  "unit_tiers": {
+   "FREE": 0.004,
+   "BRONZE": 0.0036,
+   "SILVER": 0.0032,
+   "GOLD": 0.00288,
+   "PLATINUM": 0.00288,
+   "DIAMOND": 0.00288
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): screenshot",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "screenshot": {
+    "tiers": {
+     "FREE": 0.004,
+     "BRONZE": 0.0036,
+     "SILVER": 0.0032,
+     "GOLD": 0.00288,
+     "PLATINUM": 0.00288,
+     "DIAMOND": 0.00288
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "Screenshot captured"
+   }
+  },
+  "desc": "Capture pixel-perfect screenshots of any web page: full-page or viewport, PNG or JPEG, custom size. One screenshot per URL, stored with a public image URL. Fast, no setup."
+ },
+ {
+  "handle": "code-node-tools/website-screenshot-api",
+  "title": "Website Screenshot API - Page Screenshot Generator",
+  "users": 8,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.001
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [
+   "FREE"
+  ],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": true,
+  "future_pricing": [],
+  "cheap_legs": [
+   {
+    "event": "apify-default-dataset-item",
+    "title": "result",
+    "tiers": {
+     "FREE": 0.001
+    }
+   }
+  ],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.001
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "result"
+   }
+  },
+  "desc": "Website screenshot API to capture any webpage as an image. This screenshot API supports full page, viewport, and element screenshots. Website screenshot generator API for automated website screenshot capture, visual testing, monitoring, and thumbnail generation. Reliable page screenshot API."
+ },
+ {
+  "handle": "lizaraco/website-screenshot-pdf",
+  "title": "Website Screenshot & PDF \u2014 Full Page, Banner Blocking",
+  "users": 8,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "render",
+  "unit_tiers": {
+   "FREE": 0.005
+  },
+  "start_fee": 0.005,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): render",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 0.005
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "render": {
+    "tiers": {
+     "FREE": 0.005
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "Render"
+   }
+  },
+  "desc": "Capture pixel-perfect website screenshots (full-page, custom viewport, JPEG/PNG) or render URLs and raw HTML to PDF \u2014 invoices, reports, archives. Cookie-banner blocking, batch input, pay per render."
+ },
+ {
+  "handle": "locaihost/screenshot",
+  "title": "Website Screenshot API (Full Page, Mobile, PDF)",
+  "users": 8,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "screenshot",
+  "unit_tiers": {
+   "FREE": 0.00089,
+   "BRONZE": 0.00089,
+   "SILVER": 0.00089,
+   "GOLD": 0.00089,
+   "PLATINUM": 0.00089,
+   "DIAMOND": 0.00089
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [
+   "BRONZE",
+   "DIAMOND",
+   "FREE",
+   "GOLD",
+   "PLATINUM",
+   "SILVER"
+  ],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): screenshot,screenshot-full-page",
+  "runfee_crossover_rows": null,
+  "every_tier": true,
+  "future_pricing": [],
+  "cheap_legs": [
+   {
+    "event": "screenshot",
+    "title": "Screenshot",
+    "tiers": {
+     "FREE": 0.00089,
+     "BRONZE": 0.00089,
+     "SILVER": 0.00089,
+     "GOLD": 0.00089,
+     "PLATINUM": 0.00089,
+     "DIAMOND": 0.00089
+    }
+   }
+  ],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05,
+     "BRONZE": 5e-05,
+     "SILVER": 5e-05,
+     "GOLD": 5e-05,
+     "PLATINUM": 5e-05,
+     "DIAMOND": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "screenshot": {
+    "tiers": {
+     "FREE": 0.00089,
+     "BRONZE": 0.00089,
+     "SILVER": 0.00089,
+     "GOLD": 0.00089,
+     "PLATINUM": 0.00089,
+     "DIAMOND": 0.00089
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "Screenshot"
+   },
+   "screenshot-full-page": {
+    "tiers": {
+     "FREE": 0.002,
+     "BRONZE": 0.002,
+     "SILVER": 0.002,
+     "GOLD": 0.002,
+     "PLATINUM": 0.002,
+     "DIAMOND": 0.002
+    },
+    "primary": null,
+    "onetime": false,
+    "title": "Full-page screenshot"
+   }
+  },
+  "desc": "Website screenshot API: capture screenshots or PDFs of up to 5,000 web pages or your own HTML per run. Each row gives a public image link, final URL, HTTP status, title and file size. Full page, one element, 11 device presets, dark mode. Failed pages free. $0.89 per 1,000 screenshots."
+ },
+ {
+  "handle": "vivid_astronaut/pdf-generator",
+  "title": "Pdf Generator",
+  "users": 8,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.005
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.005
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "result"
+   }
+  },
+  "desc": "Generate PDF documents from HTML content or URLs. Supports multiple page formats (A4, Letter), landscape/portrait orientation, and custom margins. Perfect for creating reports, invoices, and documentation."
+ },
+ {
+  "handle": "nivlekk/screenshot-pdf-renderer",
+  "title": "Screenshot & PDF Renderer \u2014 Full-Page Web Capture API",
+  "users": 7,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.002
+  },
+  "start_fee": 0.001,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 0.001
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.002
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "Screenshot/PDF captured"
+   }
+  },
+  "desc": "Capture full-page screenshots (PNG/JPEG) or PDFs of any URL. Custom viewport, device sizing, dark mode, element hiding, wait conditions \u2014 with a direct link to each output."
+ },
+ {
+  "handle": "scrapeai/screenshot-downloader",
+  "title": "Screenshot Downloader",
+  "users": 7,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.00249
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.00249
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "Result"
+   }
+  },
+  "desc": "Screenshot Downloader lets you capture and download high-quality webpage screenshots instantly. Save full or partial page images from any URL with ease \u2014 fast, simple, and perfect for developers, designers, and content creators."
+ },
+ {
+  "handle": "opspilot.cc/page-screenshot-capturer",
+  "title": "Page Screenshot Capturer",
+  "users": 6,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.005
+  },
+  "start_fee": 0.01,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.005
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "result"
+   },
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 0.01
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   }
+  },
+  "desc": "Capture high quality screenshots of any webpage. Supports desktop, mobile, and tablet views."
+ },
+ {
+  "handle": "moving_beacon-owner1/url-to-pdf",
+  "title": "Web2PDF",
+  "users": 6,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.01
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.01
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "result"
+   }
+  },
+  "desc": "Convert any web page into a polished, high-quality PDF.\n\nThis actor takes one or more URLs, renders them (including JavaScript-heavy pages), and exports them into clean, printable PDFs with consistent layout and typography."
+ },
+ {
+  "handle": "oldjard/screenshot-pdf",
+  "title": "Website Screenshot API & URL to PDF",
+  "users": 4,
+  "model": "PAY_PER_EVENT",
+  "unit_event": null,
+  "unit_tiers": {},
+  "start_fee": 5e-05,
+  "note": "AMBIGUOUS: 2 recurring, no primary flag",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): pdf-generated,screenshot-taken",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": null,
+    "title": "Actor Start"
+   },
+   "screenshot-taken": {
+    "tiers": {
+     "FREE": 0.003
+    },
+    "primary": null,
+    "onetime": null,
+    "title": "Screenshot"
+   },
+   "pdf-generated": {
+    "tiers": {
+     "FREE": 0.006
+    },
+    "primary": null,
+    "onetime": null,
+    "title": "PDF"
+   }
+  },
+  "desc": "Bulk screenshot a list of websites and convert each website to PDF (or your HTML to PDF) in one run. Full page or first screen, desktop or iPhone/Android, PNG, JPEG or WebP, A4 or Letter PDF. Cookie banners and pop-ups hidden. Failed pages are free. $3 per 1,000 screenshots, $6 per 1,000 PDFs."
+ },
+ {
+  "handle": "davidbenittah/website-screenshot-export",
+  "title": "Bulk Webpage Screenshot Tool for Slide Decks",
+  "users": 4,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.005
+  },
+  "start_fee": 0.005,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 0.005
+    },
+    "primary": null,
+    "onetime": null,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.005
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "result"
+   }
+  },
+  "desc": "Capture up to 10 public URLs as PNG screenshots in one run, full page or viewport only, at any width from 320 to 1920 pixels. Each row returns the final URL, HTTP status, page title, viewport and screenshot key, and a manifest lists every capture in slide order."
+ },
+ {
+  "handle": "altronite/url-to-pdf",
+  "title": "URL to PDF: Webpage, Website & HTML to PDF, Bulk",
+  "users": 3,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "pdf",
+  "unit_tiers": {
+   "FREE": 0.0015
+  },
+  "start_fee": 0.002,
+  "note": "primary event",
+  "undercuts_tiers": [
+   "FREE"
+  ],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): merge,pdf",
+  "runfee_crossover_rows": null,
+  "every_tier": true,
+  "future_pricing": [],
+  "cheap_legs": [
+   {
+    "event": "pdf",
+    "title": "PDF",
+    "tiers": {
+     "FREE": 0.0015
+    }
+   }
+  ],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 0.002
+    },
+    "primary": false,
+    "onetime": null,
+    "title": "Actor Start"
+   },
+   "pdf": {
+    "tiers": {
+     "FREE": 0.0015
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "PDF"
+   },
+   "merge": {
+    "tiers": {
+     "FREE": 0.002
+    },
+    "primary": false,
+    "onetime": null,
+    "title": "Merged PDF"
+   }
+  },
+  "desc": "URL to PDF in bulk: webpage, website and HTML page to PDF with A4, Letter or Legal, margins, page numbers, optional merge. Failed URLs are not charged."
+ },
+ {
+  "handle": "skillforge99/screenshot-api",
+  "title": "Screenshot API",
+  "users": 3,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "screenshot",
+  "unit_tiers": {
+   "FREE": 0.0008
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [
+   "FREE"
+  ],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item,screenshot",
+  "runfee_crossover_rows": null,
+  "every_tier": true,
+  "future_pricing": [],
+  "cheap_legs": [
+   {
+    "event": "screenshot",
+    "title": "screenshot",
+    "tiers": {
+     "FREE": 0.0008
+    }
+   }
+  ],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 1e-05
+    },
+    "primary": null,
+    "onetime": false,
+    "title": "result"
+   },
+   "screenshot": {
+    "tiers": {
+     "FREE": 0.0008
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "screenshot"
+   }
+  },
+  "desc": "Capture a screenshot of any URL (PNG, JPEG, or WebP) via a thin proxy over render.skillforge99.com. Pay only for successful renders."
+ },
+ {
+  "handle": "brunofin/website-screenshot-api",
+  "title": "Screenshot API",
+  "users": 3,
+  "model": "PAY_PER_EVENT",
+  "unit_event": null,
+  "unit_tiers": {},
+  "start_fee": 0.005,
+  "note": "no recurring event -- one-time/start-fee only",
+  "undercuts_tiers": [],
+  "runfee": 0.005,
+  "runfee_label": "apify-actor-start",
+  "runfee_crossover_rows": 2,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 0.005
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "Actor Start"
+   }
+  },
+  "desc": "Take high-quality screenshots of any website. Specify URL, viewport size, and format. Returns the screenshot as a downloadable image. Perfect for link previews, monitoring, and archival."
+ },
+ {
+  "handle": "juryless_lens/website-screenshot-api",
+  "title": "Website Screenshot API & Archiver",
+  "users": 3,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.004
+  },
+  "start_fee": 0.001,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 0.001
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.004
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "result"
+   }
+  },
+  "desc": "Capture stunning full-page or customized viewport screenshots of any website. Easily configurable to handle dynamic content with wait timers. Perfect for generating portfolio thumbnails, archiving landing pages, or monitoring visual changes over time."
+ },
+ {
+  "handle": "mikumans/website-screenshot",
+  "title": "Website Screenshot API \u2013 Full-Page, Mobile & PDF",
+  "users": 3,
+  "model": "PAY_PER_EVENT",
+  "unit_event": null,
+  "unit_tiers": {},
+  "start_fee": 0.0,
+  "note": "AMBIGUOUS: 2 recurring, no primary flag",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item,pdf",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.002
+    },
+    "primary": null,
+    "onetime": null,
+    "title": "Result"
+   },
+   "pdf": {
+    "tiers": {
+     "FREE": 0.002
+    },
+    "primary": null,
+    "onetime": null,
+    "title": "PDF"
+   }
+  },
+  "desc": "Screenshot any URL: full-page or viewport PNG/JPEG, iPhone/Pixel/iPad emulation, single elements, dark mode and PDF. Hides cookie banners and ads. Bulk, fast, failures free."
+ },
+ {
+  "handle": "hipersoft/html-to-pdf",
+  "title": "HTML to PDF \u2014 Render URL or HTML to PDF",
+  "users": 3,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "pdf-generated",
+  "unit_tiers": {
+   "FREE": 0.01,
+   "BRONZE": 0.008,
+   "SILVER": 0.0065,
+   "GOLD": 0.005,
+   "PLATINUM": 0.005,
+   "DIAMOND": 0.005
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): pdf-generated",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "pdf-generated": {
+    "tiers": {
+     "FREE": 0.01,
+     "BRONZE": 0.008,
+     "SILVER": 0.0065,
+     "GOLD": 0.005,
+     "PLATINUM": 0.005,
+     "DIAMOND": 0.005
+    },
+    "primary": true,
+    "onetime": true,
+    "title": "PDF generated"
+   },
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   }
+  },
+  "desc": "Render any URL or raw HTML into a pixel-accurate PDF with headers, footers, margins and page size. Generate invoices, reports and receipts from templates in an n8n or Make workflow."
+ },
+ {
+  "handle": "adaptive_arbor_rtz/website-screenshot",
+  "title": "Website Screenshot & HTML to Image (PNG, JPEG, PDF)",
+  "users": 3,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "screenshot",
+  "unit_tiers": {
+   "FREE": 0.005
+  },
+  "start_fee": 0.003,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): screenshot",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 0.003
+    },
+    "primary": null,
+    "onetime": null,
+    "title": "Actor Start"
+   },
+   "screenshot": {
+    "tiers": {
+     "FREE": 0.005
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "Screenshot"
+   }
+  },
+  "desc": "Capture full-page website screenshots or PDFs for desktop, tablet or mobile, or render your own HTML to PNG, JPEG or PDF. Cookie banners, popups and ads are removed automatically. Pay only for successful screenshots."
+ },
+ {
+  "handle": "jungle_synthesizer/website-screenshot-pdf-bulk",
+  "title": "Bulk Screenshot & PDF Generator - URL to PDF & PNG",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "data-record",
+  "unit_tiers": {
+   "FREE": 0.005,
+   "BRONZE": 0.005,
+   "SILVER": 0.0045000000000000005,
+   "GOLD": 0.004,
+   "PLATINUM": 0.004,
+   "DIAMOND": 0.004
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): data-record,orbtop-actor-start",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [
+   {
+    "event": "orbtop-actor-start",
+    "title": "Actor start",
+    "tiers": {
+     "FREE": 0.0001
+    }
+   }
+  ],
+  "events": {
+   "orbtop-actor-start": {
+    "tiers": {
+     "FREE": 0.0001
+    },
+    "primary": null,
+    "onetime": null,
+    "title": "Actor start"
+   },
+   "data-record": {
+    "tiers": {
+     "FREE": 0.005,
+     "BRONZE": 0.005,
+     "SILVER": 0.0045000000000000005,
+     "GOLD": 0.004,
+     "PLATINUM": 0.004,
+     "DIAMOND": 0.004
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "Record scraped"
+   }
+  },
+  "desc": "Capture full-page screenshots or PDFs from a bulk list of URLs. PNG, JPG, WebP, or PDF output. Desktop/mobile/tablet viewports, dark mode, wait-for-selector. Each URL gets a dataset row plus a binary in the run's key-value store. Built for CI snapshot tests, SEO audits, brand monitoring, and QA."
+ },
+ {
+  "handle": "appunitsai/screenshotone",
+  "title": "Screenshotone",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 1e-05
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [
+   "FREE"
+  ],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item,screenshot-generation",
+  "runfee_crossover_rows": null,
+  "every_tier": true,
+  "future_pricing": [],
+  "cheap_legs": [
+   {
+    "event": "screenshot-generation",
+    "title": "Screenshot Generation",
+    "tiers": {
+     "FREE": 0.007,
+     "BRONZE": 0.005,
+     "SILVER": 0.003,
+     "GOLD": 0.001,
+     "PLATINUM": 0.001,
+     "DIAMOND": 0.001
+    }
+   }
+  ],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 1e-05
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "result"
+   },
+   "screenshot-generation": {
+    "tiers": {
+     "FREE": 0.007,
+     "BRONZE": 0.005,
+     "SILVER": 0.003,
+     "GOLD": 0.001,
+     "PLATINUM": 0.001,
+     "DIAMOND": 0.001
+    },
+    "primary": null,
+    "onetime": false,
+    "title": "Screenshot Generation"
+   }
+  },
+  "desc": "ScreenshotOne is a fast, developer- and marketer-friendly tool for high-quality website screenshots with device emulation. Capture accurate desktop and mobile views via API\u2014perfect for testing, previews, marketing, and automated workflows."
+ },
+ {
+  "handle": "timbered_oak/page-screenshot-batch",
+  "title": "Page Screenshot Batch",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "screenshot",
+  "unit_tiers": {
+   "FREE": 0.0051
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): screenshot",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "screenshot": {
+    "tiers": {
+     "FREE": 0.0051
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "Screenshot captured"
+   }
+  },
+  "desc": "Screenshots a batch of URLs with Playwright/Chromium and pushes one dataset row per URL with the screenshot's public key-value-store URL."
+ },
+ {
+  "handle": "kelp_forest_labs/website-screenshot-pdf",
+  "title": "Website Screenshot & URL to PDF API (Bulk)",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "screenshot",
+  "unit_tiers": {
+   "FREE": 0.002
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): pdf,screenshot",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "screenshot": {
+    "tiers": {
+     "FREE": 0.002
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "Screenshot"
+   },
+   "pdf": {
+    "tiers": {
+     "FREE": 0.003
+    },
+    "primary": false,
+    "onetime": false,
+    "title": "PDF"
+   },
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   }
+  },
+  "desc": "Capture public web pages or your own HTML as PNG, JPEG, WebP or PDF: full page, one element, or desktop/tablet/mobile presets. Bulk URLs, one file per page, and failed captures are free. Every browser request is checked, so internal addresses are never reached."
+ },
+ {
+  "handle": "nexgenwatch/html-to-pdf-evidence-renderer",
+  "title": "HTML to PDF Evidence Renderer",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "pdf_render_check",
+  "unit_tiers": {
+   "FREE": 0.05,
+   "BRONZE": 0.045,
+   "SILVER": 0.04,
+   "GOLD": 0.0335,
+   "PLATINUM": 0.0335,
+   "DIAMOND": 0.0335
+  },
+  "start_fee": 0.02,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): pdf_render_check",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 0.02
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "pdf_render_check": {
+    "tiers": {
+     "FREE": 0.05,
+     "BRONZE": 0.045,
+     "SILVER": 0.04,
+     "GOLD": 0.0335,
+     "PLATINUM": 0.0335,
+     "DIAMOND": 0.0335
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "HTML to PDF Evidence Renderer verdict"
+   }
+  },
+  "desc": "Renders each HTML document or permitted public URL to a hashed, print-pinned PDF evidence artifact: page count, resource-failure ledger, input+output SHA-256, final URL, and an honest COMPLETE / PARTIAL usability label."
+ },
+ {
+  "handle": "gazidev/html-to-pdf",
+  "title": "HTML to PDF Converter \u2013 URL to PDF & Raw HTML, Bulk",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "pdf",
+  "unit_tiers": {
+   "FREE": 0.004
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): merged-pdf,pdf",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "pdf": {
+    "tiers": {
+     "FREE": 0.004
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "PDF created"
+   },
+   "merged-pdf": {
+    "tiers": {
+     "FREE": 0.002
+    },
+    "primary": null,
+    "onetime": false,
+    "title": "Merged PDF"
+   }
+  },
+  "desc": "Convert HTML to PDF in bulk: web page URLs, raw HTML strings (invoices, receipts, reports) and HTML files to print-quality PDFs with headless Chrome. A4/Letter, margins, header/footer page numbers, cookie banners hidden, merge into one PDF. $4 per 1,000 PDFs."
+ },
+ {
+  "handle": "steady_kahikatea/markdown-html-to-pdf-docx",
+  "title": "Markdown & HTML to PDF / DOCX Generator (Reports, Invoices)",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": null,
+  "unit_tiers": {},
+  "start_fee": 0.0,
+  "note": "AMBIGUOUS: 2 recurring, no primary flag",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): document-generated,extra-page",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [
+   {
+    "event": "extra-page",
+    "title": "Extra page",
+    "tiers": {
+     "FREE": 0.0005,
+     "BRONZE": 0.00045,
+     "SILVER": 0.0004,
+     "GOLD": 0.00035,
+     "PLATINUM": 0.00035,
+     "DIAMOND": 0.00035
+    }
+   }
+  ],
+  "events": {
+   "document-generated": {
+    "tiers": {
+     "FREE": 0.005,
+     "BRONZE": 0.0045,
+     "SILVER": 0.004,
+     "GOLD": 0.0035,
+     "PLATINUM": 0.0035,
+     "DIAMOND": 0.0035
+    },
+    "primary": null,
+    "onetime": null,
+    "title": "Document generated"
+   },
+   "extra-page": {
+    "tiers": {
+     "FREE": 0.0005,
+     "BRONZE": 0.00045,
+     "SILVER": 0.0004,
+     "GOLD": 0.00035,
+     "PLATINUM": 0.00035,
+     "DIAMOND": 0.00035
+    },
+    "primary": null,
+    "onetime": null,
+    "title": "Extra page"
+   }
+  },
+  "desc": "Turn Markdown or HTML into PDF and Word (DOCX) files with themes, page numbers, a table of contents, code highlighting, tables, images and JSON templating (built-in invoice). No JavaScript is executed; files stay in the run's storage under normal Apify retention."
+ },
+ {
+  "handle": "tidyfold/web-to-pdf",
+  "title": "HTML to PDF Converter API: URL & HTML to PDF",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "pdf-created",
+  "unit_tiers": {
+   "FREE": 0.003
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): pdf-created",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "pdf-created": {
+    "tiers": {
+     "FREE": 0.003
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "PDF created"
+   },
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   }
+  },
+  "desc": "$0.003 per PDF, failures free. Convert web pages or raw HTML to print-quality PDF: A4/Letter, margins, backgrounds, page numbers. Bulk URLs."
+ },
+ {
+  "handle": "manageable_gully/url-to-pdf-screenshot",
+  "title": "Website Screenshot & URL to PDF: Full Page, HTML to PDF",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "screenshot-taken",
+  "unit_tiers": {
+   "FREE": 0.002
+  },
+  "start_fee": 0.002,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): pdf-generated,screenshot-taken",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 0.002
+    },
+    "primary": null,
+    "onetime": null,
+    "title": "Actor Start"
+   },
+   "screenshot-taken": {
+    "tiers": {
+     "FREE": 0.002
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "Screenshot"
+   },
+   "pdf-generated": {
+    "tiers": {
+     "FREE": 0.003
+    },
+    "primary": null,
+    "onetime": null,
+    "title": "PDF file"
+   }
+  },
+  "desc": "Take full-page website screenshots (PNG, JPEG, WebP) and convert URLs or your own HTML to PDF in headless Chrome: desktop, tablet or mobile, A4/Letter, cookie banners hidden. Files stored with shareable links. $2 per 1,000 screenshots."
+ },
+ {
+  "handle": "v0iddo/html-to-pdf",
+  "title": "Convert HTML to PDF (A4, Letter, Legal, A3 and more)",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "html-to-pdf-generated",
+  "unit_tiers": {
+   "FREE": 0.0034,
+   "BRONZE": 0.00306,
+   "SILVER": 0.00272,
+   "GOLD": 0.00238,
+   "PLATINUM": 0.00238,
+   "DIAMOND": 0.00238
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): html-to-pdf-generated",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "html-to-pdf-generated": {
+    "tiers": {
+     "FREE": 0.0034,
+     "BRONZE": 0.00306,
+     "SILVER": 0.00272,
+     "GOLD": 0.00238,
+     "PLATINUM": 0.00238,
+     "DIAMOND": 0.00238
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "File generated"
+   }
+  },
+  "desc": "Turn an HTML document into a print-ready PDF with page size, margins, orientation and page-numbered header and footer. Batch mode: process up to 1000 items per run."
+ },
+ {
+  "handle": "starlitdesk/page-to-pdf-screenshot",
+  "title": "Page to PDF & Screenshot: URL or HTML to PDF, PNG",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "file-created",
+  "unit_tiers": {
+   "FREE": 0.003
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): file-created",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "file-created": {
+    "tiers": {
+     "FREE": 0.003
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "File created"
+   }
+  },
+  "desc": "Turn a list of web pages or your own HTML into PDF files and full-page PNG screenshots in one run. A4 or Letter, wait and timeout controls, hide cookie banners by CSS selector. $0.003 per file created; failed pages are not charged."
+ },
+ {
+  "handle": "ensorcelling_melilot/screenshot-pdf",
+  "title": "Screenshot & HTML to PDF API",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "capture-created",
+  "unit_tiers": {
+   "FREE": 0.004
+  },
+  "start_fee": 0.0,
+  "note": "sole recurring event (no primary flag)",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): capture-created",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "capture-created": {
+    "tiers": {
+     "FREE": 0.004
+    },
+    "primary": null,
+    "onetime": null,
+    "title": "Capture created"
+   }
+  },
+  "desc": "Screenshot or PDF any list of web pages, or turn your own HTML into a PDF. Full page, phone or desktop size, dark mode, cookie banners hidden, element capture. Direct file links. $0.004 per capture, charged only when it works."
+ },
+ {
+  "handle": "mediapro-tools/website-html-to-pdf",
+  "title": "Website & HTML to PDF Converter (Bulk, Print-Ready)",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "pdf-created",
+  "unit_tiers": {
+   "FREE": 0.003
+  },
+  "start_fee": 0.0,
+  "note": "sole recurring event (no primary flag)",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): pdf-created",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "pdf-created": {
+    "tiers": {
+     "FREE": 0.003
+    },
+    "primary": null,
+    "onetime": null,
+    "title": "PDF created"
+   }
+  },
+  "desc": "Convert web pages or your own HTML to clean, print-ready PDFs in bulk with a real Chrome browser. No login. Export JSON/CSV/Excel. Pay only per result."
+ },
+ {
+  "handle": "egra_van/website-screenshot-pro",
+  "title": "Website Screenshot API: Bulk, Full Page & PDF",
+  "users": 1,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "screenshot",
+  "unit_tiers": {
+   "FREE": 0.003,
+   "BRONZE": 0.0025,
+   "SILVER": 0.002,
+   "GOLD": 0.0015,
+   "PLATINUM": 0.0015,
+   "DIAMOND": 0.0015
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [
+   "DIAMOND",
+   "GOLD",
+   "PLATINUM"
+  ],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): pdf-export,screenshot",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [
+   {
+    "event": "screenshot",
+    "title": "Web page screenshot",
+    "tiers": {
+     "FREE": 0.003,
+     "BRONZE": 0.0025,
+     "SILVER": 0.002,
+     "GOLD": 0.0015,
+     "PLATINUM": 0.0015,
+     "DIAMOND": 0.0015
+    }
+   },
+   {
+    "event": "pdf-export",
+    "title": "PDF copy of the page",
+    "tiers": {
+     "FREE": 0.001
+    }
+   }
+  ],
+  "events": {
+   "screenshot": {
+    "tiers": {
+     "FREE": 0.003,
+     "BRONZE": 0.0025,
+     "SILVER": 0.002,
+     "GOLD": 0.0015,
+     "PLATINUM": 0.0015,
+     "DIAMOND": 0.0015
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "Web page screenshot"
+   },
+   "pdf-export": {
+    "tiers": {
+     "FREE": 0.001
+    },
+    "primary": null,
+    "onetime": false,
+    "title": "PDF copy of the page"
+   }
+  },
+  "desc": "Website screenshot API in bulk: paste hundreds of URLs and get full-page or viewport screenshots on desktop, tablet or mobile as PNG, JPEG or WebP, plus optional PDF, in one ZIP. Cookie banners hidden, ads blocked, lazy images loaded. $3 per 1,000 screenshots, +$1 per 1,000 PDFs; failed URLs free."
+ },
+ {
+  "handle": "gratified_ashram/fast-screenshot",
+  "title": "Website Screenshot \u2013 Full Page, Fast, Pay Only on Success",
+  "users": 1,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "screenshot-taken",
+  "unit_tiers": {
+   "FREE": 0.005,
+   "BRONZE": 0.0045,
+   "SILVER": 0.004,
+   "GOLD": 0.0035,
+   "PLATINUM": 0.0035,
+   "DIAMOND": 0.0035
+  },
+  "start_fee": 1e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): screenshot-taken",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [],
+  "cheap_legs": [],
+  "events": {
+   "screenshot-taken": {
+    "tiers": {
+     "FREE": 0.005,
+     "BRONZE": 0.0045,
+     "SILVER": 0.004,
+     "GOLD": 0.0035,
+     "PLATINUM": 0.0035,
+     "DIAMOND": 0.0035
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "Screenshot"
+   },
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 1e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   }
+  },
+  "desc": "Website screenshots of the full page or just above the fold, as PNG, JPEG, WebP or PDF. Sticky headers frozen, cookie banners hidden, lazy images loaded. Monitors pages for visual and text changes. Captures every page of a site from its sitemap. Live screenshot API. Charged only on success."
+ }
+]

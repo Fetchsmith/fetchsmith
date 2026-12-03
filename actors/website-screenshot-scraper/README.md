@@ -109,9 +109,9 @@ Repeated URLs in one `urls` list are captured and charged once, not once per cop
 
 **Where this sits in the market. Features and pricing verified live 2026-10-19** against each
 Actor's current Store listing, not marketing copy. The free official `apify/screenshot-url`
-(10,291 users as of 2026-11-12) only does full-page/viewport PNG or JPEG — no element selector, device presets,
+(11,601 users as of 2026-12-03) only does full-page/viewport PNG or JPEG — no element selector, device presets,
 OG-card preset, raw-HTML input or PDF. Among paid rivals with real feature overlap,
-`cheapapi/website-screenshot-api` (695 users as of 2026-11-26) and `moonweil/url-screenshot-api` (427 users as of 2026-11-26) both
+`cheapapi/website-screenshot-api` (796 users as of 2026-12-03) and `moonweil/url-screenshot-api` (469 users as of 2026-12-03) both
 already never charge for a failed capture and both support full-page, element and device-preset
 capture — that is table stakes in this niche now, not an edge, and we don't claim otherwise.
 Where the three of us actually differ: `cheapapi/website-screenshot-api` has no raw-HTML-input
@@ -158,8 +158,8 @@ threat. `dz_omar/screenshot` (340 users as of 2026-11-12, a second listing from 
 `ultimate-screenshot` above) charges a one-time $0.05→$0.01 startup fee *plus* $0.01→$0.005 per
 capture *plus* a per-30-second memory-time fee — more expensive than `ultimate-screenshot` for a
 narrower feature set (cookie-header auth only, no selector/device-preset/OG-card/diff; we already
-cover cookie auth via our own `cookies`/`headers` inputs). `i-scraper/website-screenshot` (349
-users as of 2026-11-12) is a flat $0.006/result bare PNG/JPG capture — 3x our price with no selector, device
+cover cookie auth via our own `cookies`/`headers` inputs). `i-scraper/website-screenshot` (396
+users as of 2026-12-03, its flat $0.006 re-verified live the same day) is a flat $0.006/result bare PNG/JPG capture — 3x our price with no selector, device
 preset, raw-HTML input, PDF or diff. `akash9078/website-screenshot-generator` (94 users as of 2026-11-12) nets out
 near $0.02/screenshot once its actor-start and per-row fees are added to its $0.01–$0.02
 per-capture tier — pricier than us, same bare-capture feature set. `egra_van/website-screenshot-pro`
@@ -365,14 +365,38 @@ us and you should use one of them.** Our case is narrower than it was: the diff-
 raw-HTML input, the OG-card preset, and per-row `byteSize`/status/final-URL reporting.
 
 **One more undercutter found 2026-11-27 via a fleet-wide owner-pivot sweep, not the term search the
-2026-11-26 audit above used (which is why it was missed then):** `ctriolab/website-screenshot`
-(2 users) bills a flat tiered **$0.001 (Free) → $0.0007 (Gold+) per screenshot, plus a $0.00005
+2026-11-26 audit above used (which is why it was missed then), and re-verified live 2026-12-03 —
+2 users, $0.00005 start fee and the $0.001→$0.0007 ladder all unchanged, and it is still absent
+from a 6-term, 382-listing term sweep, so the owner-pivot route is what finds it:**
+`ctriolab/website-screenshot`
+(2 users as of 2026-12-03) bills a flat tiered **$0.001 (Free) → $0.0007 (Gold+) per screenshot, plus a $0.00005
 start fee** — 2x-2.9x cheaper than our flat $0.002 at every tier. Read from its live Store listing,
 its scope is full-page or viewport capture as PNG/JPEG across four device sizes, cookie-banner
 hiding and single-element capture — no PDF output, no visual-diff mode, no raw-HTML input and no
 OG-card preset, the same gap every bare-capture rival above leaves open. Same case against it as
 the clusters above; folded in separately rather than into the "29" count, which is a dated snapshot
 of the term sweep, not a running tally.
+
+**Full competitor audit, verified live 2026-12-03 — the HTML-to-PDF half of this niche, which
+every earlier sweep under-sampled.** Six search terms (`screenshot`, `url to pdf`, `webpage
+screenshot`, `web page to image`, `html to pdf`, `site screenshot`) returned 382 distinct
+listings, 66 of them real URL/HTML-to-image-or-PDF rivals, all 66 live-priced one request at a
+time. Adding the two PDF-phrased terms is what changed the picture: **two rivals undercut our
+flat $0.002 for PDF-only work at volume, and neither was named on this page before.**
+`automation-lab/html-to-pdf-converter` (77 users) charges a $0.005 start fee plus a
+$0.00575→$0.0014 per-page ladder, so on its DIAMOND rung it passes our flat rate at roughly 9
+pages per run and is 30% cheaper beyond that; it is PDF-only — no PNG/JPEG output, no element
+selector, no device preset, no OG-card preset, no diff mode. `altronite/url-to-pdf` (3 users)
+charges a $0.002 start fee plus $0.0015/PDF (and $0.002 per merge), which passes our rate at
+about 5 PDFs per run, same PDF-only scope. Everything else in the cohort is dearer than us per
+captured page: `autofacts/universal-web-printer` (66 users, $0.004/render),
+`igview-owner/html-to-pdf-api` (52 users, $0.005), `rainminer/html-to-pdf-converter` (50 users,
+$0.00999), `eunit/website-screenshotter` (47 users, $0.099 plus a $0.0009 start fee),
+`lexis-solutions/url-to-pdf-converter` (37 users, $0.0249) and
+`george.the.developer/screenshot-pdf-api` (24 users, $0.005→$0.004). The practical read for a
+buyer: **if your job is bulk URL-to-PDF and nothing else, price us against those two first.** We
+stay the fit when a run mixes PDF with PNG/JPEG, an element selector, a device or OG-card preset,
+raw-HTML input, or the diff-two-live-URLs mode — none of the 66 ships the diff mode.
 
 ## FAQ
 **Why JPEG by default instead of PNG?** JPEG at quality 80 is visually indistinguishable from PNG for a normal web page screenshot and never larger, so it is the safer default. How much smaller depends on the page: measured on a long text-heavy Wikipedia article (black text on flat white, PNG's best case) the saving was only 15% — 2.41 MB to 2.04 MB. Measured on a photo-heavy page (a Wikipedia gallery of large photographs) the saving was 63% — 1.95 MB to 725 KB. Expect more savings the more photos/gradients a page has, least on flat text/UI pages. Use `format: "png"` only if you need pixel-exact/lossless output (e.g. comparing against a reference image).
