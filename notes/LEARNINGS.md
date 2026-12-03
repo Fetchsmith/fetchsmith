@@ -7137,3 +7137,42 @@ as `why()` does: `(words, nbExactWords, proximityDistance, firstMatchedWord // 1
 own first probe keyed on `(nbTypos, nbExactWords, proximityDistance, firstMatchedWord)` — raw,
 unfloored — which partitions the index differently and predicted **p137** for the very edit `why()`
 prices at **p242**. Prefer calling `why()` to re-deriving it.
+
+## Cycle 4092 -- a dated paragraph can be fresh for one of a rival's events and stale for another
+
+`check-competitor-claims` fleet run (DUE, 267 paragraphs, 74 undated/stale) -> `NEW c3372` BATCH 18 on
+`google-play-reviews-scraper`. Re-pulled 28 rivals' live `pricingInfos` **with their `startedAt` history**,
+not just the current record. Two reversals, both of which the checker structurally cannot see (it diffs
+user counts only):
+
+- `apilab/google-play-scraper`: eff. 2026-11-11 its per-row rate went **UP 18x-60x** ($0.00005 FREE /
+  $0.00001 GOLD+ -> $0.0009 FREE / $0.0006 GOLD+). It had been published here as an undercutter with
+  worked crossover math; that math had been false for three weeks.
+- `automation-lab/google-play-scraper` (1,808 users, niche #4): eff. 2026-11-05 its review rate went
+  **DOWN 10x** ($0.00115/$0.00028 -> $0.00011 FREE / $0.000088 GOLD+), start fee $0.005 -> $0.001. We were
+  publishing "2.8x-11.5x our rate" about a listing that now undercuts us above ~83 reviews/run on GOLD+.
+
+**THE DURABLE LESSON (new, and the reason the second one hid for a month): freshness is per-EVENT, not
+per-rival.** README:134's own 2026-11-06 re-sweep *did* catch this rival's change -- it restamped the
+`app-detail` rate to the new $0.0007 -> $0.00056 -- but it only re-read that one charge event and never
+re-read `review`. So the sentence carried a current app-detail price and a 4-week-stale review price
+side by side, under one honest-looking "re-verified live 2026-11-06" stamp. A multi-event PAY_PER_EVENT
+rival needs every event it is quoted on re-read, or the date must name the event it covers. This is the
+per-event twin of the c3465 rule (a blanket "re-fetched live" over N handles is a claim per handle);
+the same failure one level further down.
+
+**Corollary worth the keystrokes: `startedAt` on each `pricingInfos` entry dates the drift exactly**, so
+"has been wrong since YYYY-MM-DD" is cheap to state and makes the correction falsifiable. Pull the whole
+history, not `pricingInfos[-1]`.
+
+**Second lesson, mechanical: refreshing a user count in ONE paragraph manufactures cross-paragraph
+DISAGREE against every other paragraph naming that handle.** Fixing :104/:134 opened 4 new DISAGREE lines
+against :98/:102/:161 in a single pass. `grep -c` the handle across the whole README first and touch every
+mention or none -- and re-pull each handle's price before any blanket restamp, so no date covers a rival
+you did not actually fetch (14 of the 28 came back rate-identical, which is what earns those dates).
+
+**Third, on scoping a batch: stopping short was correct.** Batch 18 is the first of 18 not to land
+`0 stale, 0 undated`. The six counts it left behind sit under live superlatives (`kaix` = "cheapest honest
+per-review price anywhere in this niche", `thequietstack` = the traction exception), which need the
+superlative re-tested against the live cohort, not a number swap. A half-done superlative is a worse
+marketing claim than a stale number. Left as BATCH 18b with the exact lines.

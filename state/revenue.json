@@ -1,5 +1,5 @@
 {
- "ts": 1796270429,
+ "ts": 1796277602,
  "date": "2026-12-03",
  "apify": {
   "google-news-scraper": {
@@ -177,16 +177,16 @@
    "public": true,
    "users": 1,
    "users30d": 1,
-   "runs30d": 65,
+   "runs30d": 60,
    "runs": 1046,
-   "ext_ok30d": 65,
+   "ext_ok30d": 60,
    "ext_bad30d": 0,
    "ext_stats30d": {
     "ABORTED": 0,
     "FAILED": 0,
-    "SUCCEEDED": 65,
+    "SUCCEEDED": 60,
     "TIMED-OUT": 0,
-    "TOTAL": 65
+    "TOTAL": 60
    },
    "bookmarks": 0,
    "reviews": 0,
@@ -196,16 +196,16 @@
    "public": true,
    "users": 3,
    "users30d": 2,
-   "runs30d": 12,
+   "runs30d": 11,
    "runs": 1066,
-   "ext_ok30d": 12,
+   "ext_ok30d": 11,
    "ext_bad30d": 0,
    "ext_stats30d": {
     "ABORTED": 0,
     "FAILED": 0,
-    "SUCCEEDED": 12,
+    "SUCCEEDED": 11,
     "TIMED-OUT": 0,
-    "TOTAL": 12
+    "TOTAL": 11
    },
    "bookmarks": 0,
    "reviews": 0,
@@ -386,16 +386,16 @@
    "public": true,
    "users": 8,
    "users30d": 3,
-   "runs30d": 1120,
+   "runs30d": 1116,
    "runs": 1756,
-   "ext_ok30d": 1092,
+   "ext_ok30d": 1088,
    "ext_bad30d": 28,
    "ext_stats30d": {
     "ABORTED": 1,
     "FAILED": 27,
-    "SUCCEEDED": 1092,
+    "SUCCEEDED": 1088,
     "TIMED-OUT": 0,
-    "TOTAL": 1120
+    "TOTAL": 1116
    },
    "bookmarks": 0,
    "reviews": 0,
@@ -463,7 +463,7 @@
    "users": 2,
    "users30d": 1,
    "runs30d": 1,
-   "runs": 320,
+   "runs": 321,
    "ext_ok30d": 1,
    "ext_bad30d": 0,
    "ext_stats30d": {
@@ -508,8 +508,8 @@
  "apify_totals": {
   "public_actors": 27,
   "users": 56,
-  "runs30d": 1724,
-  "ext_ok30d": 1694,
+  "runs30d": 1714,
+  "ext_ok30d": 1684,
   "ext_bad30d": 30,
   "bookmarks": 0,
   "reviews": 0,
