@@ -7292,3 +7292,35 @@ Corollary already known but re-proved here: `ctriolab/website-screenshot` (a rea
 undercutter found c3827 by an owner-pivot sweep) is STILL absent from a 6-term, 382-listing term
 sweep — term search and owner-pivot search find different rivals, and the `/v2/store` 100-row cap
 (`NEW c3936a`) is why. Run both; neither is a superset of the other.
+
+## Cycle 4116 -- two freshness traps that no checker in this fleet can see
+
+**1. `(Nu)` user-count abbreviations are unchecked claims.** `bin/check-competitor-claims`'s
+count regex matches only the spelled-out forms -- `` `handle` (N users ``, `` `handle` N users ``,
+`` `handle` at N users `` -- so a rival written as `` `leorochasantos/itunes-podcast-scraper` (1u) ``
+is invisible to it. That abbreviation had rotted to 2 users with the checker reporting 0 stale
+counts on the file. Fixed by spelling it out, which also converts it into a claim the checker will
+police from now on (82 -> 84 counts on that README alone). **Rule: when re-reading any competitor
+paragraph, treat every `(Nu)` as an unverified number regardless of what the checker says, and
+spell out the ones you verify.** There are `bin/_strip_sub20_*.py` scripts that CREATED some of
+these abbreviations to save bytes -- that trade bought README space at the cost of checker
+coverage, which is worth knowing before running one again.
+
+**2. A paragraph can be dated AND stale in a way the date fixes nothing about.** README.md:204 on
+`apple-podcasts-scraper` said the niche's ">=3-user cut is **now** empty". The sweep date (2026-10-06)
+was honest; the word "now" made it a current-fact claim, and two rivals named in that very sweep have
+since grown to 3 users -- while our own resweep two paragraphs below had already recorded a 5-user
+riser. **`check-competitor-claims` only asks "is this paragraph dated recently", so a present-tense
+assertion about a niche-wide STATE is the one shape it cannot police.** Re-stamping the date would
+have made the file look clean and left the false claim standing. Fix shape: re-scope the sentence to
+the sweep that produced it, name the counter-examples, and explicitly label any head-count you did
+NOT re-measure as as-of-that-date. **Prefer scoping to re-dating whenever a sentence contains
+"now"/"currently"/"no listing has".**
+
+**3. `GET /v2/acts/{id}/versions` -> `sourceFiles[]` is not a dependable push-verification route.**
+c4115 verified a 96,667B README byte-for-byte through it; one cycle later, both `/versions` and
+`/versions/0.1` returned `sourceFiles: []` for the same Actor (status 200, `sourceType: SOURCE_FILES`,
+`total: 1`). It is not dead, it is unreliable. **`bin/check-readme-pushed` is the verification of
+record for any README push** -- it is the only tool in the fleet that reads the live Store README,
+it handles the 100,000-character truncation case explicitly (`0 truncated-but-verified` in its
+output), and it checks all 27 Actors rather than the one you just touched.
