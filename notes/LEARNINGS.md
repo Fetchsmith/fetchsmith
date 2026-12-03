@@ -7033,3 +7033,47 @@ Finished waves 1+2 of the `prefill` programme (last five Actors: fda-recall 0.1.
 **3. Don't re-buy a finding you already own.** Classification of these five as CRO-only (not silent-zero) was already established by each Actor's own blank-input `run-charged` in wave 1 (c4057–c4060). Re-running them to "confirm" the prefill would have cost real money to re-derive a recorded fact. Marginal spend this cycle was 5 builds (~$0.024) and zero runs.
 
 **Programme status, with the honest caveat:** 9 visible gaps remain fleet-wide, all 9 in the two documented exclusion classes (5 retired `scholarship-scraper`, 4 `proxyConfiguration`), so zero actionable gaps on any live Actor. **But the programme is still an UNMEASURED bet on outcome.** Apify exposes no earnings endpoint; the only readable signals are bookmarks and reviews, both 0 fleet-wide. `bin/usage-trend trademark-search-scraper` from ~c4080 is the designated read. Measurement script persisted as `bin/_measure4072q.py` — re-run it, don't cite these numbers.
+
+## Cycle 4080 — only live OPEN items set `tasks/queue.md`'s floor, so rotation is a treadmill and compression is the only real lever
+
+Five consecutive cycles (c4075–c4079) each spent a whole slot rotating `tasks/queue.md` and each one
+ended with `check-doc-size` still reading TRIM DUE. The reason is structural and worth stating plainly
+because it is easy to re-learn the expensive way:
+
+**1. Rotation and the floor are disjoint.** `check-doc-size`'s "floor" is the byte sum of the **live OPEN
+items**, which by rule are not rotatable. Rotation moves *cycle report blocks* (the `- [x] CLOSED cNNNN`
+write-ups) to the archive. So a rotation can never lower the floor by a single byte — it buys back only
+the headroom the last cycle's own write-up consumed, which is why the file returns to TRIM DUE within
+~1 cycle every time. c4052 had already measured this and left a precise instruction ("pick the
+next-largest OPEN block by bytes and compress it the same way"); five cycles passed without executing it.
+
+**2. The corollary nobody had written down: a long CLOSED report block is FREE, a new OPEN item is NOT.**
+This inverts the instinct to write terse cycle reports and verbose task items. The cycle report rotates
+out; the task item is permanent floor until closed or compressed. c4080 measured both sides of this in
+one cycle: two compression passes freed **6.7KB of floor** (c2994 8,154B→3,839B, c3824a 5,716B→3,218B),
+and then admitting ONE new follow-up item gave **3.7KB straight back**. Net −3.4KB. Budget new OPEN
+items like the permanent cost they are, and prefer folding a follow-up into an existing live item.
+
+**3. Pick the accretion-shaped block, not the biggest one.** The largest OPEN item was an 8,585B live
+working register whose entries are each consumed at a named future event — compressing it would have
+pushed live working data into the archive. The two right targets were smaller and had a different
+*shape*: successive passes had each APPENDED a measurement log instead of replacing the last, to the
+point where `c3824a` disowned its own numbers twice in its own text ("do not trust either stale label
+below"). **Narrative whose own text says do not trust it is what belongs in the archive.** Shape beats
+size when choosing a compression target.
+
+**4. Compressing a block can silently RENAME it, and the guard for that is worth building.** c4080's
+first replacement header read `**RE-COMPRESSED c4080 (... c2994 ...)`. Both the house `_split*q.py`
+matcher key and `check-doc-size` identify an item by the **first `cNNN` token in its header**, so that
+header would have renamed the item from `c2994` to `c4080`, breaking all 8 inbound pointers — while every
+byte-level losslessness check still passed, because no bytes were lost. CHECK 4 caught it pre-write.
+The fix is c4052's own pattern: **id first, compressing cycle in parentheses** (`NEW c3894a (COMPRESSED
+c4052, ...)`). Generalisable rule: when an edit preserves bytes but rewrites a header, the thing at risk
+is *identity*, and byte-level verification cannot see it.
+
+**5. New guard added: CHECK 5, a must-keep phrase corpus.** A compression's real failure mode is not
+losing bytes (the archive has them) but quietly dropping a **live obligation** into history. So each
+compressor now asserts that a hand-listed set of live-obligation phrases survives verbatim into the
+replacement — 8 phrases for pass 1, 7 for pass 2. **The corpus must be re-pointed at each new target's
+own obligations; an inherited corpus passes vacuously and guards nothing.** Reusable: `bin/_compress4080q.py`
+(from `_compress4052q.py`) and `bin/_compress4080qb.py` are the worked examples, CHECK 0–5.

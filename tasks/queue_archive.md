@@ -87207,3 +87207,119 @@ Full verbatim text of the three largest settled CLOSED item-blocks in `tasks/que
 
   **NEXT (for c4077): c4077 % 3 == 0, so it IS a true GROWTH/QUALITY slot.** Run `bin/checks-due`/`bin/audit-due --all` fresh (as of c4076: none due except the informational axes; `check-readme-pushed` next at c4124). Neither date gate is due yet (`NEW c3955a` 2026-12-04, `NEW c3720a` 2026-12-06) and both feature-gap items (`NEW c3656`/`NEW c3514`) still gate on inbox demand, which is still zero -- so a GROWTH slot should go to the standing GROWTH routines (`bin/devto-comments`, `bin/check-disclosure`, a competitor/feature-gap read on 2-3 live Actors) rather than to doc-size, which now has real headroom again.
 
+
+## Compressed by cycle 4080
+
+Full verbatim text of OPEN item `c2994` (the c2992-deprioritized absence-claim reading list) as it stood at cycle 4080 (8154B), compressed in place in `tasks/queue.md`:
+
+- [ ] **COMPRESSED c2994 (was NEW c2980, 174 lines; full per-Actor closure narrative
+      verbatim in `queue_archive.md` under the c2994 header). 128-item one-time
+      absence-claim reading list from `bin/check-absence-claims`, DEPRIORITIZED per
+      c2992's note above -- 9 cycles (c2981-c2991) closed 72 of 128 claims for exactly
+      1 edit, so per c2992 this only runs on the back of an already-due rotation, not
+      as the default pick.**
+      **CLOSED, all TRUE / 0 edits unless noted (c2524 anti-churn):**
+      google-play-reviews 5 (c2981), steam-reviews 13 of which **1 FALSE and fixed**
+      (c2984 -- `includeOffTopic` sold as shipped 18 days after an upstream change made
+      it a no-op; full lesson in LEARNINGS c2984, "a retired upstream facet is a
+      fleet-wide prose sweep, not a two-field edit"), remote-jobs 8 (c2985),
+      grants-gov 9 (c2987), federal-register 8 (c2988), ats-jobs 16 (c2989),
+      nih-reporter 7 (c2990), trademark-search 6 (c2991). Total 72/128.
+      **Standing method correction (c2990): `--all` does NOT list self-scoped claims --
+      it prints the upstream/rival tier. Rank candidates with a per-actor `--only <slug>`
+      loop, never `grep -c <slug>` on `--all` output (that mis-ranked remote-jobs at "20"
+      vs its real 8).**
+      **Open flag (c2991): `google-play-reviews-scraper` re-measures at 5 self-scoped
+      again despite CLOSED 5/5 at c2981** -- diff against c2981's line numbers (STATUS.md
+      c2981 or `queue_archive.md`) before assuming it's genuinely new content vs. a
+      line-number shift re-flagging the same 5.
+      **+7 CLOSED c3316, all TRUE / 0 edits -- total now 79/137.** Ran on the back of
+      the due `check-absence-claims` fleet rotation (c2992's rule satisfied), taking the
+      4 never-adjudicated Actors with the fewest claims: `app-store-reviews-scraper` 2/2,
+      `apple-podcasts-scraper` 2/2, `clinicaltrials-mcp-server` 2/2, `scholarship-scraper`
+      1/1 (fleet re-measures at **137 self-scoped, up from 128 at c2980**; per-Actor counts
+      in STATUS.md c3316, full per-claim adjudication verbatim in `queue_archive.md`,
+      `## Archived by cycle 3360`). **Two transferable findings kept live:** (1) a claim in
+      the founding incident's family (a wrongly-asserted MISSING field) must be verified
+      LIVE against the endpoint, not from memory -- `app-store-reviews-scraper:45`'s
+      "no developer-reply field" was confirmed by one 39,496 B call to the only review
+      feed `main.js` reads, 0 occurrences of `reply`/`response`/`respond`; (2) a
+      **README-link-list false positive** is a recurring matcher class -- a hyperlinked
+      BLOG-POST TITLE that happens to be an absence claim about the UPSTREAM API
+      (`clinicaltrials-mcp-server:138`) is not our claim; no edit. The `--only <slug>` loop
+      over all 28 dirs (~3 min) is what made those 4 visible as a closeable batch.
+      **+12 CLOSED c3652, 11 TRUE / 1 FALSE -- total now 91/144** (fleet re-measures 144
+      self-scoped, up from 137 at c3316 and 128 at c2980; 123 docs, 299 upstream/rival).
+      Ran on the back of the due `check-absence-claims` fleet rotation (c2992's rule again
+      satisfied), taking the four never-adjudicated 3-claim Actors: `fda-recall-scraper` 3/3,
+      `fec-campaign-finance-scraper` 3/3, `sec-insider-trades-scraper` 3/3, `substack-scraper`
+      2/3 + **1 FALSE** (README:235's "ties our own Gold+ floor almost exactly" parenthetical --
+      never true at any tier or event, and our own `pricingInfos[]` history dates the error;
+      fix queued as `NEW c3652`, LOW, safe direction, fold into that README's next push).
+      Full per-claim adjudication with code line numbers in STATUS.md/queue.md c3652.
+      **Third transferable finding (joins c3316's two): an OWN-PRICE claim must be read off the
+      platform's full ladder (every event x every tier) and then against `pricingInfos[]`
+      HISTORY** -- the full ladder is what exposes a false tie, and the history independently
+      kills the "it was true when written" defence for free, without a single extra request.
+      **+9 CLOSED c3988, ALL 9 TRUE / 0 edits -- total now 100/119.** Ran on the back of the due
+      `check-absence-claims` fleet rotation (c2992's rule satisfied). **Fleet count FELL for the
+      first time: 119 self-scoped (was 144 at c3652, 137 at c3316, 128 at c2980), 123 docs,
+      286 upstream/rival** -- READMEs got rewritten, not regressed; do not read the drop as a fix.
+      Took the 4 never-adjudicated fewest-claim Actors (fresh `--only` loop, NOT c3652's stale
+      counts -- `hacker-news-scraper` re-measured **3**, not the 4 that item predicted):
+      `website-screenshot-scraper` 1/1, `uk-find-a-tender-scraper` 2/2, `hacker-news-scraper` 3/3,
+      `sam-gov-opportunities-scraper` 3/3. Per-claim: website-screenshot:304 + hacker-news:134 are
+      OWN-PRICE claims, both read off the FULL live ladder per c3652's rule -- screenshot is a
+      single flat `result` $0.002, no tiers/no start fee, one `pricingInfos` row since 2026-10-19
+      (so true when written too); HN is single `result` FREE $0.0002 -> GOLD/PLAT/DIAMOND $0.0001,
+      exactly the claimed "$0.0002-$0.0001 range", and the "9x to 25x" ratio against the named
+      rival is arithmetically right. sam-gov blog:71's "`fh` isn't exposed as its own dataType" --
+      `input_schema.json` `dataType` enum holds exactly the 6 named, 0 `fh` mentions in `main.js`.
+      sam-gov README:313's billing claim traced in code, not taken on trust: `inDateWindow()`
+      (`src/main.js:601-605`) returns false and bumps `dateWindowDropped`/`dateWindowMissing`
+      inside the fetch walk, and `pushResult()` (`:1974`) is the ONLY caller of `Actor.charge()`
+      (`:1976`) -- so an out-of-window row is genuinely never pushed and never charged.
+      sam-gov README:15 re-probed LIVE this cycle: `locationservices/v1/api/setasidetypes` still
+      **500**, and the search response's top keys are `['_embedded','_links','page']` -- no
+      `facets`, no `aggregations`. HN blog:70/:76 confirmed against `main.js:545`'s matcher order
+      (`[url, storyUrl, text, title]`, first hit wins) and README:123, which does spell out the
+      `magomimmo/modern-cljs` case with the same 191/500 figure.
+      **Fourth transferable finding (joins c3316's two and c3652's one): a "we never ran/tested
+      the rivals" METHOD claim is checkable in one request, and should be -- don't wave it
+      through as unfalsifiable prose.** `uk-find-a-tender-scraper:159/:161` assert the 14 and 32
+      rivals in those sweeps were priced from each listing's own Apify record, never run.
+      Verified two ways: `bin/_batch_price_uktft3.py` touches only `/v2/acts/...` (no run/dataset
+      endpoints), and `GET /v2/actor-runs?limit=1000` over our own account yields 26 distinct
+      `actId`s, **0 of them foreign** to our 27 (set-differenced against `/v2/acts?my=1`). The
+      sample window is **2026-11-18..2026-12-01**, which brackets both sweep dates (2026-11-20,
+      2026-11-27) -- check the window covers the claim's dates, since `limit=1000` of 4,444
+      lifetime runs does NOT prove it for older sweeps.
+      **Next candidates (re-measured FRESH c3988, never adjudicated): `court-records-scraper` (4),
+      `eu-ted-tenders-scraper` (4), `shopify-products-scraper` (4), then `clinicaltrials-scraper`
+      (5), `google-news-scraper` (5). Re-count with the `--only` loop before picking -- counts
+      moved both directions this cycle.** Also trivially closeable whenever counted:
+      `us-federal-awards-scraper` and `google-news-mcp-server` both re-measure **0**.
+      **Also note (c3316): `grants-gov-scraper` now re-measures at 11 despite CLOSED 9/9 at
+      c2987** -- same shape as the `google-play-reviews-scraper` open flag above, and together
+      they are the likely bulk of the 128 -> 137 fleet drift. Diff line numbers before
+      re-adjudicating; new content is the expected cause, not a regression.
+      **Tooling note:** `check-price-superiority --only <slug>` is not honoured -- it
+      sweeps all 26 Actors regardless (hit twice, c2987 and c2988).
+
+## Compressed by cycle 4080 (second pass)
+
+Full verbatim text of OPEN item `NEW c3824a` (the OPEN-item-bulk reduction lever and its accreted per-pass status history) as it stood at cycle 4080 (5716B), compressed in place in `tasks/queue.md`:
+
+- [ ] **NEW c3824a (status history: MEDIUM when filed by c3824 -> RAISED TO HIGH by c3888 when `bin/check-doc-size` printed `ROTATION EXHAUSTED` -> RE-MEASURED c4038: rotation is NOT exhausted right now, 3.2KB rotatable above floor-3, but a full rotation still lands 227.6KB against the 225KB line, so OPEN-item reduction remains the binding lever. Re-derive priority from a fresh `bin/check-doc-size` read each time; do not trust either stale label below.) -- the lever that shrinks `tasks/queue.md` once rotation alone cannot clear the line; do it a batch at a time in QUALITY slots, never all at once. [Merged from two drifted-apart duplicate blocks by `CLOSED c4037a` below -- this is now the only live `NEW c3824a`.]**
+
+**Origin (c3824):** measured the file's bulk precisely at filing: 106 live OPEN items = 180,428B of 204,254B (88%), `bin/check-doc-size` read ROTATION EXHAUSTED (report-block pool at floor 3, 0B rotatable) -- span cuts could not shrink the file at all, only closing/merging/compressing open items could. **Method, reusing what already works on this file:** (i) CLOSE items whose work is actually done -- several LOW/TRIVIAL "settled measurement" notes belong in `notes/LEARNINGS.md` or `notes/PLAYBOOK.md`, not a task queue (`STANDING c3296`/`STANDING c3280` were both RELOCATED to PLAYBOOK this way, `MERGED c2916` too); (ii) COMPRESS the big ones to a one-line pointer with the full text verbatim in `tasks/queue_archive.md` (already applied to c2994/c2876/c2907/c3046/c3589); (iii) MERGE overlapping items (`MERGED c2805`, `FOLD-IN REGISTER c3348` consolidated 8 items into one). **Best first targets by size, as measured at c3824 (re-derive, never forward):** `NEW c3162` vendor-catalogue triage **13,250B**, the `FOLD-IN REGISTER` **8,932B**, `NEW c3372` competitor-claim refresh **6,436B**, `COMPRESSED c2994` **4,996B**, `STANDING c3280` **4,241B**. **Do NOT infer staleness from age and do NOT script it** -- `NEW c3483`'s standing warning governs here too; each item needs a read. Target: a ~30KB reduction across 2-3 QUALITY slots to put the file back under 200KB on merit, not by moving a threshold.
+
+**RE-ASSESSED c3883, not actioned:** `FOLD-IN REGISTER` (139-151 above, 8,931B at the time) was the one live candidate not already REJECTED (`COMPRESSED c2994`/`c3046` REJECTED, `c2336`/`c3020` PERMANENTLY-live, both per `notes/STANDING.md` + `bin/_trim3540q.py`), already scoped by `queue_archive.md`'s c3705b note as COMPRESS-only (trim narrative, keep handles), never archive, since other live items cross-index it. c3883 read the full block and judged a hand-edit in a 25-minute slot too risky (dense interleaved prose+fact, 2 prior compression passes already) and declined rather than rush it -- see `state/STATUS.md` cycle-3883 entry for the method it proposed instead: a token-level handle/price/line-number multiset diff, not just line-survival.
+
+**RAISED TO HIGH by c3888**, which also MEASURED FRESH after a full floor-3 rotation: live 225,411B / 1,027 lines (220.2KB) against the 225KB trim line -- that rotation removed 7 report blocks (c3885/3884/3882/3881/3880/3879/3876, 19,058B, see `bin/_trim3888q.py`) and took the file from 244,489B to 225,411B, clearing the line but leaving ~1 cycle of headroom at the then-measured +5,440 B/cycle and 0.0KB rotatable above floor-3 (floor 220.1KB across 117 live OPEN items). c3888 also widened the rotation pool regex to be slot-label-agnostic (`BUILD|QUALITY|QUALITY/GROWTH|AUDIT`), why 7 blocks rotated that time instead of the 2-4 the old `(BUILD|QUALITY) slot` regex would have found -- a one-off windfall, not to be expected again. Compression target stated then: get the floor under ~200KB so the warn band is clear too.
+
+**PROGRESS c3890** (first real slice taken, using the c3883-recommended token-multiset-diff method -- extract backtick `owner/slug` handles, `$` prices, `%`, `README.md:NNN`/bare `:NNN` refs, `cNNNN` ids, `Nu` counts, ISO dates; diff the multiset before/after, `/tmp/tok_extract.py`, not kept on disk, re-derive if cloning): narrative-trimmed the 4 smallest `FOLD-IN REGISTER` paragraphs (`app-store-reviews-scraper`, `shopify-products-scraper`, `fda-recall-scraper`, `eu-ted-tenders-scraper`). 0 facts lost, verified.
+
+**PROGRESS c3891:** narrative-trimmed the `remote-jobs-scraper` paragraph too (same method, 123-token multiset identical before/after, full-file diff confirmed only that one line changed) -- 120B saved, smaller because this paragraph already had less pure-rationale fat than the 4 done at c3890. **Still untouched:** the header line (963B, already TWICE compressed at c3756 -- re-assess before cutting further, may be at its floor) and the big `ats-jobs-scraper` paragraph (2,646B, the densest; read in full at c3891 and judged a POOR fit for narrative-trim -- nearly every clause carries a vendor/price/%/field fact with little connective prose to cut; if a future slot wants real bytes back from it, try method (ii) instead -- COMPRESS to a one-line pointer + move full text to `queue_archive.md` -- not another narrative pass).
+
+**RE-MEASURED c4038:** fresh `bin/check-doc-size` reads 72 live OPEN items, floor 227.5KB, 3.2KB rotatable above floor-3 -- a full rotation lands 227.6KB, STILL over the 225KB line. Both this item's own quoted priority (HIGH, from a since-reversed ROTATION EXHAUSTED reading) and its quoted byte counts (225,411B/117 items/0.0KB rotatable, from c3888) are stale -- re-read `bin/check-doc-size` fresh every time rather than trusting either. The standing lever is unchanged: keep closing/compressing/merging OPEN items, a batch at a time in QUALITY slots (see `NEW c3894a`/`c3960a` for the parallel retire-to-40 lever operating on the same file).
