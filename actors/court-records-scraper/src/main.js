@@ -5,12 +5,15 @@ import { readFileSync } from 'node:fs';
 
 // courtId -> human-readable jurisdiction label ("Federal District", "State Supreme", ...).
 // Harvested from CourtListener's own /courts/ (both in_use=true, 472 courts, and in_use=false,
-// 2887 more — e.g. ptab, bpai, ag — 3359 total) with the code->label table taken from the
-// OPTIONS endpoint's jurisdiction choices, so all of it is the API's own values rather than
-// hand-written. 3359 is CourtListener's own full declared court count (verified live
-// 2026-09-28), which is what makes `knownCourt()` below an exhaustive existence test rather
-// than a guess. A court with a blank jurisdiction upstream (ohctapp1) is present with a null
-// value rather than omitted, so a real court can never read as an unknown id.
+// 2887 more — e.g. ptab, bpai, ag — 3359 total at harvest) with the code->label table taken
+// from the OPTIONS endpoint's jurisdiction choices, so all of it is the API's own values
+// rather than hand-written. Cycle 3170 (2026-11-14, commit ab0621ec) re-pulled the live list
+// and found 4 new CourtListener court ids, growing this map to 3363 entries — the number live
+// today (confirmed via GET /api/rest/v4/courts/, 2026-12-03: count 3363, in_use=true 481,
+// in_use=false 2882). 3363 is CourtListener's own current full declared court count, which is
+// what makes `knownCourt()` below an exhaustive existence test rather than a guess. A court
+// with a blank jurisdiction upstream (ohctapp1) is present with a null value rather than
+// omitted, so a real court can never read as an unknown id.
 // readFileSync + import.meta.url rather than an import attribute: the apify/actor-node:20
 // image's exact patch level isn't guaranteed >= 20.10.
 const JURISDICTIONS = JSON.parse(readFileSync(new URL('./court-jurisdictions.json', import.meta.url), 'utf8'));
@@ -196,7 +199,7 @@ if (!Object.hasOwn(SORT_PARAM, sortByRaw)) {
 }
 
 // CourtListener court IDs are the short slugs in a courtlistener.com/court/<id>/ URL
-// ("scotus", "ca9", "cand", "cacb", ...). 3359 exist, so this is free text rather than an
+// ("scotus", "ca9", "cand", "cacb", ...). 3363 exist (live, 2026-12-03), so this is free text rather than an
 // enum; an unknown id is not an error upstream, it just matches nothing — warned about below
 // (see the `unknownCourts` check, after the startUrl block that can replace this value).
 let courts = (Array.isArray(input.courts) ? input.courts : String(input.courts ?? '').split(','))
@@ -368,7 +371,7 @@ if (!startUrlRaw && input.query === undefined && !query
 // `?type=r&court=notarealcourt123` returns a clean `count: 0` with HTTP 200, exactly like a
 // real court that happens to have no matching records. A buyer who typos a slug therefore
 // gets a plausible-looking empty run and no hint why. The bundled map is CourtListener's own
-// complete 3359-court list, so "absent from it" is a real existence check, not a guess.
+// complete 3363-court list (live, 2026-12-03), so "absent from it" is a real existence check, not a guess.
 // Deliberately warn-only, never drop: dropping every unknown id could empty `courts` and turn
 // a narrow search into a whole-corpus walk the buyer pays for row by row, which is the failure
 // mode the index-narrowing logic below exists to prevent.
