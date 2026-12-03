@@ -22,6 +22,16 @@ const input = (await Actor.getInput()) ?? {};
 
 const countries = (input.countries ?? []).map((c) => String(c).toUpperCase().trim()).filter(Boolean);
 const cpvCodes = (input.cpvCodes ?? []).map((c) => String(c).trim()).filter(Boolean);
+// Place-of-performance filter. Measured live against TED's own index cycle 4104 (2026-12-03):
+// `place-of-performance` is HIERARCHICAL exactly like classification-cpv -- a NUTS-1 value
+// matches every notice under it, so DE2=2,531 > DE21=1,125 > DE212=539 notices in one 30-day
+// window. It also accepts ISO3 country codes (DEU=14,975) but NOT the 2-letter NUTS country
+// prefix (`DE` 400s with QUERY_UNSUPPORTED_FIELD_VALUE, same error shape as a bogus CPV code,
+// already covered by the 400 advice below). Deliberately NOT `place-of-performance-subdiv-lot`,
+// which exists and is also hierarchical but returns a strict subset (531/1,103 for the same two
+// values) because it is lot-level only -- we filter on the superset and OUTPUT the subdiv field,
+// which is the clean NUTS-only array (`place-of-performance` returns NUTS and ISO3 intermixed).
+const nutsCodes = (input.nutsCodes ?? []).map((c) => String(c).toUpperCase().trim()).filter(Boolean);
 const noticeTypes = (input.noticeTypes ?? []).map((c) => String(c).trim()).filter(Boolean);
 const procedureType = (input.procedureType ?? []).map((c) => String(c).trim()).filter(Boolean);
 const publishedWithinDays = Math.min(Math.max(Number(input.publishedWithinDays ?? 7), 1), 365);
@@ -76,6 +86,7 @@ const FIELDS = [
   'publication-date', 'buyer-name', 'buyer-country', 'buyer-city',
   'organisation-email-buyer', 'organisation-tel-buyer', 'organisation-internet-address-buyer',
   'place-of-performance-country-lot', 'place-of-performance-city-lot',
+  'place-of-performance-subdiv-lot',
   'contract-nature', 'classification-cpv', 'description-lot',
   'total-value', 'total-value-cur',
   'deadline-date-lot', 'deadline-receipt-tender-date-lot', 'deadline-receipt-expressions-date-lot',
@@ -106,6 +117,7 @@ function buildQuery() {
   const parts = [
     orGroup('buyer-country', countries),
     orGroup('classification-cpv', cpvCodes),
+    orGroup('place-of-performance', nutsCodes),
     orGroup('notice-type', noticeTypes),
     orGroup('procedure-type', procedureType),
     keywords ? `FT~"${keywords.replace(/"/g, '\\"')}"` : null,
@@ -185,7 +197,7 @@ if (!expertQueryInput) {
 // changes. Likewise cpvCodes is only a plausible cause when the buyer actually set one.
 function emptyResultAdvice() {
   if (expertQueryInput) {
-    return 'Your "expertQuery" replaces every other filter, so publishedWithinDays, cpvCodes and the '
+    return 'Your "expertQuery" replaces every other filter, so publishedWithinDays, cpvCodes, nutsCodes and the '
       + 'other inputs had no effect on this run — widen the date clause inside the expert query itself, '
       + 'or drop one of its terms.';
   }
@@ -202,6 +214,10 @@ function emptyResultAdvice() {
     'drop a filter',
   ];
   if (cpvCodes.length) parts.push('or check your CPV codes');
+  // Same unreachable-remedy rule as cpvCodes above: only nameable when the buyer actually set it.
+  // Worth naming specifically because place-of-performance is the narrowest filter this Actor
+  // has -- a NUTS-3 code can cut a 15,000-notice country window to a few hundred (measured 4104).
+  if (nutsCodes.length) parts.push('or widen your NUTS codes to a shorter, higher-level code (DE21 instead of DE212)');
   return `${parts.join(', ')}.`;
 }
 
@@ -347,6 +363,7 @@ function normalize(notice) {
     buyerUrl: firstValue(notice['organisation-internet-address-buyer']),
     placeOfPerformanceCountry: maybeFlatten(dedupe(notice['place-of-performance-country-lot'])),
     placeOfPerformanceCity: maybeFlatten(dedupe(notice['place-of-performance-city-lot'])),
+    placeOfPerformanceNuts: maybeFlatten(dedupe(notice['place-of-performance-subdiv-lot'])),
     contractNature: maybeFlatten(dedupe(notice['contract-nature'])),
     cpvCodes: maybeFlatten(dedupe(notice['classification-cpv'])),
     description,
@@ -412,6 +429,13 @@ const watchCriteria = expertQueryInput
   : {
     countries: [...countries].sort(),
     cpvCodes: [...cpvCodes].sort(),
+    // Added cycle 4104, and deliberately only present when the buyer actually set it.
+    // watchKeyFor() hashes JSON.stringify(criteria, Object.keys(criteria).sort()), so an
+    // UNCONDITIONAL `nutsCodes: []` would change the fingerprint of every watch baseline
+    // already on disk -- resetting it and re-delivering (and re-charging) every notice as
+    // "new", exactly the failure the SEED_CAP warning further down exists to prevent.
+    // Omitting the key when the list is empty keeps every pre-4104 fingerprint byte-identical.
+    ...(nutsCodes.length ? { nutsCodes: [...nutsCodes].sort() } : {}),
     noticeTypes: [...noticeTypes].sort(),
     procedureType: [...procedureType].sort(),
     keywords,
@@ -608,14 +632,14 @@ function upstreamAdvice(statusCode, body) {
     return 'HTTP 400 means this query matches more notices than TED lets a single run page through '
       + '(a 15,000-notice limit, independent of "maxResults" or the baseline cap), so re-running the same '
       + 'input will not help — narrow the query itself so fewer notices need to be scanned (add or tighten '
-      + '"countries", "cpvCodes", "noticeTypes", "procedureType", or a "publicationDateFrom"/"publicationDateTo" '
+      + '"countries", "cpvCodes", "nutsCodes", "noticeTypes", "procedureType", or a "publicationDateFrom"/"publicationDateTo" '
       + 'window), or relax "minValue"/"maxValue"/"onlyOpenDeadlines"/"minDaysUntilDeadline" if one of those is '
       + 'set — those filters are applied after TED answers, so a selective one can force many more pages than '
       + 'the raw match count suggests.';
   }
   if (statusCode === 413) {
     return 'HTTP 413 means the query TED received was too large, so re-running the same input will not help — '
-      + 'shrink "cpvCodes", "countries", "noticeTypes" or "procedureType" (fewer or shorter values), or split the '
+      + 'shrink "cpvCodes", "countries", "nutsCodes", "noticeTypes" or "procedureType" (fewer or shorter values), or split the '
       + 'run across several smaller filter sets, then run again.';
   }
   return INPUT_ERROR_STATUS.has(statusCode)

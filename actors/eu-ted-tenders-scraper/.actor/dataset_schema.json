@@ -17,6 +17,7 @@
       "buyerUrl": { "type": ["string", "null"], "title": "Buyer website" },
       "placeOfPerformanceCountry": { "type": ["array", "string"], "title": "Place of performance (country)" },
       "placeOfPerformanceCity": { "type": ["array", "string"], "title": "Place of performance (city)" },
+      "placeOfPerformanceNuts": { "type": ["array", "string"], "title": "Place of performance (NUTS codes)" },
       "contractNature": { "type": ["array", "string"], "title": "Contract nature" },
       "cpvCodes": { "type": ["array", "string"], "title": "CPV codes" },
       "description": { "type": ["string", "null"], "title": "Description" },

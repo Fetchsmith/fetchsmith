@@ -1223,6 +1223,7 @@
         "buyerUrl",
         "placeOfPerformanceCountry",
         "placeOfPerformanceCity",
+        "placeOfPerformanceNuts",
         "contractNature",
         "cpvCodes",
         "description",
@@ -1237,6 +1238,7 @@
         "pdfUrl",
         "htmlUrl",
         "xmlUrl",
+        "submissionUrls",
         "procedureIdentifier",
         "changeReasonDescription"
       ],

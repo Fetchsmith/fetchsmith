@@ -17,6 +17,13 @@
       "editor": "stringList",
       "default": []
     },
+    "nutsCodes": {
+      "title": "Place of performance (NUTS codes)",
+      "type": "array",
+      "description": "Filter by WHERE THE WORK IS DELIVERED, as NUTS region codes (e.g. DE212 for Munich, DE21 for Upper Bavaria, DE2 for Bavaria, ITC4 for Lombardy). This is different from \"Buyer countries\", which filters by where the buying ORGANISATION sits -- a national ministry in Berlin can tender work to be performed in one region only, and only this field finds it. Leave empty for all. Like cpvCodes, TED matches the whole NUTS SUBTREE under each code you give, not the code itself: measured live 2026-12-03 in one 30-day window, DE2 returned 2,531 notices, DE21 1,125 and DE212 539, so a NUTS-1 code returns everything under its NUTS-2 and NUTS-3 children. ISO3 country codes are also accepted here (DEU returned 14,975 in the same window) if you want place-of-performance-by-country rather than buyer-by-country. The 2-letter NUTS country prefix is NOT accepted -- use \"DEU\", not \"DE\" (TED rejects an unsupported code with an error naming it, same as a bogus CPV code). The matching NUTS codes of each result are returned in the placeOfPerformanceNuts output field.",
+      "editor": "stringList",
+      "default": []
+    },
     "noticeTypes": {
       "title": "Notice types",
       "type": "array",
@@ -155,7 +162,7 @@
     "expertQuery": {
       "title": "Expert query (advanced, overrides the filters above)",
       "type": "string",
-      "description": "Raw TED expert-query string (same syntax as the TED website's expert search), e.g. \"buyer-country=DEU AND classification-cpv=72000000 AND publication-date>=today(-30)\". If set, this replaces countries/cpvCodes/noticeTypes/publishedWithinDays entirely.",
+      "description": "Raw TED expert-query string (same syntax as the TED website's expert search), e.g. \"buyer-country=DEU AND classification-cpv=72000000 AND publication-date>=today(-30)\". If set, this replaces countries/cpvCodes/nutsCodes/noticeTypes/publishedWithinDays entirely.",
       "editor": "textfield"
     },
     "maxResults": {
@@ -252,7 +259,7 @@
     "flatten": {
       "title": "Flatten array fields for CSV/Excel",
       "type": "boolean",
-      "description": "Join the 5 array fields (CPV codes, contract nature, place of performance country/city, submission portal URLs) into a single comma-separated string instead of a JSON array. Off by default (JSON arrays); turn on if you're exporting to CSV/Excel and want one clean column per field instead of numbered field/0, field/1 columns.",
+      "description": "Join the 6 array fields (CPV codes, contract nature, place of performance country/city/NUTS, submission portal URLs) into a single comma-separated string instead of a JSON array. Off by default (JSON arrays); turn on if you're exporting to CSV/Excel and want one clean column per field instead of numbered field/0, field/1 columns.",
       "default": false
     },
     "watchLabel": {
