@@ -1,0 +1,150 @@
+[
+ {
+  "handle": "webdata_labs/clinical-trials-api",
+  "title": "Clinical Trials API - Normalized ClinicalTrials.gov Data",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.001,
+   "BRONZE": 0.00092,
+   "SILVER": 0.00083,
+   "GOLD": 0.00075,
+   "PLATINUM": 0.00075,
+   "DIAMOND": 0.00075
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [
+   "BRONZE",
+   "DIAMOND",
+   "FREE",
+   "GOLD",
+   "PLATINUM",
+   "SILVER"
+  ],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": true,
+  "future_pricing": [],
+  "no_pricing_record": false,
+  "free_model": false,
+  "desc": "[\ud83d\udcb5 $1.00 / 1K] Clean, normalized clinical trials from ClinicalTrials.gov: parsed eligibility (inclusion/exclusion + age), phase, status, sponsors, interventions, outcomes, and flattened study sites with geo. Not a raw study dump."
+ },
+ {
+  "handle": "martc03/nih-clinical-trials",
+  "title": "NIH Clinical Trials Scraper",
+  "users": 3,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 1e-05
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [
+   "FREE"
+  ],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": true,
+  "future_pricing": [],
+  "no_pricing_record": false,
+  "free_model": false,
+  "desc": "Searches ClinicalTrials.gov for clinical trial data. Filter by condition, intervention, phase, and recruitment status. Full NIH trial registry access."
+ },
+ {
+  "handle": "chrisp1211/clinicaltrials-scraper-max",
+  "title": "ClinicalTrials.gov Studies Scraper",
+  "users": 1,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "record",
+  "unit_tiers": {
+   "FREE": 0.001
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [
+   "FREE"
+  ],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): record",
+  "runfee_crossover_rows": null,
+  "every_tier": true,
+  "future_pricing": [],
+  "no_pricing_record": false,
+  "free_model": false,
+  "desc": "Scrape clinical trials from ClinicalTrials.gov by condition, intervention or sponsor. Returns NCT ID, title, status, phase, sponsor, enrollment and locations. No API key. Pay per study; empty or failed runs cost nothing."
+ },
+ {
+  "handle": "bgfc97/clinicaltrials-scraper",
+  "title": "ClinicalTrials.gov Scraper",
+  "users": 3,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "study-scraped",
+  "unit_tiers": {
+   "FREE": 0.001
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [
+   "FREE"
+  ],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): study-scraped",
+  "runfee_crossover_rows": null,
+  "every_tier": true,
+  "future_pricing": [],
+  "no_pricing_record": false,
+  "free_model": false,
+  "desc": "Scrape clinical trials from ClinicalTrials.gov \u2014 NCT ID, title, status, phase, conditions, interventions, sponsor, enrollment, eligibility, locations, dates and summary \u2014 by keyword, condition, intervention or sponsor. Official API v2, no key, no proxy."
+ },
+ {
+  "handle": "alizarin_refrigerator-owner/clinicaltrials-gov-api---clinical-study-data",
+  "title": "ClinicalTrials.gov API - Clinical Study Data",
+  "users": 13,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 1e-05
+  },
+  "start_fee": 0.1,
+  "note": "primary event",
+  "undercuts_tiers": [
+   "FREE"
+  ],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item,get_study,get_study_results,search_by_condition,search_by_intervention,search_by_location,search_by_sponsor,search_recruiting,search_studies",
+  "runfee_crossover_rows": null,
+  "every_tier": true,
+  "future_pricing": [],
+  "no_pricing_record": false,
+  "free_model": false,
+  "desc": "ClinicalTrials.gov API - Clinical Study Data & Trial Registry\nAccess ClinicalTrials.gov data for clinical studies worldwide. Search trials by condition, intervention, sponsor, phase, or location. Track drug development pipelines and find recruiting studies."
+ },
+ {
+  "handle": "quotient_variablebarrier/healthcare-data-scraper",
+  "title": "Healthcare Data Scraper - CMS, FDA & Clinical Trials",
+  "users": 4,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.001
+  },
+  "start_fee": 0.05,
+  "note": "primary event",
+  "undercuts_tiers": [
+   "FREE"
+  ],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": true,
+  "future_pricing": [],
+  "no_pricing_record": false,
+  "free_model": false,
+  "desc": "Scrapes live US healthcare data from 3 government sources: CMS hospital quality ratings for 46,000+ facilities, FDA drug shortage alerts, and actively recruiting clinical trials from ClinicalTrials.gov. Filter by state, condition, and data source. Perfect for researchers, investors, and analysts."
+ }
+]
