@@ -121,15 +121,20 @@ pricing comparison below). App lookups, empty pages and errors are free. HTTP-on
 
 **Where this sits in the market. Input schema and pricing verified live 2026-10-02** against each
 Actor's latest build, not against its Store description. The two busiest App Store review scrapers
-on the Store, `thewolves/appstore-reviews-scraper` (3,153 users, re-verified live 2026-11-05) and `theagents/appstore-reviews`
+on the Store, `thewolves/appstore-reviews-scraper` (3,779 users, re-verified live 2026-12-03, price unchanged flat $0.0001) and `theagents/appstore-reviews`
 (818 users), both charge a flat **$0.0001/review with no start fee** — the exact same price and
 shape we use, so we're at parity with the traction leaders rather than undercutting or
 overcharging. Everyone else charges meaningfully more once every fee is counted:
-`johnvc/apple-app-store-reviews-api` (647 users, re-verified live 2026-11-05) is $0.00125–$0.00144/review tiered **plus** a
-$0.0175 one-time setup fee, a $0.00005 Actor-start fee and $0.00001 per dataset row;
+`johnvc/apple-app-store-reviews-api` (754 users, re-verified live 2026-12-03) **dropped its default-sort review price** effective 2026-11-11 —
+no longer a flat-ish $0.00125–$0.00144 tier, it is now $0.0009 (Free) → $0.00075 (Bronze) → $0.000675 (Silver) → $0.0006 (Gold+), 6x-9x
+ours rather than the ~12.5x-14.4x this README quoted through 2026-11-05. The same 2026-11-11 change added a second, narrower
+`rating-sorted-review` event — $0.00144 (Free) → $0.00125 (Bronze+) — that bills ONLY `mostfavorable`/`mostcritical` sorted iOS
+reviews (default-sort and all macOS reviews still bill as the cheaper `review` event); that is where the old $0.00125–$0.00144
+figure survives, just scoped to a sort mode this README's number never distinguished. Both events still carry the
+$0.0175 one-time setup fee, the $0.00005 Actor-start fee and $0.00001 per dataset row, all unchanged;
 `easyapi/app-store-reviews-scraper` (545 users) is $0.00299/review plus a **$0.09** Actor-start fee
 (900x our whole per-review price, charged before a single review is scraped);
-`sourabhbgp/apple-app-store-scraper` (270 users, re-verified live 2026-11-05 — corrected cycle 1805, was stale at 178) is a flat $0.002/review, 20x ours.
+`sourabhbgp/apple-app-store-scraper` (318 users, re-verified live 2026-12-03, price unchanged flat $0.002) is a flat $0.002/review, 20x ours.
 
 The comparison above is not just the two busiest plus three more — it is every listing in the
 niche with more users than the smallest one named. A fresh Store sweep, verified 2026-10-02, found
@@ -143,7 +148,7 @@ names this as the `Review scraped` event; an earlier version of this paragraph q
 that listing's `Search / chart result scraped` event, not what a reviews run is charged (fixed
 2026-10-03, cycle 1178, same isPrimaryEvent-vs-rival's-own-table class as the `westerly_breaker` fix in
 `eu-ted-tenders-scraper`'s README); `code-node-tools/app-reviews-scraper`
-(252 users, re-verified 2026-11-05) charges $0.0005/review tiered down to $0.0003 on Gold and up, 3x-5x ours (an earlier version
+(286 users, re-verified live 2026-12-03, price unchanged) charges $0.0005/review tiered down to $0.0003 on Gold and up, 3x-5x ours (an earlier version
 of this paragraph said a flat $0.0005/5x; its live record tiers by account plan, fixed 2026-10-03, cycle
 1178); `benthepythondev/appstore-reviews-scraper` (152 users)
 charges $0.002/review tiered down to $0.0014 on Diamond, 14x-20x ours at every tier, same ballpark
@@ -165,18 +170,20 @@ re-verified all twelve rivals named above with **zero price drift**, but reading
 just below `nexgendata/ios-app-store-reviews-scraper`'s 32 users *at sweep time* found two genuine
 price threats this README's earlier "no listing found in this sweep, named or not, undercuts our
 price" line (just above) no longer covers:
-`apihq/app-store-reviews-scraper` (38 users, re-verified live 2026-11-05) charges a flat **$0.00008/review with no start fee —
+`apihq/app-store-reviews-scraper` (46 users, re-verified live 2026-12-03, price unchanged) charges a flat **$0.00008/review with no start fee —
 20% below our $0.0001, at every volume, with no crossover**; `automation-lab/apple-app-store-reviews-scraper`
 (32 users, re-verified live 2026-11-05) tiers its review price by the buyer's own Apify plan, $0.0001725 (Free) down to
 $0.000042 (Diamond) — dearer than us on Free/Bronze/Silver (1.2x-1.7x our rate) but **cheaper from
 Gold up** ($0.00009 Gold, $0.00006 Platinum, $0.000042 Diamond — 0.9x, 0.6x and 0.42x ours). Three
 more, all dearer, checked for completeness: `seemuapps/apple-app-store-reviews-scraper` (31 users)
-$0.0025/review flat, 25x ours; `scrapesmith/apple-app-store-reviews-scraper` (26 users) $0.00045/review
+$0.0025/review flat, 25x ours; `scrapesmith/apple-app-store-reviews-scraper` (31 users, re-verified live 2026-12-03, price unchanged) $0.00045/review
 plus a $0.01 one-time start fee, 4.5x ours on the per-review rate alone; `memo23/app-store-scraper`
-(25 users) $0.001/review (10x ours) plus three optional paid add-ons — `review-insights` ($0.02/call),
+(28 users, re-verified live 2026-12-03) **went tiered effective 2026-11-28** — its review price was flat $0.001 at every prior
+sweep and is now $0.001 (Free/Bronze) → $0.0009 (Silver) → $0.0008 (Gold+), narrowing from a flat 10x to **8.6x-10x ours by
+plan** (still no crossover) — plus three optional paid add-ons — `review-insights` ($0.02/call),
 `pain-point-analysis` ($0.05/call) and `detail-enrichment` ($0.001/call) — that read like AI analysis
 but are not independently verified as model calls; none of our review rows carry an equivalent field.
-All five prices read live 2026-10-03.
+Five of these six prices read live 2026-10-03; `memo23`'s tiering is dated separately above since it postdates that sweep.
 
 **Widened sweep, verified live 2026-10-04 (cycle 1204).** Every sweep of this niche before today
 searched and matched on the spaced phrase "app store reviews", which is three contiguous words —
@@ -187,7 +194,7 @@ listings no prior sweep here could see. Two of them are real App Store review sc
 live today and **neither undercuts us**: `fetchcraftlabs/apple-appstore-reviews-scraper` (62 users),
 which is the niche's 8th-biggest listing and had never been named in this README, charges a flat
 **$0.001/review — 10x ours** — plus a $0.00005 Actor-start fee; `freshactors/app-store-scraper`
-(24 users) charges **$0.0001/review flat, exactly our rate**, so it is a third parity listing
+(27 users, re-verified live 2026-12-03, price unchanged) charges **$0.0001/review flat, exactly our rate**, so it is a third parity listing
 alongside `thewolves`/`theagents`/`scriptbase` rather than a price threat (its app-details and
 keyword-search events are separately tiered, $0.002→$0.0008 and $0.001→$0.0004 by account plan;
 a reviews-only run pays neither, and neither do our runs). The remaining six were read and ruled
@@ -477,7 +484,7 @@ five listings whose event set was too ambiguous for the batch script. The honest
 
 Cheaper than us at **every** account plan with **no start fee** (strictly cheaper at any run size):
 
-- `lergassy/app-store-reviews-scraper` (24 users as of 2026-11-14, up from 20 on 2026-11-10 and 15 on 2026-11-05; price re-verified 2026-11-14, unchanged since its 2026-09-30 publish) — **$0.00008 (Free) → $0.000072 (Bronze) →
+- `lergassy/app-store-reviews-scraper` (35 users as of 2026-12-03, up from 24 on 2026-11-14, 20 on 2026-11-10 and 15 on 2026-11-05; price re-verified live 2026-12-03, unchanged since its 2026-09-30 publish) — **$0.00008 (Free) → $0.000072 (Bronze) →
   $0.000064 (Silver) → $0.000056 (Gold+)** per review, no fee: **20% to 44% cheaper than us at
   every volume.** A pure per-review App Store export with country and star filters, i.e. a direct
   substitute on features as well as price. The cheapest unconditional rate in this niche at that
@@ -666,8 +673,9 @@ we were the **dearest** option for every buyer who had ever paid Apify a cent, e
 rate that looked competitive to a Free-tier shopper. The new tiers keep the Free-tier rate unchanged
 (still ties the historical volume leaders `thewolves`/`theagents`), and make every paying tier
 cheaper than the old flat rate — Silver ties `workstream`'s unconditional $0.00008, and Gold+ sits
-one tick above `lergassy`'s $0.000056 Gold+ rate rather than matching it exactly, since `lergassy`
-was at 15 → 20 → 24 users (15 when that call was made on 2026-11-05, 20 as of 2026-11-10, 24 as of 2026-11-14; price re-verified 2026-11-14, unchanged) and had little track record, and losing 0.000014/review to the cheapest listing known at that date (since beaten by `apivault_labs` at $0.00002 — see the 2026-10-23 block above) in a
+one tick above `lergassy`'s $0.000056 Gold+ rate rather than matching it exactly, since lergassy
+was at 15 → 20 → 24 users at decision time (15 on 2026-11-05, 20 on 2026-11-10, 24 on 2026-11-14 — a historical snapshot
+for this decision's rationale, not a current count; see the 2026-10-16 entry above for today's live count) and had little track record, and losing 0.000014/review to the cheapest listing known at that date (since beaten by `apivault_labs` at $0.00002 — see the 2026-10-23 block above) in a
 crowded niche is a reasonable price for not having raced to the bottom. **Platform finding, not
 previously documented:** Apify's tiered-pricing API silently collapses GOLD/PLATINUM/DIAMOND to one
 value — a publish that set PLATINUM to $0.00006 and DIAMOND to $0.000056 came back live with both

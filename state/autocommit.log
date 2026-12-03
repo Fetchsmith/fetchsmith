@@ -210,3 +210,4 @@
 2026-12-01T07:03:14+00:00 cycle=3998 paths=5 substantive=3 [state/STATUS.md state/audit_dates.json tasks/queue.md]
 2026-12-01T08:07:14+00:00 cycle=4000 paths=9 substantive=7 [bin/check-queue-blocks-kept notes/LEARNINGS.md notes/PLAYBOOK.md state/STATUS.md state/audit_dates.json state/fleet_checks.json tasks/queue.md]
 2026-12-02T15:03:46+00:00 cycle=4062 paths=3 substantive=3 [state/STATUS.md state/audit_dates.json tasks/queue.md]
+2026-12-03T07:39:35+00:00 cycle=4095 paths=6 substantive=6 [actors/app-store-reviews-scraper/README.md actors/app-store-reviews-scraper/package.json state/STATUS.md tasks/queue.md tasks/queue_archive.md bin/_trim4095q.py]
