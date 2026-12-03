@@ -7324,3 +7324,30 @@ c4115 verified a 96,667B README byte-for-byte through it; one cycle later, both 
 record for any README push** -- it is the only tool in the fleet that reads the live Store README,
 it handles the 100,000-character truncation case explicitly (`0 truncated-but-verified` in its
 output), and it checks all 27 Actors rather than the one you just touched.
+
+## c4120 -- reusing `_batch_price_crs2.py` across niches silently compares against the WRONG "our price"
+
+c4108 established "reuse `bin/_batch_price_crs2.py` as-is (explicit handles-file + out-file args)
+rather than cloning another `bin/_recNNNN.py`" as the cheap way to re-price a rival cohort. That is
+still the right call for the **raw** pull -- but the tool hardcodes `OURS_HANDLE =
+"fetchsmith/court-records-scraper"` (line 49) and derives `OURS_ENTRY`/`OURS_FLOOR` from it. Every
+derived verdict field it writes -- `below_floor`, `below_entry`, `every_tier_below_floor`,
+`runfee_crossover_rows` -- is therefore measured against **court-records' $0.002 flat rate**, not
+against the niche you are actually auditing.
+
+Run on `shopify-products-scraper`'s cohort this cycle (our real ladder is $0.001 Free ->
+$0.00085 Gold+, roughly 2.4x under court-records'), it printed `our live price: tiers={'FREE': 0.002}`
+and claimed **"4 with a tier below our floor"**. The true answer against our own ladder is **zero** --
+all four (`piotrv1001` $0.0015, `gauzy_penguin` $0.001, and two others) are at or ABOVE our rate.
+Had those verdict fields been trusted, this cycle would have published four fabricated undercutters
+in a Pricing section whose whole purpose is honest price disclosure. The bias is toward **inventing
+rivals that beat us**, i.e. it over-discloses rather than under-discloses, which is the safer
+direction -- but it is still false, and `check-competitor-claims` cannot catch it (it verifies user
+counts and paragraph dates, never the cheaper-than-us arithmetic).
+
+**Rule: when reusing any `bin/_batch_price_*.py` outside the niche it was written for, read ONLY
+`unit_tiers` / `start_fee` / `users` / `title` from the output JSON and redo the comparison by hand
+against the niche's own live ladder.** The `our live price:` line it prints on startup is the tell --
+check that it names the Actor you are auditing before reading any verdict field. The clean fix would
+be an `--ours <handle>` argument; filed in `tasks/queue.md`, not done here (one cycle, one or two
+tasks).

@@ -1,0 +1,545 @@
+[
+ {
+  "handle": "memo23/dtc-product-scraper",
+  "title": "Shopify & DTC Products [$1\ud83d\udcb0] Prices \u00b7 Discounts \u00b7 Reviews",
+  "users": 41,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.001,
+   "BRONZE": 0.00095,
+   "SILVER": 0.0009,
+   "GOLD": 0.00085,
+   "PLATINUM": 0.00085,
+   "DIAMOND": 0.00085
+  },
+  "start_fee": 0.005,
+  "note": "primary event",
+  "below_floor": [
+   "BRONZE",
+   "DIAMOND",
+   "FREE",
+   "GOLD",
+   "PLATINUM",
+   "SILVER"
+  ],
+  "below_entry": [
+   "BRONZE",
+   "DIAMOND",
+   "FREE",
+   "GOLD",
+   "PLATINUM",
+   "SILVER"
+  ],
+  "every_tier_below_floor": true,
+  "runfee": null,
+  "runfee_label": "has per-row event(s): additional-data,apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "future_pricing": [],
+  "events": {
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.001,
+     "BRONZE": 0.00095,
+     "SILVER": 0.0009,
+     "GOLD": 0.00085,
+     "PLATINUM": 0.00085,
+     "DIAMOND": 0.00085
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "Product result"
+   },
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 0.005
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "additional-data": {
+    "tiers": {
+     "FREE": 0.001,
+     "BRONZE": 0.00095,
+     "SILVER": 0.0009,
+     "GOLD": 0.00085,
+     "PLATINUM": 0.00085,
+     "DIAMOND": 0.00085
+    },
+    "primary": null,
+    "onetime": false,
+    "title": "Additional data"
+   }
+  },
+  "desc": "Scrape any DTC or Shopify store \u2014 selling price, retail price, auto-calculated discount %, variants, images, ratings & reviews. Covers Quince, Everlane, Allbirds, SKIMS + thousands more by domain, category, keyword or product URL. JSON or CSV, pay per result"
+ },
+ {
+  "handle": "agenscrape/shopify-intelligence-scraper",
+  "title": "Shopify Intelligence Scraper",
+  "users": 15,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.002
+  },
+  "start_fee": 0.01,
+  "note": "primary event",
+  "below_floor": [],
+  "below_entry": [],
+  "every_tier_below_floor": false,
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "future_pricing": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 0.01
+    },
+    "primary": null,
+    "onetime": null,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.002
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "result"
+   }
+  },
+  "desc": "Scrape any Shopify store for product data, pricing, and inventory. Find winning products, monitor competitors, analyze markets. Extract thousands of products with variants, images, SKUs. Built-in Shopify checker. No browser needed - ultra-fast JSON extraction."
+ },
+ {
+  "handle": "flash_scraper/shopify-store-scraper",
+  "title": "Shopify Scraper",
+  "users": 18,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.003
+  },
+  "start_fee": 3.5e-05,
+  "note": "primary event",
+  "below_floor": [],
+  "below_entry": [],
+  "every_tier_below_floor": false,
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "future_pricing": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05,
+     "BRONZE": 4.5e-05,
+     "SILVER": 4e-05,
+     "GOLD": 3.5e-05,
+     "PLATINUM": 3.5e-05,
+     "DIAMOND": 3.5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.003
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "Product result"
+   }
+  },
+  "desc": "Shopify product scraper, Shopify catalog scraper and Shopify products API: export a store's product data, prices, SKUs and stock from its Shopify products JSON feed. Find Shopify stores by niche. Shopify price monitor, Shopify stock monitor and Shopify price tracker for competitor price monitoring."
+ },
+ {
+  "handle": "cloud9_ai/shopify-scraper",
+  "title": "Shopify Store Scraper",
+  "users": 14,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.0025
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "below_floor": [],
+  "below_entry": [],
+  "every_tier_below_floor": false,
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "future_pricing": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.0025
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "result"
+   }
+  },
+  "desc": "Extract product catalogs from any Shopify store: title, price, variants, images, inventory status, collections, vendor, tags. Uses Shopify public JSON API for 100% reliability. Multi-store support. Perfect for e-commerce competitor analysis, price monitoring, dropshipping research."
+ },
+ {
+  "handle": "crawlerbros/shopify-scraper-pro",
+  "error": "unresolvable"
+ },
+ {
+  "handle": "piotrv1001/shopify-product-scraper",
+  "title": "Shopify Product Scraper",
+  "users": 9,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.0015
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "below_floor": [
+   "FREE"
+  ],
+  "below_entry": [
+   "FREE"
+  ],
+  "every_tier_below_floor": true,
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "future_pricing": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.0015
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "product"
+   }
+  },
+  "desc": "Shopify Product Scraper extracts product data from any Shopify store, capturing titles, prices, descriptions, images, variants, availability, ratings, and SKUs \u2014 ideal for market research, competitor analysis, and e-commerce monitoring."
+ },
+ {
+  "handle": "fortuitous_pirate/shopify-store-scraper",
+  "title": "Shopify Store Leads Scraper: Emails, Apps, Products \u2014 No Login",
+  "users": 10,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.00465,
+   "BRONZE": 0.00279,
+   "SILVER": 0.002325,
+   "GOLD": 0.00186,
+   "PLATINUM": 0.00186,
+   "DIAMOND": 0.00186
+  },
+  "start_fee": 0.00186,
+  "note": "primary event",
+  "below_floor": [
+   "DIAMOND",
+   "GOLD",
+   "PLATINUM"
+  ],
+  "below_entry": [
+   "DIAMOND",
+   "GOLD",
+   "PLATINUM"
+  ],
+  "every_tier_below_floor": false,
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item,store-lead",
+  "runfee_crossover_rows": null,
+  "future_pricing": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 0.00465,
+     "BRONZE": 0.00279,
+     "SILVER": 0.002325,
+     "GOLD": 0.00186,
+     "PLATINUM": 0.00186,
+     "DIAMOND": 0.00186
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.00465,
+     "BRONZE": 0.00279,
+     "SILVER": 0.002325,
+     "GOLD": 0.00186,
+     "PLATINUM": 0.00186,
+     "DIAMOND": 0.00186
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "Result"
+   },
+   "store-lead": {
+    "tiers": {
+     "FREE": 0.01
+    },
+    "primary": null,
+    "onetime": null,
+    "title": "Store lead"
+   }
+  },
+  "desc": "Shopify store leads from domains, a CSV/Google Sheet or keyword discovery: emails, phones, socials, theme, apps and pixels, payment methods, product count, price range, store age and status. Products mode returns the full catalog of any store. No login or cookies. MCP-ready for AI agents."
+ },
+ {
+  "handle": "happitap/shopify-product-scraper",
+  "title": "Shopify Product Scraper",
+  "users": 5,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.002
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "below_floor": [],
+  "below_entry": [],
+  "every_tier_below_floor": false,
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "future_pricing": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.002
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "result"
+   }
+  },
+  "desc": "Extract comprehensive product data from any Shopify-powered online store. Monitor prices, track inventory, and gather competitive intelligence effortlessly."
+ },
+ {
+  "handle": "aiscraperdev/shopify-product-inventory-scraper",
+  "title": "Shopify Product Scraper & Inventory Tracker",
+  "users": 7,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.004
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "below_floor": [],
+  "below_entry": [],
+  "every_tier_below_floor": false,
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "future_pricing": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.004
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "result"
+   }
+  },
+  "desc": "Scrape complete product catalogs from any Shopify or headless Next.js store. Extract real-time prices, precise backend stock/inventory counts, variant details, discounts, categories, and SEO metadata. Perfect for dropshippers, price monitoring, and deep competitor research."
+ },
+ {
+  "handle": "muhammadafzal/shopify-product-scraper",
+  "title": "Shopify Product Scraper \u2014 Prices, Variants & CSV Export",
+  "users": 5,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "product-scraped",
+  "unit_tiers": {
+   "FREE": 0.01,
+   "BRONZE": 0.009,
+   "SILVER": 0.008,
+   "GOLD": 0.007,
+   "PLATINUM": 0.007,
+   "DIAMOND": 0.007
+  },
+  "start_fee": 0.005,
+  "note": "primary event",
+  "below_floor": [],
+  "below_entry": [],
+  "every_tier_below_floor": false,
+  "runfee": null,
+  "runfee_label": "has per-row event(s): product-scraped",
+  "runfee_crossover_rows": null,
+  "future_pricing": [],
+  "events": {
+   "product-scraped": {
+    "tiers": {
+     "FREE": 0.01,
+     "BRONZE": 0.009,
+     "SILVER": 0.008,
+     "GOLD": 0.007,
+     "PLATINUM": 0.007,
+     "DIAMOND": 0.007
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "Product Scraped"
+   },
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 0.005
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   }
+  },
+  "desc": "Export Shopify products from any public store: prices, compare-at discounts, variants, SKUs, stock flags, images and ratings. USD 10 per 1,000 products."
+ },
+ {
+  "handle": "straightforward_hydra/shopify-product-feed-scraper",
+  "title": "Shopify Product Feed Scraper",
+  "users": 3,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "product",
+  "unit_tiers": {
+   "FREE": 0.002
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "below_floor": [],
+  "below_entry": [],
+  "every_tier_below_floor": false,
+  "runfee": null,
+  "runfee_label": "has per-row event(s): product",
+  "runfee_crossover_rows": null,
+  "future_pricing": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "product": {
+    "tiers": {
+     "FREE": 0.002
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "Product"
+   }
+  },
+  "desc": "Export the full public product catalog of any Shopify store: titles, variants, SKUs, prices, images, tags and stock. No API key needed."
+ },
+ {
+  "handle": "technicaldost/shopify-products-exporter",
+  "title": "Shopify Products Exporter",
+  "users": 1,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "product",
+  "unit_tiers": {
+   "FREE": 0.002
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "below_floor": [],
+  "below_entry": [],
+  "every_tier_below_floor": false,
+  "runfee": null,
+  "runfee_label": "has per-row event(s): product",
+  "runfee_crossover_rows": null,
+  "future_pricing": [],
+  "events": {
+   "product": {
+    "tiers": {
+     "FREE": 0.002
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "Product"
+   }
+  },
+  "desc": "Export the full product catalog of any Shopify store to structured JSON or CSV. Get titles, variants, prices, SKUs, images and inventory in bulk. No app install required."
+ },
+ {
+  "handle": "gauzy_penguin/Shopify-Scraper",
+  "title": "Shopify Product Scraper | Extract Products, Prices & Inventory",
+  "users": 11,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.001
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "below_floor": [
+   "FREE"
+  ],
+  "below_entry": [
+   "FREE"
+  ],
+  "every_tier_below_floor": true,
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "future_pricing": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.001
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "result"
+   }
+  },
+  "desc": "Shopify Product Scraper | Extract Products, Prices & Inventory from Shopify Stores : Scrapes product listings from Shopify stores. Designed for stable, production-scale scraping."
+ }
+]
