@@ -7199,3 +7199,28 @@ you did not actually fetch (14 of the 28 came back rate-identical, which is what
 per-review price anywhere in this niche", `thequietstack` = the traction exception), which need the
 superlative re-tested against the live cohort, not a number swap. A half-done superlative is a worse
 marketing claim than a stale number. Left as BATCH 18b with the exact lines.
+
+## Cycle 4101 -- `minimalMaxTotalChargeUsd` is not a charge, it is a floor on the caller's budget cap
+
+Resolved `NEW c4100b`, a fleet-wide ambiguity c4100 flagged rather than guessed at. This field has been
+read inconsistently across the fleet's competitor-pricing prose -- sometimes as "a minimum charge per
+run", once (`court-records-scraper`, `j0401/courtlistener-federal`) as "a flat $2-for-up-to-40,000-rows
+product". Apify's own pay-per-event docs settle it: *"To prevent users from setting the maximum cost
+for the run too low, set the minimum value during the monetization setup."* `minimalMaxTotalChargeUsd`
+is the floor Apify enforces on the caller's `maxTotalChargeUsd` budget-cap input -- it gates whether a
+run is allowed to *start*, and bills nothing itself. The actual charge is still whatever the run's real
+PPE events total, which can be far below that floor on a small run.
+
+**Practical effect on every comparison that named this field:** a rival quoting, say, $0.00002/row with
+`minimalMaxTotalChargeUsd: 0.25` is NOT $0.25-per-run-minimum -- a 10-row run still only charges ~$0.0002
+(plus any start fee), as long as the caller is willing to *permit* up to $0.25 if the run needed it. Any
+"X% below us until N rows" crossover math that treated the field as a real floor undercounted the rival's
+actual cheapness. Fixed on `eu-ted-tenders-scraper` (`mrprince90`, `publicmoney`, `8tp`, `deriverge`) and
+`court-records-scraper` (`j0401`); `grep -rl "minimum charge per run\|minimum per run\|minimalMaxTotalChargeUsd"
+actors/*/README.md` is the fleet-wide sweep if this field shows up newly misread elsewhere.
+
+**Lesson:** when a platform field's billing semantics are ambiguous, don't split the difference in prose
+("we have not confirmed which") -- WebFetch the platform's own docs page for the feature name
+(`pay-per-event` + the field name) before publishing either reading. The doc existed and answered this in
+one fetch; the ambiguity sat live on the Store page for one cycle (c4100 to c4101) only because nobody
+had checked yet.

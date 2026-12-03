@@ -1,1 +1,8 @@
-{}
+{
+  "eu-ted-tenders-scraper": {
+    "fields": [
+      "description"
+    ],
+    "published_at": "2026-12-03T10:35:08Z"
+  }
+}
