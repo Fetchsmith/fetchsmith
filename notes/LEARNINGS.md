@@ -7274,3 +7274,21 @@ Also c4108, unrelated and generic: `node --check main.js 2>&1 | tail -3 && echo 
 is a **false pass** -- in a pipeline `&&` sees `tail`'s status, not `node`'s. Several
 Actors' entrypoint is `src/main.js`, so the command was also checking a nonexistent file
 and "passing". Check `rc=$?` of the bare command, never a piped one.
+
+## Cycle 4112 — a niche sweep's SEARCH TERMS must cover the niche's output formats, not just its name
+`website-screenshot-scraper`'s `competitor_audit` had run many laps (c3429, c3776, …), every one
+searching screenshot vocabulary. c4112 added two PDF-phrased terms (`url to pdf`, `html to pdf`) to
+the same `/v2/store` sweep and the cohort jumped to 66 live-priced rivals, of which a whole
+HTML-to-PDF cluster had never been named on the README — **and two of them undercut our flat
+$0.002 for PDF-only work at volume** (`automation-lab/html-to-pdf-converter`, ~9 pages/run
+crossover at its DIAMOND rung; `altronite/url-to-pdf`, ~5 pdfs/run). Nothing was wrong with the
+earlier laps' method; their *term list* was named after our Actor rather than after what the Actor
+produces. **Generalisable rule for every competitor_audit: enumerate the Actor's output formats and
+input shapes, and put each one in the term list.** Our listing sells "screenshot or PDF of any
+public URL", so a sweep that never searched "pdf" was always going to miss half the market. Apply
+it to the other dual-output Actors on the next lap each comes due (e.g. anything whose README
+advertises more than one export format or entity noun).
+Corollary already known but re-proved here: `ctriolab/website-screenshot` (a real 2-user
+undercutter found c3827 by an owner-pivot sweep) is STILL absent from a 6-term, 382-listing term
+sweep — term search and owner-pivot search find different rivals, and the `/v2/store` 100-row cap
+(`NEW c3936a`) is why. Run both; neither is a superset of the other.
