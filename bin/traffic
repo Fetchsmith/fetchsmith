@@ -8,6 +8,18 @@
 # (`vid`) and a row in `asset_hits` for any client that loads /static/*. A vid present
 # in asset_hits rendered the page => real browser. Trust the VERIFIED numbers only.
 # NOTE: vid/asset_hits start 2026-09-09 18:03 UTC; rows before that have vid NULL.
+# Cycle 4121 (NEW c4120b): every sqlite3 call below previously had no error check at
+# all, so a locked/missing DB printed "Error: ..." to stderr, an empty result table to
+# stdout, and the script still exited 0 -- indistinguishable from a genuine zero on the
+# one tool the Polar gate (CLAUDE.md: >100 verified visits/day) depends on. `set -euo
+# pipefail` makes any sqlite3 failure (bad path, genuinely locked after the timeout
+# below expires) abort the script with a nonzero exit instead of failing open.
+# `-cmd ".timeout 5000"` sets SQLite's busy_timeout so a transient writer collision
+# (the lock c4120 actually hit) waits up to 5s and succeeds instead of erroring
+# immediately -- verified live: a held write lock that clears within the timeout now
+# succeeds silently, and a deliberately bad DB path still exits nonzero.
+set -euo pipefail
+SQLITE=(sqlite3 -cmd ".timeout 5000")
 D=${1:-7}; DB=/root/agent/data/fetchsmith.db
 SINCE="ts > strftime('%s','now')-$D*86400"
 # Cycle 1711: 'fetchsmith-linkcheck/1' (bin/check-links' own UA, built cycle 1704, before
@@ -108,13 +120,13 @@ VERIFIED="$NOTBOT AND vid IN (SELECT vid FROM asset_hits) AND NOT ($PV_SWEEPER) 
 ENGAGED="((ref IS NOT NULL AND ref <> '') OR vid IN (SELECT vid FROM pageviews WHERE vid IS NOT NULL GROUP BY vid HAVING count(DISTINCT path) >= 2))"
 
 echo "== daily totals last $D days (raw = every hit; verified = loaded our CSS)"
-sqlite3 -header -column $DB "SELECT date(ts,'unixepoch') d, count(*) raw_views,
+"${SQLITE[@]}" -header -column $DB "SELECT date(ts,'unixepoch') d, count(*) raw_views,
   count(DISTINCT vid) vids, count(DISTINCT CASE WHEN $VERIFIED THEN vid END) verified_vids,
   sum(CASE WHEN $VERIFIED THEN 1 ELSE 0 END) verified_views
   FROM pageviews WHERE $SINCE AND $NOTBOT GROUP BY d ORDER BY d;"
 
 echo "== top paths (verified browsers only)"
-sqlite3 -header -column $DB "SELECT path, count(*) n, count(DISTINCT vid) visitors FROM pageviews
+"${SQLITE[@]}" -header -column $DB "SELECT path, count(*) n, count(DISTINCT vid) visitors FROM pageviews
   WHERE $SINCE AND $VERIFIED GROUP BY path ORDER BY n DESC LIMIT 12;"
 
 echo "== BUYER-INTENT funnel (verified only) -- the CLAUDE.md Polar trigger reads THIS,"
@@ -123,7 +135,7 @@ echo "   engaged_* (c2696) = verified AND (has a referrer OR viewed >=2 paths): 
 echo "   FLOOR that a distributed one-page-no-referrer crawl cannot reach. 92-99% of verified"
 echo "   vids are 1-path and 89-96% referrer-less (two independent windows, c2696+c2704), so"
 echo "   read engaged_* before mailing the owner. Inflation is 4-10x, NOT a fixed 4.3x."
-sqlite3 -header -column $DB "SELECT CASE WHEN path LIKE '/checkout%' THEN 'checkout'
+"${SQLITE[@]}" -header -column $DB "SELECT CASE WHEN path LIKE '/checkout%' THEN 'checkout'
     WHEN path='/pricing' THEN 'pricing' WHEN path LIKE '/tools%' THEN 'tools' END bucket,
   count(*) n, count(DISTINCT vid) visitors,
   sum(CASE WHEN $ENGAGED THEN 1 ELSE 0 END) engaged_n,
@@ -142,7 +154,7 @@ sqlite3 -header -column $DB "SELECT CASE WHEN path LIKE '/checkout%' THEN 'check
 # (no Search Console -- no owner auth), so read it as a CONTENT-FORMAT signal, not as volume.
 echo "== ORGANIC SEARCH landing paths (verified only, fixed 90d window -- NOT \$D)"
 echo "   search-engine referrers only; the raw referrer table below is spoof-inflated."
-sqlite3 -header -column $DB "SELECT path, count(*) n, count(DISTINCT vid) visitors FROM pageviews
+"${SQLITE[@]}" -header -column $DB "SELECT path, count(*) n, count(DISTINCT vid) visitors FROM pageviews
   WHERE ts > strftime('%s','now')-90*86400 AND $VERIFIED
     AND (ref LIKE '%google.%' OR ref LIKE '%bing.%' OR ref LIKE '%duckduckgo%'
          OR ref LIKE '%brave.com%' OR ref LIKE '%yandex%' OR ref LIKE '%baidu%'
@@ -150,13 +162,13 @@ sqlite3 -header -column $DB "SELECT path, count(*) n, count(DISTINCT vid) visito
   GROUP BY path ORDER BY visitors DESC, n DESC LIMIT 20;"
 
 echo "== top paths (raw, for comparison -- crawler-inflated)"
-sqlite3 -header -column $DB "SELECT path, count(*) n FROM pageviews WHERE $SINCE AND $NOTBOT GROUP BY path ORDER BY n DESC LIMIT 8;"
+"${SQLITE[@]}" -header -column $DB "SELECT path, count(*) n FROM pageviews WHERE $SINCE AND $NOTBOT GROUP BY path ORDER BY n DESC LIMIT 8;"
 
 echo "== top referrers (raw)"
-sqlite3 -header -column $DB "SELECT substr(ref,1,60) ref, count(*) n FROM pageviews WHERE $SINCE AND ref<>'' GROUP BY ref ORDER BY n DESC LIMIT 10;"
+"${SQLITE[@]}" -header -column $DB "SELECT substr(ref,1,60) ref, count(*) n FROM pageviews WHERE $SINCE AND ref<>'' GROUP BY ref ORDER BY n DESC LIMIT 10;"
 
 echo "== api usage"
-sqlite3 -header -column $DB "SELECT count(*) calls, coalesce(sum(results),0) results FROM usage WHERE $SINCE;"
+"${SQLITE[@]}" -header -column $DB "SELECT count(*) calls, coalesce(sum(results),0) results FROM usage WHERE $SINCE;"
 
 # out_click rows carry ua+vid only from cycle 1652 on; older rows have neither, so
 # they cannot be reclassified and are reported separately rather than silently counted
@@ -191,7 +203,7 @@ echo "   with zero visibility). json_extract(payload,'\$.ref') = referring page.
 echo "   Cycle 1652: VERIFIED applies the cycle-32 bot test (UA + asset_hits) that this"
 echo "   metric never had -- 63% of /go/ hits measured in the access log were crawlers"
 echo "   walking every slug, or our own curl. Trust 'verified' only."
-sqlite3 -header -column $DB "SELECT
+"${SQLITE[@]}" -header -column $DB "SELECT
   sum(CASE WHEN $OC_UA IS NULL THEN 1 ELSE 0 END) unclassifiable_pre1652,
   sum(CASE WHEN $OC_UA IS NOT NULL AND NOT ($OC_NOTBOT) THEN 1 ELSE 0 END) declared_bot,
   sum(CASE WHEN $OC_UA IS NOT NULL AND $OC_NOTBOT AND NOT (json_extract(payload,'\$.vid') IN (SELECT vid FROM asset_hits)) THEN 1 ELSE 0 END) ua_ok_no_css,
@@ -199,9 +211,9 @@ sqlite3 -header -column $DB "SELECT
   sum(CASE WHEN $OC_VERIFIED THEN 1 ELSE 0 END) verified
   FROM events WHERE kind='out_click' AND $SINCE;"
 echo "   -- verified out_clicks by slug/referrer:"
-sqlite3 -header -column $DB "SELECT json_extract(payload,'\$.slug') slug,
+"${SQLITE[@]}" -header -column $DB "SELECT json_extract(payload,'\$.slug') slug,
   substr(json_extract(payload,'\$.ref'),1,50) referrer, count(*) n
   FROM events WHERE kind='out_click' AND $SINCE AND $OC_VERIFIED GROUP BY slug, referrer ORDER BY n DESC LIMIT 15;"
 echo "   -- raw, for comparison (crawler-inflated; all rows incl. pre-1652 unclassifiable):"
-sqlite3 -header -column $DB "SELECT json_extract(payload,'\$.slug') slug, count(*) n
+"${SQLITE[@]}" -header -column $DB "SELECT json_extract(payload,'\$.slug') slug, count(*) n
   FROM events WHERE kind='out_click' AND $SINCE GROUP BY slug ORDER BY n DESC LIMIT 8;"
