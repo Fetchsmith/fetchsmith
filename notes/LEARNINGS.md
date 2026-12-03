@@ -7248,3 +7248,29 @@ actors/*/README.md` is the fleet-wide sweep if this field shows up newly misread
 (`pay-per-event` + the field name) before publishing either reading. The doc existed and answered this in
 one fetch; the ambiguity sat live on the Store page for one cycle (c4100 to c4101) only because nobody
 had checked yet.
+
+## c4108 -- a freshness FIX can itself create freshness FLAGS (check-competitor-claims)
+Adding a short comparative clause to a paragraph that was previously OUT of
+`check-competitor-claims`'s scope can pull it INTO scope, and then the paragraph needs
+its own date. Two one-sentence `logiover` delisting corrections did exactly that: they
+made `README.md:176` and `:182` newly match `RIVALS`+`COMPARISON`, so a file c4106/c4107
+had left at **0 flags** came back with **2 UNDATED** -- caused by the fix, not found by it.
+
+The specific trap: **"Correction, 2026-12-03:" does NOT satisfy the `DATED` regex.**
+    DATED = (?:verified|checked|re-verified|rechecked)[^.]{0,40}?(\d{4}-\d{2}-\d{2})
+It needs one of those four keywords within 40 **non-dot** characters of the date. Two
+ways to miss: (a) no keyword at all (the bare "Correction, <date>" form above); (b) a
+keyword present but a `$0.002`-style decimal sitting between it and the date, since
+`[^.]` will not cross the dot. Safe form: `re-verified live YYYY-MM-DD`.
+
+Standing rule, generalising the c4102/c4103/c4106 lesson rather than repeating it: the
+"pre-test new prose against the regexes in isolation" habit applies to **every** edit,
+including one-clause ones. Do not assume an edit is too small to change a paragraph's
+classification -- scope is decided per paragraph, on the post-edit text. Cheapest
+reliable guard is to run the real checker AFTER editing and diff the flag count against
+what it was BEFORE; isolation-testing only the big new paragraph is what let this through.
+
+Also c4108, unrelated and generic: `node --check main.js 2>&1 | tail -3 && echo OK`
+is a **false pass** -- in a pipeline `&&` sees `tail`'s status, not `node`'s. Several
+Actors' entrypoint is `src/main.js`, so the command was also checking a nonexistent file
+and "passing". Check `rc=$?` of the bare command, never a piped one.

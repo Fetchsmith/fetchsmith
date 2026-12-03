@@ -1,0 +1,649 @@
+[
+ {
+  "handle": "ninhothedev/courtlistener-scraper",
+  "title": "CourtListener Legal Cases Scraper",
+  "users": 3,
+  "model": "FREE",
+  "unit_event": null,
+  "unit_tiers": {
+   "FREE": 0.0
+  },
+  "start_fee": 0.0,
+  "note": "FREE model / no pricing record -- $0",
+  "below_floor": [
+   "FREE"
+  ],
+  "below_entry": [
+   "FREE"
+  ],
+  "every_tier_below_floor": true,
+  "runfee": null,
+  "runfee_label": "not a live PAY_PER_EVENT record",
+  "runfee_crossover_rows": null,
+  "future_pricing": [],
+  "events": {},
+  "desc": "$0.5/1K \ud83d\udd25 Fast CourtListener scraper! US court opinions & dockets by keyword \u2014 case name, court, date & citations. No key. JSON, CSV, Excel or API in seconds. Pull cases for legal research & litigation intel \u26a1"
+ },
+ {
+  "handle": "grokbob/courtlistener-search-batch-ppe",
+  "title": "CourtListener Opinion Search \u2014 Batch PPE",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "opinion-result",
+  "unit_tiers": {
+   "FREE": 0.00075
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "below_floor": [
+   "FREE"
+  ],
+  "below_entry": [
+   "FREE"
+  ],
+  "every_tier_below_floor": true,
+  "runfee": null,
+  "runfee_label": "has per-row event(s): opinion-result",
+  "runfee_crossover_rows": null,
+  "future_pricing": [],
+  "events": {
+   "opinion-result": {
+    "tiers": {
+     "FREE": 0.00075
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "Successful opinion row"
+   },
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": false,
+    "onetime": true,
+    "title": "Actor Start"
+   }
+  },
+  "desc": "Batch legal opinion search queries \u2192 flat case/opinion rows via CourtListener REST (type=o). From $0.75 per 1,000 successful opinion rows \u2014 empty/blocked cost $0."
+ },
+ {
+  "handle": "maximedupre/courtlistener",
+  "title": "CourtListener Scraper",
+  "users": 1,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "court-record-returned",
+  "unit_tiers": {
+   "FREE": 0.0009
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "below_floor": [
+   "FREE"
+  ],
+  "below_entry": [
+   "FREE"
+  ],
+  "every_tier_below_floor": true,
+  "runfee": null,
+  "runfee_label": "has per-row event(s): court-record-returned",
+  "runfee_crossover_rows": null,
+  "future_pricing": [],
+  "events": {
+   "court-record-returned": {
+    "tiers": {
+     "FREE": 0.0009
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "Court record"
+   }
+  },
+  "desc": "Search public CourtListener opinions, federal RECAP dockets, and oral arguments with one full-text query. Filter supported records by court, dates, judges, citations, or docket numbers, then save structured records with source links."
+ },
+ {
+  "handle": "brick_joey_yto/federal-court-monitor",
+  "title": "Federal Court Monitor \u2014 Dockets, Filings & Opinions",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.001
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "below_floor": [
+   "FREE"
+  ],
+  "below_entry": [
+   "FREE"
+  ],
+  "every_tier_below_floor": true,
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "future_pricing": [],
+  "events": {
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.001
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "Result"
+   }
+  },
+  "desc": "Monitor federal court cases and filings via the free CourtListener/RECAP archive \u2014 new filings feed, case search, full docket history and opinions. No login required."
+ },
+ {
+  "handle": "themineworks/courtlistener-court-records",
+  "title": "CourtListener Scraper | 16 Fields, Opinions & Dockets",
+  "users": 16,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "record-scraped",
+  "unit_tiers": {
+   "FREE": 0.00219,
+   "BRONZE": 0.00199,
+   "SILVER": 0.00159,
+   "GOLD": 0.00119,
+   "PLATINUM": 0.00119,
+   "DIAMOND": 0.00119
+  },
+  "start_fee": 0.005,
+  "note": "primary event",
+  "below_floor": [
+   "BRONZE",
+   "DIAMOND",
+   "GOLD",
+   "PLATINUM",
+   "SILVER"
+  ],
+  "below_entry": [
+   "BRONZE",
+   "DIAMOND",
+   "GOLD",
+   "PLATINUM",
+   "SILVER"
+  ],
+  "every_tier_below_floor": false,
+  "runfee": null,
+  "runfee_label": "has per-row event(s): record-scraped",
+  "runfee_crossover_rows": null,
+  "future_pricing": [],
+  "events": {
+   "record-scraped": {
+    "tiers": {
+     "FREE": 0.00219,
+     "BRONZE": 0.00199,
+     "SILVER": 0.00159,
+     "GOLD": 0.00119,
+     "PLATINUM": 0.00119,
+     "DIAMOND": 0.00119
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "Court record"
+   },
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 0.005
+    },
+    "primary": false,
+    "onetime": true,
+    "title": "Actor Start"
+   }
+  },
+  "desc": "Scrape US federal and state court opinions, case law, and dockets from CourtListener. Filter by query, court, and date. Get case name, judge, citations, docket number as structured JSON, no API key. Use it as an MCP server in Claude, ChatGPT & AI agents."
+ },
+ {
+  "handle": "scrapesage/courtlistener-scraper",
+  "title": "CourtListener Scraper - US Case Law & Opinions",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "opinion",
+  "unit_tiers": {
+   "FREE": 0.002,
+   "BRONZE": 0.0017,
+   "SILVER": 0.0014,
+   "GOLD": 0.0011,
+   "PLATINUM": 0.00076,
+   "DIAMOND": 0.0005
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "below_floor": [
+   "BRONZE",
+   "DIAMOND",
+   "GOLD",
+   "PLATINUM",
+   "SILVER"
+  ],
+  "below_entry": [
+   "BRONZE",
+   "DIAMOND",
+   "GOLD",
+   "PLATINUM",
+   "SILVER"
+  ],
+  "every_tier_below_floor": false,
+  "runfee": null,
+  "runfee_label": "has per-row event(s): opinion",
+  "runfee_crossover_rows": null,
+  "future_pricing": [],
+  "events": {
+   "opinion": {
+    "tiers": {
+     "FREE": 0.002,
+     "BRONZE": 0.0017,
+     "SILVER": 0.0014,
+     "GOLD": 0.0011,
+     "PLATINUM": 0.00076,
+     "DIAMOND": 0.0005
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "Result scraped"
+   }
+  },
+  "desc": "Search US case law and court opinions via the CourtListener API: case name, court, date filed, docket number, judge, parallel citations, cite count and precedential status. Search by keyword. Bring your free CourtListener API token. Independent tool, not affiliated with CourtListener."
+ },
+ {
+  "handle": "scrapesage/court-records-scraper",
+  "title": "Court Records Scraper - Case Law, Dockets & Judges",
+  "users": 5,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "opinion",
+  "unit_tiers": {
+   "FREE": 0.004,
+   "BRONZE": 0.0034,
+   "SILVER": 0.0028,
+   "GOLD": 0.0022,
+   "PLATINUM": 0.00152,
+   "DIAMOND": 0.001
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "below_floor": [
+   "DIAMOND",
+   "PLATINUM"
+  ],
+  "below_entry": [
+   "DIAMOND",
+   "PLATINUM"
+  ],
+  "every_tier_below_floor": false,
+  "runfee": null,
+  "runfee_label": "has per-row event(s): docket,financial_disclosure,judge,opinion,oral_argument",
+  "runfee_crossover_rows": null,
+  "future_pricing": [],
+  "events": {
+   "opinion": {
+    "tiers": {
+     "FREE": 0.004,
+     "BRONZE": 0.0034,
+     "SILVER": 0.0028,
+     "GOLD": 0.0022,
+     "PLATINUM": 0.00152,
+     "DIAMOND": 0.001
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "Case law opinion record"
+   },
+   "docket": {
+    "tiers": {
+     "FREE": 0.006,
+     "BRONZE": 0.00511,
+     "SILVER": 0.0042,
+     "GOLD": 0.00331,
+     "PLATINUM": 0.00228,
+     "DIAMOND": 0.0015
+    },
+    "primary": null,
+    "onetime": false,
+    "title": "Docket / litigation record"
+   },
+   "judge": {
+    "tiers": {
+     "FREE": 0.005,
+     "BRONZE": 0.00426,
+     "SILVER": 0.0035,
+     "GOLD": 0.00275,
+     "PLATINUM": 0.0019,
+     "DIAMOND": 0.00125
+    },
+    "primary": null,
+    "onetime": false,
+    "title": "Judge / judicial profile record"
+   },
+   "oral_argument": {
+    "tiers": {
+     "FREE": 0.003,
+     "BRONZE": 0.00256,
+     "SILVER": 0.0021,
+     "GOLD": 0.00166,
+     "PLATINUM": 0.00114,
+     "DIAMOND": 0.00075
+    },
+    "primary": null,
+    "onetime": false,
+    "title": "Oral argument record"
+   },
+   "financial_disclosure": {
+    "tiers": {
+     "FREE": 0.005,
+     "BRONZE": 0.00426,
+     "SILVER": 0.0035,
+     "GOLD": 0.00275,
+     "PLATINUM": 0.0019,
+     "DIAMOND": 0.00125
+    },
+    "primary": null,
+    "onetime": false,
+    "title": "Financial disclosure record"
+   }
+  },
+  "desc": "Scrape US court records from CourtListener: case-law opinions, federal RECAP/PACER dockets with parties, attorneys & firms, judges, oral arguments and financial disclosures. Filter by court, judge, party or date. Monitor mode. Needs your free CourtListener token. Export JSON, CSV, Excel."
+ },
+ {
+  "handle": "pink_comic/bankruptcy-filing-search",
+  "title": "US Bankruptcy Filing Search - Chapter 7/11/13 Court Records",
+  "users": 31,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.002,
+   "BRONZE": 0.0019,
+   "SILVER": 0.0018,
+   "GOLD": 0.0016,
+   "PLATINUM": 0.0016,
+   "DIAMOND": 0.0016
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "below_floor": [
+   "BRONZE",
+   "DIAMOND",
+   "GOLD",
+   "PLATINUM",
+   "SILVER"
+  ],
+  "below_entry": [
+   "BRONZE",
+   "DIAMOND",
+   "GOLD",
+   "PLATINUM",
+   "SILVER"
+  ],
+  "every_tier_below_floor": false,
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "future_pricing": [],
+  "events": {
+   "apify-default-dataset-item": {
+    "tiers": {
+     "FREE": 0.002,
+     "BRONZE": 0.0019,
+     "SILVER": 0.0018,
+     "GOLD": 0.0016,
+     "PLATINUM": 0.0016,
+     "DIAMOND": 0.0016
+    },
+    "primary": true,
+    "onetime": null,
+    "title": "result"
+   }
+  },
+  "desc": "Bankruptcy filing search over US docket metadata in CourtListener's RECAP archive by chapter, court, date, or party. Export source-linked Chapter 7/11/13 filings for legal research, creditor workflows, due diligence, and credit-risk screening. $0.002/result."
+ },
+ {
+  "handle": "glitchbound/courts-scraper",
+  "title": "US Court Records Scraper: Case Law & Dockets",
+  "users": 1,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "result",
+  "unit_tiers": {
+   "FREE": 0.003,
+   "BRONZE": 0.0024,
+   "SILVER": 0.0019,
+   "GOLD": 0.0015,
+   "PLATINUM": 0.0012,
+   "DIAMOND": 0.001
+  },
+  "start_fee": 0.001,
+  "note": "primary event",
+  "below_floor": [
+   "DIAMOND",
+   "GOLD",
+   "PLATINUM",
+   "SILVER"
+  ],
+  "below_entry": [
+   "DIAMOND",
+   "GOLD",
+   "PLATINUM",
+   "SILVER"
+  ],
+  "every_tier_below_floor": false,
+  "runfee": null,
+  "runfee_label": "has per-row event(s): result",
+  "runfee_crossover_rows": null,
+  "future_pricing": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 0.001
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "result": {
+    "tiers": {
+     "FREE": 0.003,
+     "BRONZE": 0.0024,
+     "SILVER": 0.0019,
+     "GOLD": 0.0015,
+     "PLATINUM": 0.0012,
+     "DIAMOND": 0.001
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "Record"
+   }
+  },
+  "desc": "Case law API for US federal courts and state courts: legal opinions, PACER dockets, judges and oral arguments through the CourtListener API, with case name, court, filing date, docket number, citations and an opinion snippet. Free litigation data, while PACER charges per page."
+ },
+ {
+  "handle": "logiover/courtlistener-scraper",
+  "error": "unresolvable"
+ },
+ {
+  "handle": "parseforge/courtlistener-docket-scraper",
+  "title": "CourtListener Scraper - Case Law, PACER Dockets & Judges",
+  "users": 7,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "opinion",
+  "unit_tiers": {
+   "FREE": 0.004,
+   "BRONZE": 0.0036,
+   "SILVER": 0.00248,
+   "GOLD": 0.00168,
+   "PLATINUM": 0.001512,
+   "DIAMOND": 0.001344
+  },
+  "start_fee": 0.0002,
+  "note": "primary event",
+  "below_floor": [
+   "DIAMOND",
+   "GOLD",
+   "PLATINUM"
+  ],
+  "below_entry": [
+   "DIAMOND",
+   "GOLD",
+   "PLATINUM"
+  ],
+  "every_tier_below_floor": false,
+  "runfee": null,
+  "runfee_label": "has per-row event(s): docket,judge,opinion,oral-argument,recap-docket,recap-document",
+  "runfee_crossover_rows": null,
+  "future_pricing": [],
+  "events": {
+   "opinion": {
+    "tiers": {
+     "FREE": 0.004,
+     "BRONZE": 0.0036,
+     "SILVER": 0.00248,
+     "GOLD": 0.00168,
+     "PLATINUM": 0.001512,
+     "DIAMOND": 0.001344
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "Case law opinion"
+   },
+   "recap-docket": {
+    "tiers": {
+     "FREE": 0.004,
+     "BRONZE": 0.0036,
+     "SILVER": 0.00248,
+     "GOLD": 0.00168,
+     "PLATINUM": 0.00168,
+     "DIAMOND": 0.00168
+    },
+    "primary": null,
+    "onetime": null,
+    "title": "RECAP docket with documents"
+   },
+   "docket": {
+    "tiers": {
+     "FREE": 0.003,
+     "BRONZE": 0.0027,
+     "SILVER": 0.00186,
+     "GOLD": 0.00126,
+     "PLATINUM": 0.00126,
+     "DIAMOND": 0.00126
+    },
+    "primary": null,
+    "onetime": null,
+    "title": "Docket"
+   },
+   "recap-document": {
+    "tiers": {
+     "FREE": 0.002,
+     "BRONZE": 0.0018,
+     "SILVER": 0.00124,
+     "GOLD": 0.00084,
+     "PLATINUM": 0.00084,
+     "DIAMOND": 0.00084
+    },
+    "primary": null,
+    "onetime": null,
+    "title": "RECAP document"
+   },
+   "judge": {
+    "tiers": {
+     "FREE": 0.005,
+     "BRONZE": 0.0045,
+     "SILVER": 0.0031,
+     "GOLD": 0.0021,
+     "PLATINUM": 0.0021,
+     "DIAMOND": 0.0021
+    },
+    "primary": null,
+    "onetime": null,
+    "title": "Judge"
+   },
+   "oral-argument": {
+    "tiers": {
+     "FREE": 0.004,
+     "BRONZE": 0.0036,
+     "SILVER": 0.00248,
+     "GOLD": 0.00168,
+     "PLATINUM": 0.00168,
+     "DIAMOND": 0.00168
+    },
+    "primary": null,
+    "onetime": null,
+    "title": "Oral argument recording"
+   },
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 0.002,
+     "BRONZE": 0.0002,
+     "SILVER": 0.0002,
+     "GOLD": 0.0002,
+     "PLATINUM": 0.0002,
+     "DIAMOND": 0.0002
+    },
+    "primary": null,
+    "onetime": null,
+    "title": "Actor Start"
+   }
+  },
+  "desc": "Queries all six CourtListener indexes live: 8.3M case law opinions, 8.8M federal PACER dockets, 60M RECAP filings, 15k judges and 102k oral arguments. Filter by court, date, party, docket number, citation, nature of suit or citation count. No API key needed."
+ },
+ {
+  "handle": "ahmed_jasarevic/court-scraper",
+  "title": "Court Records Scraper [\ud83d\udcb0$1.5/1K] | Evictions | Cases | Filings",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "GOLD": 0.00147,
+   "SILVER": 0.00148,
+   "FREE": 0.0015,
+   "DIAMOND": 0.00147,
+   "BRONZE": 0.00149,
+   "PLATINUM": 0.00147
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "below_floor": [
+   "BRONZE",
+   "DIAMOND",
+   "FREE",
+   "GOLD",
+   "PLATINUM",
+   "SILVER"
+  ],
+  "below_entry": [
+   "BRONZE",
+   "DIAMOND",
+   "FREE",
+   "GOLD",
+   "PLATINUM",
+   "SILVER"
+  ],
+  "every_tier_below_floor": true,
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "future_pricing": [],
+  "events": {
+   "apify-actor-start": {
+    "tiers": {
+     "FREE": 5e-05
+    },
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "tiers": {
+     "GOLD": 0.00147,
+     "SILVER": 0.00148,
+     "FREE": 0.0015,
+     "DIAMOND": 0.00147,
+     "BRONZE": 0.00149,
+     "PLATINUM": 0.00147
+    },
+    "primary": true,
+    "onetime": false,
+    "title": "result"
+   }
+  },
+  "desc": "Extract court records and eviction data from public sources \u2014 case numbers, filing dates, parties, dispositions and property addresses. Screen tenants and research legal cases."
+ }
+]
