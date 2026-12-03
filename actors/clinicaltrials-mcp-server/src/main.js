@@ -85,6 +85,14 @@ const getServer = () => {
             },
         },
         async ({ condition, intervention, maxResults }) => {
+            // cycle 4113 varied_test: a whitespace-only condition (e.g. " ") is truthy, so it
+            // passed this guard untouched, and ClinicalTrials.gov's query.cond=" " behaves like
+            // no filter at all -- an arbitrary unrelated slice of the registry, charged as if it
+            // were a real answer (confirmed live: a fresh standby run charged tool-call:1 for
+            // exactly this call). Trim BEFORE the guard so a blank/whitespace string is treated
+            // the same as an absent one, not as a filter that happens to match everything.
+            condition = condition?.trim() || undefined;
+            intervention = intervention?.trim() || undefined;
             // Charge only for a call that actually returned at least one study (cycle 2760
             // varied_test): the original order charged BEFORE the fetch, so an upstream
             // failure billed the buyer $0.005 for an error, and an empty search billed for

@@ -71,7 +71,18 @@ as one returning 1.
 **This is the only MCP server on the Apify Store dedicated to ClinicalTrials.gov** (checked
 2026-11-05, re-verified live 2026-11-12 and 2026-11-19, across the `clinical trial`, `mcp server`,
 `medical mcp` and `pubmed` queries — the other ClinicalTrials.gov listings are all batch
-scrapers, a different product shape). Two Store listings this cycle (`andrew_avina/clinicaltrials-intelligence-mcp`,
+scrapers, a different product shape). **Correction, re-verified live 2026-12-03: that claim no
+longer holds.** A sixth sweep term (`clinical trials mcp`) surfaced `red.cars/clinical-trials-mcp`
+("Clinical Trials Intelligence MCP") — live since 2026-05-08, standby enabled with a reachable
+`standbyUrl`, and genuinely single-source (its 5 priced tools — `search_trials`,
+`screen_eligibility_criteria`, `get_trial_enrollment_trends`, `compare_enrollment_benchmarks`,
+`analyze_site_feasibility` — all call ClinicalTrials.gov API v2 only, not a multi-source bundle
+like the five below). It existed before every prior sweep and was simply not ranked into the
+first 100 results of any of the four terms used then — absence from a term list is not proof of
+absence, only of that sweep's ranking luck. It is 1 lifetime user, 0 in the last 90 days.
+Its closest analog to our single tool, `search_trials`, is **$0.05/call vs our $0.005 — 10x
+dearer, no crossover at any tier**, so "only" becomes "the only one with no price advantage
+at any tier" once this one is counted honestly. Two further Store listings this cycle (`andrew_avina/clinicaltrials-intelligence-mcp`,
 `amygraphics/clinical-trials-monitor`) advertise a dedicated ClinicalTrials.gov MCP in their
 title, but neither has a live standby URL on the platform — no deployed MCP server to call,
 and both sit at 1 lifetime user with no runs in 90+ days. Their catalog prices read *cheaper*
@@ -90,8 +101,9 @@ Actor's own `pricingInfos` record, not from Store marketing copy, re-verified 20
 | `themineworks/academic-research-mcp` | 33 → 38 → 39 (29 → 33 → 33) users as of 2026-11-05 → 2026-11-12 → 2026-11-19 | `search_pubmed` | $0.0625 + $0.005 start fee (tiered FREE-DIAMOND $0.0625→$0.04375, unchanged since 2026-11-11) | **12.5x** dearer at its FREE tier, plus a start fee we don't charge |
 | `mrbridge/clinical-pharma-mcp` | 1 (0), new 2026-10-05 | `tool-read` | $0.005 + $0.00005 start fee at FREE, tiered down to **$0.003** + $0.00003 start at GOLD+ | ties at FREE (marginally dearer, by the start fee); **genuinely cheaper than us at GOLD and above** |
 | `church_of_loujess/pharma-fda-clinical-trials-mcp` | 1 (0), new 2026-11-02 | `mcp-tool-call` | $0.05 at FREE, tiered down to $0.024 at GOLD+ | **10x** dearer at FREE, **4.8x** dearer at GOLD+ — no crossover |
+| `red.cars/clinical-trials-mcp` | 1 (0), live since 2026-05-08, found 2026-12-03 | `search_trials` | $0.05/call, flat | **10x** dearer, no crossover |
 
-All five are genuinely broader than this Actor. `healthcare-compliance-mcp` exposes 9 tools
+Five of these six are genuinely broader than this Actor. `healthcare-compliance-mcp` exposes 9 tools
 over FDA MAUDE adverse events, 510(k) clearances and recalls — including a
 `search_clinical_trials` of its own at $0.05 and a `get_trial_details` at $0.03;
 `pharma-pipeline-intelligence-mcp` exposes 8 (competitive landscape, adverse-event signals,
@@ -100,6 +112,10 @@ OpenAlex/Crossref/arXiv/OpenCitations/PubMed; `clinical-pharma-mcp` exposes 13 a
 ClinicalTrials.gov, openFDA and PubChem; `pharma-fda-clinical-trials-mcp` exposes 5 across
 ClinicalTrials.gov, OpenFDA and PubMed. If you want a device-compliance workflow or a
 multi-source literature/chemistry report, buy theirs — this Actor does not try to be that.
+The sixth, `clinical-trials-mcp`, is narrower in source (ClinicalTrials.gov only, same as us)
+but deeper in analysis — its other 4 tools do site-feasibility scoring, enrollment-trend and
+cross-site benchmarking, and eligibility-criteria screening, none of which this Actor attempts;
+if you want trial-site analytics rather than a plain search result, buy theirs instead.
 
 **Honest exception: `clinical-pharma-mcp`'s `tool-read` event undercuts our flat $0.005 once a
 buyer is on a paid Apify plan** ($0.003 at GOLD and above, vs. our unconditional $0.005) — the
