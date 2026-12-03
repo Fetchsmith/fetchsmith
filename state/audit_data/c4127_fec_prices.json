@@ -1,0 +1,3922 @@
+[
+ {
+  "handle": "alaudinburki/fec-campaign-monitor",
+  "title": "FEC Campaign Finance Monitor \u2014 Track Filings",
+  "users": 2,
+  "price": 0.003,
+  "label": "apify-default-dataset-item",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-actor-start": {
+    "usd": 0.0001,
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "usd": 0.003,
+    "primary": true,
+    "onetime": false,
+    "title": "result"
+   }
+  },
+  "desc": "Monitor official FEC committee filings by committee ID. Returns recently processed public filing records; does not collect contributor lists.",
+  "raw_events": {
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isOneTimeEvent": true,
+    "eventPriceUsd": 0.0001
+   },
+   "apify-default-dataset-item": {
+    "eventTitle": "result",
+    "eventDescription": "Single result in the default dataset.",
+    "isOneTimeEvent": false,
+    "eventPriceUsd": 0.003,
+    "isPrimaryEvent": true
+   }
+  },
+  "tiered": {
+   "apify-actor-start": null,
+   "apify-default-dataset-item": null
+  },
+  "startedAt": "2026-10-02T05:40:13.496Z"
+ },
+ {
+  "handle": "andrew_avina/fec-intelligence-mcp",
+  "title": "FEC Campaign Finance Intelligence MCP",
+  "users": 2,
+  "price": 0.003,
+  "label": "result-item",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): result-item",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "result-item": {
+    "usd": 0.003,
+    "primary": true,
+    "onetime": null,
+    "title": "Result item returned"
+   }
+  },
+  "desc": "Follow the money in US politics \u2014 FEC campaign finance data via MCP.",
+  "raw_events": {
+   "result-item": {
+    "eventTitle": "Result item returned",
+    "eventDescription": "Charged once per record returned to the user",
+    "eventPriceUsd": 0.003,
+    "isPrimaryEvent": true
+   }
+  },
+  "tiered": {
+   "result-item": null
+  },
+  "startedAt": "2026-06-03T10:10:15.399Z"
+ },
+ {
+  "handle": "automation_studio/fec-political-donor-tracker",
+  "title": "\ud83c\udfdb\ufe0f Federal Campaign Finance & Political PAC Donor Tracker",
+  "users": 2,
+  "price": 0.005,
+  "label": "apify-default-dataset-item",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-actor-start": {
+    "usd": 0.001,
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "usd": 0.005,
+    "primary": true,
+    "onetime": false,
+    "title": "Verified Campaign Finance & Donor Lead"
+   }
+  },
+  "desc": "Track corporate executives, tech founders, and PAC campaign contributions using the official US Federal Election Commission (FEC) API. Features party split analytics, employer rollups, and Discord/Slack alerts.",
+  "raw_events": {
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isOneTimeEvent": true,
+    "eventPriceUsd": 0.001
+   },
+   "apify-default-dataset-item": {
+    "eventTitle": "Verified Campaign Finance & Donor Lead",
+    "eventDescription": "Federal campaign contribution record with donor name, employer, occupation, and donation amount.",
+    "isOneTimeEvent": false,
+    "isPrimaryEvent": true,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.005
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.004
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0035
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.003
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.003
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.003
+     }
+    }
+   }
+  },
+  "tiered": {
+   "apify-actor-start": null,
+   "apify-default-dataset-item": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.005
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.004
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0035
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.003
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.003
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.003
+    }
+   }
+  },
+  "startedAt": "2026-09-24T12:53:42.872Z"
+ },
+ {
+  "handle": "bakos_bence/openfec-filings-monitor",
+  "title": "OpenFEC Campaign Finance Filings",
+  "users": 2,
+  "price": 0.00249,
+  "label": "apify-default-dataset-item",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-actor-start": {
+    "usd": 0.02,
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "usd": 0.00249,
+    "primary": null,
+    "onetime": false,
+    "title": "Result"
+   }
+  },
+  "desc": "Pull recent FEC campaign-finance filings from the official OpenFEC API \u2014 committees, form types, receipt dates, and PDF links. Built for midterms-season schedules. Unofficial; not affiliated with the FEC.",
+  "raw_events": {
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isOneTimeEvent": true,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.02
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.02
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.004
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.003
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.003
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.003
+     }
+    }
+   },
+   "apify-default-dataset-item": {
+    "eventTitle": "Result",
+    "eventDescription": "Each row saved to the default dataset.",
+    "isOneTimeEvent": false,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.00249
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.002074
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.001661
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.001245
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.001245
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.001245
+     }
+    }
+   }
+  },
+  "tiered": {
+   "apify-actor-start": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.02
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.02
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.004
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.003
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.003
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.003
+    }
+   },
+   "apify-default-dataset-item": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.00249
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.002074
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.001661
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.001245
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.001245
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.001245
+    }
+   }
+  },
+  "startedAt": "2026-10-01T11:03:31.000Z"
+ },
+ {
+  "handle": "benthepythondev/fec-candidates-scraper",
+  "title": "FEC Candidates Scraper - US Election Records",
+  "users": 1,
+  "price": 0.0025,
+  "label": "apify-default-dataset-item",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-actor-start": {
+    "usd": 5e-05,
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "usd": 0.0025,
+    "primary": true,
+    "onetime": false,
+    "title": "result"
+   }
+  },
+  "desc": "Search federal candidates and export IDs, names, party, office, state, district, status, election years and committees.",
+  "raw_events": {
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isOneTimeEvent": true,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 5e-05
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 4.5e-05
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 4.25e-05
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 4e-05
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 3.75e-05
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 3.5e-05
+     }
+    }
+   },
+   "apify-default-dataset-item": {
+    "eventTitle": "result",
+    "eventDescription": "Charged for each normalized Federal Election Commission record saved to the default dataset.",
+    "isOneTimeEvent": false,
+    "isPrimaryEvent": true,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.0025
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.00225
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.002125
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.002
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.001875
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.00175
+     }
+    }
+   }
+  },
+  "tiered": {
+   "apify-actor-start": {
+    "FREE": {
+     "tieredEventPriceUsd": 5e-05
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 4.5e-05
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 4.25e-05
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 4e-05
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 3.75e-05
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 3.5e-05
+    }
+   },
+   "apify-default-dataset-item": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.0025
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.00225
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.002125
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.002
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.001875
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.00175
+    }
+   }
+  },
+  "startedAt": "2026-08-02T23:06:36.000Z"
+ },
+ {
+  "handle": "captainhandsome/fec-campaign-finance-search",
+  "title": "FEC Campaign Finance API - Candidates, Donors & PAC Scraper",
+  "users": 2,
+  "price": 0.003,
+  "label": "apify-default-dataset-item",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-default-dataset-item": {
+    "usd": 0.003,
+    "primary": true,
+    "onetime": false,
+    "title": "result"
+   },
+   "apify-actor-start": {
+    "usd": 0.0005,
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   }
+  },
+  "desc": "Search FEC campaign finance data: federal candidates, committees and PACs, and individual contributions by state, employer, occupation or amount, including Schedule A donor lookups. An FEC data scraper over the official API with no FEC key needed.",
+  "raw_events": {
+   "apify-default-dataset-item": {
+    "eventTitle": "result",
+    "eventDescription": "Single result in the default dataset.",
+    "isOneTimeEvent": false,
+    "isPrimaryEvent": true,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.003
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.0027
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0024
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.0021
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.0021
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.0021
+     }
+    }
+   },
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isOneTimeEvent": true,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.0005
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.00045
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0004
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.00035
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.00035
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.00035
+     }
+    }
+   }
+  },
+  "tiered": {
+   "apify-default-dataset-item": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.003
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.0027
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0024
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.0021
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.0021
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.0021
+    }
+   },
+   "apify-actor-start": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.0005
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.00045
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0004
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.00035
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.00035
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.00035
+    }
+   }
+  },
+  "startedAt": "2026-09-13T14:46:00.259Z"
+ },
+ {
+  "handle": "chrisp1211/openfec-scraper-max",
+  "title": "OpenFEC Campaign Finance Scraper",
+  "users": 1,
+  "price": 0.002,
+  "label": "record",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): record",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "record": {
+    "usd": 0.002,
+    "primary": true,
+    "onetime": false,
+    "title": "Record"
+   }
+  },
+  "desc": "Scrape OpenFEC Campaign Finance and get candidate id, name, party, party code, office, office code for every result. Export to JSON, CSV, Excel or Google Sheets, or call it from the API. No API key or login needed. Pay per result - failed and empty runs are free.",
+  "raw_events": {
+   "record": {
+    "eventTitle": "Record",
+    "eventDescription": "One scraped record. No start fee, no minimum; failed or empty runs charge nothing.",
+    "isOneTimeEvent": false,
+    "eventPriceUsd": 0.002,
+    "isPrimaryEvent": true
+   }
+  },
+  "tiered": {
+   "record": null
+  },
+  "startedAt": "2026-07-28T22:13:52.791Z"
+ },
+ {
+  "handle": "clearfeedlabs/money-trail-federal-awards",
+  "title": "USAspending Scraper: Federal Contract & Grant Award Alerts",
+  "users": 2,
+  "price": 0.002,
+  "label": "award",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): award,award-alert,campaign-money,recipient-profile",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-actor-start": {
+    "usd": 5e-05,
+    "primary": null,
+    "onetime": null,
+    "title": "Actor Start"
+   },
+   "award": {
+    "usd": 0.002,
+    "primary": true,
+    "onetime": null,
+    "title": "Award row"
+   },
+   "award-alert": {
+    "usd": 0.004,
+    "primary": null,
+    "onetime": null,
+    "title": "Award alert (change mode)"
+   },
+   "recipient-profile": {
+    "usd": 0.002,
+    "primary": null,
+    "onetime": null,
+    "title": "Recipient profile (add-on)"
+   },
+   "campaign-money": {
+    "usd": 0.002,
+    "primary": null,
+    "onetime": null,
+    "title": "Campaign money from FEC (add-on)"
+   }
+  },
+  "desc": "Follow the federal money: new and changed contracts, grants, loans and IDVs from the official USAspending.gov API, filtered by keyword, agency, recipient, NAICS, state or amount. Change alerts + recipient parent-company add-on.",
+  "raw_events": {
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "eventPriceUsd": 5e-05
+   },
+   "award": {
+    "eventTitle": "Award row",
+    "eventDescription": "Each federal award returned.",
+    "isPrimaryEvent": true,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.002
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.0018
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0016
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.0014
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.0014
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.0014
+     }
+    }
+   },
+   "award-alert": {
+    "eventTitle": "Award alert (change mode)",
+    "eventDescription": "Only in changesSinceLastRun mode after the baseline run: a new award, value change or modification. Replaces the row charge.",
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.004
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.0036
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0032
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.0028
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.0028
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.0028
+     }
+    }
+   },
+   "recipient-profile": {
+    "eventTitle": "Recipient profile (add-on)",
+    "eventDescription": "Only when addRecipientProfile is on: parent company, UEI, business types and totals for one row's recipient.",
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.002
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.0018
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0016
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.0014
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.0014
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.0014
+     }
+    }
+   },
+   "campaign-money": {
+    "eventTitle": "Campaign money from FEC (add-on)",
+    "eventDescription": "Only when addCampaignMoney is on and at least one PAC matching the recipient is found in FEC records: latest-cycle totals for up to 3 committees.",
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.002
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.0018
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0016
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.0014
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.0014
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.0014
+     }
+    }
+   }
+  },
+  "tiered": {
+   "apify-actor-start": null,
+   "award": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.002
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.0018
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0016
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.0014
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.0014
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.0014
+    }
+   },
+   "award-alert": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.004
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.0036
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0032
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.0028
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.0028
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.0028
+    }
+   },
+   "recipient-profile": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.002
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.0018
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0016
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.0014
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.0014
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.0014
+    }
+   },
+   "campaign-money": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.002
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.0018
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0016
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.0014
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.0014
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.0014
+    }
+   }
+  },
+  "startedAt": "2026-11-23T03:09:18.775Z"
+ },
+ {
+  "handle": "codingfrontend/cal-access-campaign-finance-scraper",
+  "title": "CA Cal-Access Campaign Finance Scraper",
+  "users": 2,
+  "price": 0.00399,
+  "label": "apify-default-dataset-item",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-default-dataset-item": {
+    "usd": 0.00399,
+    "primary": true,
+    "onetime": false,
+    "title": "Result"
+   },
+   "apify-actor-start": {
+    "usd": 0.001,
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   }
+  },
+  "desc": "Unofficial search of California Secretary of State daily public CAL-ACCESS data; not affiliated with or endorsed by the Secretary of State.",
+  "raw_events": {
+   "apify-default-dataset-item": {
+    "eventTitle": "Result",
+    "eventDescription": "Single result in the default dataset.",
+    "isOneTimeEvent": false,
+    "eventPriceUsd": 0.00399,
+    "isPrimaryEvent": true
+   },
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isOneTimeEvent": true,
+    "eventPriceUsd": 0.001
+   }
+  },
+  "tiered": {
+   "apify-default-dataset-item": null,
+   "apify-actor-start": null
+  },
+  "startedAt": "2026-10-06T07:12:03.710Z"
+ },
+ {
+  "handle": "copious_atoll/fec-campaign-finance",
+  "error": "unresolvable"
+ },
+ {
+  "handle": "crawlerbros/cal-access-campaign-finance-scraper",
+  "error": "unresolvable"
+ },
+ {
+  "handle": "crawlerbros/fec-campaign-finance-scraper",
+  "error": "unresolvable"
+ },
+ {
+  "handle": "crawlerbros/fec-data-scraper",
+  "error": "unresolvable"
+ },
+ {
+  "handle": "crawlerbros/lobbying-disclosure-lda-scraper",
+  "error": "unresolvable"
+ },
+ {
+  "handle": "flamboyant_liner/lobbying-activity-monitor",
+  "title": "Lobbying & FEC Filing Monitor \u2014 New Registrations, No Login",
+  "users": 2,
+  "price": 0.02,
+  "label": "apify-default-dataset-item",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-actor-start": {
+    "usd": 0.005,
+    "primary": null,
+    "onetime": null,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "usd": 0.02,
+    "primary": null,
+    "onetime": null,
+    "title": "Alert"
+   }
+  },
+  "desc": "Watch clients, registrants, issue codes or FEC committees and get only NEW Senate lobbying registrations, quarterly activity reports and FEC filings since the last run, with income, issues, lobbyists and receipts. Daily schedule. No login. MCP-ready. $20 per 1,000 alerts.",
+  "raw_events": {
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "eventPriceUsd": 0.005
+   },
+   "apify-default-dataset-item": {
+    "eventTitle": "Alert",
+    "eventDescription": "Charged per new filing emitted",
+    "eventPriceUsd": 0.02
+   }
+  },
+  "tiered": {
+   "apify-actor-start": null,
+   "apify-default-dataset-item": null
+  },
+  "startedAt": "2026-09-28T00:00:00.000Z"
+ },
+ {
+  "handle": "foo121/fec-campaign-finance-scraper",
+  "title": "FEC Campaign Finance Scraper",
+  "users": 3,
+  "price": 0.004,
+  "label": "result-item",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): result-item",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "result-item": {
+    "usd": 0.004,
+    "primary": true,
+    "onetime": null,
+    "title": "Result item"
+   }
+  },
+  "desc": "Export US federal campaign-finance contributions (individual donations) by state, committee, employer, occupation, cycle and amount from the official OpenFEC API.",
+  "raw_events": {
+   "result-item": {
+    "eventTitle": "Result item",
+    "eventDescription": "Charged per result item returned in the dataset.",
+    "eventPriceUsd": 0.004,
+    "isPrimaryEvent": true
+   }
+  },
+  "tiered": {
+   "result-item": null
+  },
+  "startedAt": "2026-06-21T12:45:12.000Z"
+ },
+ {
+  "handle": "fortuitous_pirate/fec-donations-scraper",
+  "title": "FEC Donations Scraper \u2014 No Login, $1.86/1k",
+  "users": 1,
+  "price": 0.00186,
+  "label": "apify-default-dataset-item",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-actor-start": {
+    "usd": 0.001,
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "usd": 0.00186,
+    "primary": true,
+    "onetime": false,
+    "title": "Result"
+   }
+  },
+  "desc": "Extract FEC individual contribution data (Schedule A) including donor names, amounts, employers, occupations, and recipient committees. Research political donations for journalism, compliance, and campaign finance analysis. No login or cookies. MCP-ready for AI agents. $1.86 per 1,000 records.",
+  "raw_events": {
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isOneTimeEvent": true,
+    "eventPriceUsd": 0.001
+   },
+   "apify-default-dataset-item": {
+    "eventTitle": "Result",
+    "eventDescription": "Single result in the default dataset.",
+    "isOneTimeEvent": false,
+    "eventPriceUsd": 0.00186,
+    "isPrimaryEvent": true
+   }
+  },
+  "tiered": {
+   "apify-actor-start": null,
+   "apify-default-dataset-item": null
+  },
+  "startedAt": "2026-09-17T00:00:00.000Z"
+ },
+ {
+  "handle": "fortuitous_pirate/fec-spending-scraper",
+  "title": "FEC Campaign Finance Scraper \u2014 No Login, $1.86/1k",
+  "users": 3,
+  "price": 0.00186,
+  "label": "apify-default-dataset-item",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-actor-start": {
+    "usd": 0.001,
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "usd": 0.00186,
+    "primary": true,
+    "onetime": false,
+    "title": "Result"
+   }
+  },
+  "desc": "Search FEC campaign finance data. Get donations, expenditures, PAC contributions, and candidate financials. Essential for political research. No login or cookies. MCP-ready for AI agents. $1.86 per 1,000 records.",
+  "raw_events": {
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isOneTimeEvent": true,
+    "eventPriceUsd": 0.001
+   },
+   "apify-default-dataset-item": {
+    "eventTitle": "Result",
+    "eventDescription": "Single result in the default dataset.",
+    "isOneTimeEvent": false,
+    "eventPriceUsd": 0.00186,
+    "isPrimaryEvent": true
+   }
+  },
+  "tiered": {
+   "apify-actor-start": null,
+   "apify-default-dataset-item": null
+  },
+  "startedAt": "2026-09-17T00:00:00.000Z"
+ },
+ {
+  "handle": "gochujang/fec-campaign-finance-tracker",
+  "title": "FEC Campaign Finance Tracker \u2014 PAC, Donor, Candidate Spending",
+  "users": 1,
+  "price": 0.001,
+  "label": "item-tracked",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): item-tracked",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-actor-start": {
+    "usd": 0.001,
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "item-tracked": {
+    "usd": 0.001,
+    "primary": true,
+    "onetime": false,
+    "title": "Item Tracked"
+   }
+  },
+  "desc": "Track US federal campaign finance from the FEC API. Search donations, PAC spending, candidate fundraising totals, and top donors. Filter by candidate, committee, state, party, and date. Free FEC API key included (DEMO_KEY). Alternative to Bloomberg Government ($8k+/year).",
+  "raw_events": {
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isOneTimeEvent": true,
+    "eventPriceUsd": 0.001
+   },
+   "item-tracked": {
+    "eventTitle": "Item Tracked",
+    "eventDescription": "Charged per item tracked",
+    "isOneTimeEvent": false,
+    "eventPriceUsd": 0.001,
+    "isPrimaryEvent": true
+   }
+  },
+  "tiered": {
+   "apify-actor-start": null,
+   "item-tracked": null
+  },
+  "startedAt": "2026-09-18T00:00:00.000Z"
+ },
+ {
+  "handle": "hanamira/political-donations-search",
+  "title": "Political Donations Search",
+  "users": 8,
+  "price": 0.004,
+  "label": "apify-default-dataset-item",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-actor-start": {
+    "usd": 5e-05,
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "usd": 0.004,
+    "primary": true,
+    "onetime": null,
+    "title": "result"
+   }
+  },
+  "desc": "Search FEC campaign finance data. Find political donations by donor name or employer. Look up candidate fundraising and PAC finances. Filter by state and election cycle (2016-2024). Official public records from the Federal Election Commission. Track money in politics.",
+  "raw_events": {
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isOneTimeEvent": true,
+    "eventPriceUsd": 5e-05
+   },
+   "apify-default-dataset-item": {
+    "eventTitle": "result",
+    "eventDescription": "Single result in the default dataset.",
+    "eventPriceUsd": 0.004,
+    "isPrimaryEvent": true
+   }
+  },
+  "tiered": {
+   "apify-actor-start": null,
+   "apify-default-dataset-item": null
+  },
+  "startedAt": "2025-12-08T18:59:03.748Z"
+ },
+ {
+  "handle": "hllerdgn80/uk-political-donations-tracker",
+  "title": "UK Political Donations & Loans Tracker",
+  "users": 2,
+  "price": 1e-05,
+  "label": "apify-default-dataset-item",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-actor-start": {
+    "usd": 5e-05,
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "usd": 1e-05,
+    "primary": true,
+    "onetime": false,
+    "title": "result"
+   }
+  },
+  "desc": "Reads the Electoral Commission's free public register of donations and loans to UK political parties, members and campaigners - donor name, amount, date accepted/reported, recipient party. Official PEF register API, no login, no scraping.",
+  "raw_events": {
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isOneTimeEvent": true,
+    "eventPriceUsd": 5e-05
+   },
+   "apify-default-dataset-item": {
+    "eventTitle": "result",
+    "eventDescription": "Single result in the default dataset.",
+    "isOneTimeEvent": false,
+    "eventPriceUsd": 1e-05,
+    "isPrimaryEvent": true
+   }
+  },
+  "tiered": {
+   "apify-actor-start": null,
+   "apify-default-dataset-item": null
+  },
+  "startedAt": "2026-09-29T15:27:32.806Z"
+ },
+ {
+  "handle": "jungle_synthesizer/fec-campaign-finance-crawler",
+  "title": "FEC Campaign Finance Crawler - Candidates, PACs & Contributions",
+  "users": 2,
+  "price": 0.0005,
+  "label": "data-record",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): data-record,data-record-premium,orbtop-actor-start",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "orbtop-actor-start": {
+    "usd": 0.0001,
+    "primary": null,
+    "onetime": null,
+    "title": "Actor start"
+   },
+   "data-record": {
+    "usd": 0.0005,
+    "primary": true,
+    "onetime": null,
+    "title": "Record scraped"
+   },
+   "data-record-premium": {
+    "usd": 0.001,
+    "primary": null,
+    "onetime": null,
+    "title": "Record scraped - premium"
+   }
+  },
+  "desc": "FEC scraper for campaign finance data: candidates with financial summaries, FEC committees and PACs, and individual contributions. Filter by year, state, party, and office. For political researchers, journalists, and compliance teams.",
+  "raw_events": {
+   "orbtop-actor-start": {
+    "eventTitle": "Actor start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory.",
+    "eventPriceUsd": 0.0001
+   },
+   "data-record": {
+    "eventTitle": "Record scraped",
+    "eventDescription": "Cost per record scraped.",
+    "isPrimaryEvent": true,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.0005
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.0005
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.00045000000000000004
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.0004
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.0004
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.0004
+     }
+    }
+   },
+   "data-record-premium": {
+    "eventTitle": "Record scraped - premium",
+    "eventDescription": "Cost per scraping premium record",
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.001
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.001
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0009000000000000001
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.0008
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.0008
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.0008
+     }
+    }
+   }
+  },
+  "tiered": {
+   "orbtop-actor-start": null,
+   "data-record": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.0005
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.0005
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.00045000000000000004
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.0004
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.0004
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.0004
+    }
+   },
+   "data-record-premium": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.001
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.001
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0009000000000000001
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.0008
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.0008
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.0008
+    }
+   }
+  },
+  "startedAt": "2026-11-16T23:43:29.101Z"
+ },
+ {
+  "handle": "logical_vivacity/fec-filing-parser",
+  "title": "Fec Filing Parser",
+  "users": 3,
+  "price": 0.01,
+  "label": "apify-default-dataset-item",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-actor-start": {
+    "usd": 5e-05,
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "usd": 0.01,
+    "primary": true,
+    "onetime": null,
+    "title": "result"
+   }
+  },
+  "desc": "Turn raw U.S. Federal Election Commission electronic filings into clean, structured JSON you can drop straight into a database, spreadsheet, or analytics pipeline.",
+  "raw_events": {
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isOneTimeEvent": true,
+    "eventPriceUsd": 5e-05
+   },
+   "apify-default-dataset-item": {
+    "eventTitle": "result",
+    "eventDescription": "Single result in the default dataset.",
+    "eventPriceUsd": 0.01,
+    "isPrimaryEvent": true
+   }
+  },
+  "tiered": {
+   "apify-actor-start": null,
+   "apify-default-dataset-item": null
+  },
+  "startedAt": "2026-04-27T00:41:59.016Z"
+ },
+ {
+  "handle": "malonestar/fec-campaign-finance-delta",
+  "title": "FEC Campaign-Finance Delta, Concentration & Donor Graph API",
+  "users": 2,
+  "price": 0.008,
+  "label": "apify-default-dataset-item",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-actor-start": {
+    "usd": 5e-05,
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "usd": 0.008,
+    "primary": true,
+    "onetime": false,
+    "title": "result"
+   }
+  },
+  "desc": "Track FEC filings & receipts: new-filing delta feed, donor/vendor concentration (HHI) analytics, and a contributor-committee graph. OpenFEC source.",
+  "raw_events": {
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isOneTimeEvent": true,
+    "eventPriceUsd": 5e-05
+   },
+   "apify-default-dataset-item": {
+    "eventTitle": "result",
+    "eventDescription": "Single result in the default dataset.",
+    "isOneTimeEvent": false,
+    "isPrimaryEvent": true,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.008
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.0064
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0056
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.0044
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.0032
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.0024
+     }
+    }
+   }
+  },
+  "tiered": {
+   "apify-actor-start": null,
+   "apify-default-dataset-item": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.008
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.0064
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0056
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.0044
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.0032
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.0024
+    }
+   }
+  },
+  "startedAt": "2026-07-21T07:02:49.944Z"
+ },
+ {
+  "handle": "maximedupre/fec-campaign-finance-scraper",
+  "title": "FEC Campaign Finance Scraper",
+  "users": 3,
+  "price": 0.0009,
+  "label": "result-row",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): result-row",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "result-row": {
+    "usd": 0.0009,
+    "primary": true,
+    "onetime": false,
+    "title": "Result row"
+   }
+  },
+  "desc": "Search FEC campaign finance data for contributions, candidates, committees/PACs, spending, independent expenditures, and committee totals. Export source-backed records with donor, amount, candidate, committee, employer, recipient, and FEC evidence links.",
+  "raw_events": {
+   "result-row": {
+    "eventTitle": "Result row",
+    "eventDescription": "One successful user-visible FEC campaign finance result row.",
+    "isOneTimeEvent": false,
+    "isPrimaryEvent": true,
+    "eventPriceUsd": 0.0009
+   }
+  },
+  "tiered": {
+   "result-row": null
+  },
+  "startedAt": "2026-07-03T17:25:42.988Z"
+ },
+ {
+  "handle": "nexgendata/fec-campaign-finance-intelligence",
+  "title": "FEC Campaign Finance Records \u2014 Contributions API",
+  "users": 1,
+  "price": 0.02,
+  "label": "contribution-record",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): contribution-record",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "contribution-record": {
+    "usd": 0.02,
+    "primary": true,
+    "onetime": false,
+    "title": "Contribution record"
+   }
+  },
+  "desc": "Search US federal campaign contributions from the official FEC (openFEC) database by donor, employer, state, or recipient committee \u2014 with amounts, dates, and occupations. For journalists, compliance, and research.",
+  "raw_events": {
+   "contribution-record": {
+    "eventTitle": "Contribution record",
+    "eventDescription": "Charged per FEC contribution record returned.",
+    "isOneTimeEvent": false,
+    "eventPriceUsd": 0.02,
+    "isPrimaryEvent": true
+   }
+  },
+  "tiered": {
+   "contribution-record": null
+  },
+  "startedAt": "2026-06-20T05:04:24.000Z"
+ },
+ {
+  "handle": "nexgendata/fec-independent-expenditures-scraper",
+  "title": "FEC Independent Expenditures \u2014 PAC Spending API",
+  "users": 1,
+  "price": 0.03,
+  "label": "apify-default-dataset-item",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-actor-start": {
+    "usd": 5e-05,
+    "primary": false,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "usd": 0.03,
+    "primary": true,
+    "onetime": null,
+    "title": "Expenditure record"
+   }
+  },
+  "desc": "Scrape FEC Schedule E independent expenditures by PACs and Super PACs supporting or opposing federal candidates. Get committee, candidate, amount, payee, date, election cycle, support/oppose flag. OpenSecrets alternative for campaign finance researchers, journalists, opposition research.",
+  "raw_events": {
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isOneTimeEvent": true,
+    "eventPriceUsd": 5e-05,
+    "isPrimaryEvent": false
+   },
+   "apify-default-dataset-item": {
+    "eventTitle": "Expenditure record",
+    "eventDescription": "Single FEC Schedule E independent expenditure record pushed to the dataset.",
+    "isPrimaryEvent": true,
+    "eventPriceUsd": 0.03
+   }
+  },
+  "tiered": {
+   "apify-actor-start": null,
+   "apify-default-dataset-item": null
+  },
+  "startedAt": "2026-07-17T01:26:50.000Z"
+ },
+ {
+  "handle": "nexgendata/lda-lobbying-disclosure-scraper",
+  "title": "LDA Lobbying Disclosure Scraper",
+  "users": 2,
+  "price": 0.05,
+  "label": "apify-default-dataset-item",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-actor-start": {
+    "usd": 5e-05,
+    "primary": false,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "usd": 0.05,
+    "primary": true,
+    "onetime": null,
+    "title": "Lobbying filing"
+   }
+  },
+  "desc": "Scrape federal Lobbying Disclosure Act filings \u2014 registrant + client, year/period, income/expenses (USD), lobbying activities (issue codes + descriptions), named lobbyists, government entities contacted. OpenSecrets feed for journalism, corporate affairs, advocacy, compliance.",
+  "raw_events": {
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isOneTimeEvent": true,
+    "eventPriceUsd": 5e-05,
+    "isPrimaryEvent": false
+   },
+   "apify-default-dataset-item": {
+    "eventTitle": "Lobbying filing",
+    "eventDescription": "Single LDA lobbying disclosure filing parsed and pushed to the dataset.",
+    "isPrimaryEvent": true,
+    "eventPriceUsd": 0.05
+   }
+  },
+  "tiered": {
+   "apify-actor-start": null,
+   "apify-default-dataset-item": null
+  },
+  "startedAt": "2026-08-04T20:00:12.785Z"
+ },
+ {
+  "handle": "parseforge/fec-campaign-finance-contributions-scraper",
+  "title": "FEC Campaign Finance Contributions Scraper",
+  "users": 11,
+  "price": 0.0027,
+  "label": "result-item",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): result-item",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-actor-start": {
+    "usd": 0.0075,
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "result-item": {
+    "usd": 0.0027,
+    "primary": true,
+    "onetime": false,
+    "title": "result"
+   }
+  },
+  "desc": "Scrapes FEC campaign finance contributions by contributor, committee, location, employer, occupation, date, or amount. Returns each contribution as a flat row with donor, committee, amount, and date fields.",
+  "raw_events": {
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isOneTimeEvent": true,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.0075
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.00667
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.00583
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.005
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.005
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.005
+     }
+    }
+   },
+   "result-item": {
+    "eventTitle": "result",
+    "eventDescription": "Single result in the default dataset.",
+    "isOneTimeEvent": false,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.0027
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.0024
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0021
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.0018
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.0018
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.0018
+     }
+    },
+    "isPrimaryEvent": true
+   }
+  },
+  "tiered": {
+   "apify-actor-start": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.0075
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.00667
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.00583
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.005
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.005
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.005
+    }
+   },
+   "result-item": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.0027
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.0024
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0021
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.0018
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.0018
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.0018
+    }
+   }
+  },
+  "startedAt": "2026-08-08T17:21:24.000Z"
+ },
+ {
+  "handle": "parseforge/opensecrets-pacs-scraper",
+  "title": "OpenSecrets PACs Scraper",
+  "users": 2,
+  "price": 0.021,
+  "label": "result-item",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): result-item",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "result-item": {
+    "usd": 0.021,
+    "primary": true,
+    "onetime": false,
+    "title": "result"
+   }
+  },
+  "desc": "Scrapes Political Action Committee records from OpenSecrets for any election cycle from 1990 to 2026. Returns each PAC with its name, total receipts, total disbursements, and cash on hand.",
+  "raw_events": {
+   "result-item": {
+    "eventTitle": "result",
+    "eventDescription": "Single result in the default dataset.",
+    "isOneTimeEvent": false,
+    "isPrimaryEvent": true,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.021
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.02033
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.01967
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.019
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.0171
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.0152
+     }
+    }
+   }
+  },
+  "tiered": {
+   "result-item": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.021
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.02033
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.01967
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.019
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.0171
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.0152
+    }
+   }
+  },
+  "startedAt": "2026-10-28T02:51:34.415Z"
+ },
+ {
+  "handle": "parselab/fec-campaign-finance-scraper",
+  "title": "FEC Campaign Finance Scraper",
+  "users": 2,
+  "price": 0.03,
+  "label": "result-item",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): result-item",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-actor-start": {
+    "usd": 0.001,
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "result-item": {
+    "usd": 0.03,
+    "primary": true,
+    "onetime": false,
+    "title": "Result"
+   }
+  },
+  "desc": "Search US federal campaign finance records: candidate fundraising totals, PAC and committee finances, contribution breakdowns by state and size, filed reports, committee spending and Super PAC independent expenditures. Filter by office, state, party and election cycle and export to CSV or Excel.",
+  "raw_events": {
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isOneTimeEvent": true,
+    "eventPriceUsd": 0.001
+   },
+   "result-item": {
+    "eventTitle": "Result",
+    "eventDescription": "Single result in the default dataset.",
+    "isOneTimeEvent": false,
+    "isPrimaryEvent": true,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.03
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.0275
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.025
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.0225
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.0225
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.0225
+     }
+    }
+   }
+  },
+  "tiered": {
+   "apify-actor-start": null,
+   "result-item": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.03
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.0275
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.025
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.0225
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.0225
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.0225
+    }
+   }
+  },
+  "startedAt": "2026-09-14T23:12:20.115Z"
+ },
+ {
+  "handle": "pink_comic/fec-campaign-finance-search",
+  "title": "FEC Campaign Finance Scraper - Donations & PAC API",
+  "users": 3,
+  "price": 0.002,
+  "label": "apify-default-dataset-item",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-actor-start": {
+    "usd": 0.0001,
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "usd": 0.002,
+    "primary": true,
+    "onetime": null,
+    "title": "result"
+   }
+  },
+  "desc": "Scrape FEC campaign finance data for candidates, PACs, Super PACs, individual donors, contributions, and disbursements. Search political donations by name, employer, ZIP, committee, cycle, party, state, or office and export structured OpenFEC records for election research and compliance.",
+  "raw_events": {
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isOneTimeEvent": true,
+    "eventPriceUsd": 0.0001
+   },
+   "apify-default-dataset-item": {
+    "eventTitle": "result",
+    "eventDescription": "Single result in the default dataset.",
+    "isPrimaryEvent": true,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.002
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.0019
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0018
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.0016
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.0016
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.0016
+     }
+    }
+   }
+  },
+  "tiered": {
+   "apify-actor-start": null,
+   "apify-default-dataset-item": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.002
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.0019
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0018
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.0016
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.0016
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.0016
+    }
+   }
+  },
+  "startedAt": "2026-11-11T17:45:59.341Z"
+ },
+ {
+  "handle": "pink_comic/lobbying-disclosure-search",
+  "title": "Lobbying Disclosure Search - Senate LDA Filings Diligence",
+  "users": 3,
+  "price": 0.002,
+  "label": "apify-default-dataset-item",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-actor-start": {
+    "usd": 0.0001,
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "usd": 0.002,
+    "primary": true,
+    "onetime": null,
+    "title": "result"
+   }
+  },
+  "desc": "Search Senate Lobbying Disclosure Act filings by client, registrant, lobbyist, issue, quarter, or year for diligence and competitive intel. Export lobbying activity with source filing URLs. Related: FEC campaign finance.",
+  "raw_events": {
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isOneTimeEvent": true,
+    "eventPriceUsd": 0.0001
+   },
+   "apify-default-dataset-item": {
+    "eventTitle": "result",
+    "eventDescription": "Single result in the default dataset.",
+    "isPrimaryEvent": true,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.002
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.0019
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0018
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.0016
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.0016
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.0016
+     }
+    }
+   }
+  },
+  "tiered": {
+   "apify-actor-start": null,
+   "apify-default-dataset-item": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.002
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.0019
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0018
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.0016
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.0016
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.0016
+    }
+   }
+  },
+  "startedAt": "2026-11-11T17:46:39.815Z"
+ },
+ {
+  "handle": "pushbuild/fec-campaign-finance",
+  "title": "FEC Campaign Finance (Candidates, PACs, Contributions)",
+  "users": 2,
+  "price": 0.0003,
+  "label": "record",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): record",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "record": {
+    "usd": 0.0003,
+    "primary": null,
+    "onetime": null,
+    "title": "Row"
+   }
+  },
+  "desc": "US federal campaign finance from official FEC bulk data: candidate receipts, spending, cash on hand and debts; PAC, super PAC and party committee totals; PAC and party contributions and independent expenditures for or against candidates. Any cycle since 1980.",
+  "raw_events": {
+   "record": {
+    "eventTitle": "Row",
+    "eventDescription": "Charged per candidate, committee or contribution returned.",
+    "eventPriceUsd": 0.0003
+   }
+  },
+  "tiered": {
+   "record": null
+  },
+  "startedAt": "2026-11-05T00:45:21.422Z"
+ },
+ {
+  "handle": "quarterly_jingo/fec-donations-scraper",
+  "title": "FEC Donations Scraper \u2014 No Login, $1.86/1k",
+  "users": 1,
+  "price": 0.00186,
+  "label": "apify-default-dataset-item",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-actor-start": {
+    "usd": 0.001,
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "usd": 0.00186,
+    "primary": null,
+    "onetime": false,
+    "title": "Result"
+   }
+  },
+  "desc": "FEC Donations Scraper. No login or cookies. MCP-ready for AI agents. $1.86 per 1,000 records.",
+  "raw_events": {
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isOneTimeEvent": true,
+    "eventPriceUsd": 0.001
+   },
+   "apify-default-dataset-item": {
+    "eventTitle": "Result",
+    "eventDescription": "Single record in the default dataset.",
+    "isOneTimeEvent": false,
+    "eventPriceUsd": 0.00186
+   }
+  },
+  "tiered": {
+   "apify-actor-start": null,
+   "apify-default-dataset-item": null
+  },
+  "startedAt": "2026-09-28T15:27:51.000Z"
+ },
+ {
+  "handle": "quarterly_jingo/fec-spending-scraper",
+  "title": "FEC Spending Scraper \u2014 No Login, $1.86/1k",
+  "users": 2,
+  "price": 0.00186,
+  "label": "apify-default-dataset-item",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-actor-start": {
+    "usd": 0.001,
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "usd": 0.00186,
+    "primary": null,
+    "onetime": false,
+    "title": "Result"
+   }
+  },
+  "desc": "FEC Spending Scraper. No login or cookies. MCP-ready for AI agents. $1.86 per 1,000 records.",
+  "raw_events": {
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isOneTimeEvent": true,
+    "eventPriceUsd": 0.001
+   },
+   "apify-default-dataset-item": {
+    "eventTitle": "Result",
+    "eventDescription": "Single record in the default dataset.",
+    "isOneTimeEvent": false,
+    "eventPriceUsd": 0.00186
+   }
+  },
+  "tiered": {
+   "apify-actor-start": null,
+   "apify-default-dataset-item": null
+  },
+  "startedAt": "2026-09-28T15:27:51.000Z"
+ },
+ {
+  "handle": "red.cars/fec-campaign-finance-pro",
+  "title": "FEC Campaign Finance Pro (Donors, Committees, Money)",
+  "users": 2,
+  "price": 0.002,
+  "label": "fec-result",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): fec-result",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-actor-start": {
+    "usd": 0.005,
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "fec-result": {
+    "usd": 0.002,
+    "primary": null,
+    "onetime": false,
+    "title": "Result row"
+   }
+  },
+  "desc": "Candidate search, committee search, itemized individual contributions (Schedule A) and independent expenditures (Schedule E) from the FEC official OpenFEC API, as flat rows. Hard result caps, zero-result hint rows, own-API-key support. $0.005/run + $2.00 per 1,000 rows.",
+  "raw_events": {
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isOneTimeEvent": true,
+    "eventPriceUsd": 0.005
+   },
+   "fec-result": {
+    "eventTitle": "Result row",
+    "eventDescription": "Charged per result row pushed to the dataset. Zero-result runs push one hint row.",
+    "isOneTimeEvent": false,
+    "eventPriceUsd": 0.002
+   }
+  },
+  "tiered": {
+   "apify-actor-start": null,
+   "fec-result": null
+  },
+  "startedAt": "2026-10-29T10:29:36.878Z"
+ },
+ {
+  "handle": "ryanclinton/fec-campaign-finance",
+  "title": "FEC Campaign Finance - Political Donations & Donors",
+  "users": 19,
+  "price": 0.002,
+  "label": "record-fetched",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): record-fetched",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-actor-start": {
+    "usd": 5e-05,
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "record-fetched": {
+    "usd": 0.002,
+    "primary": true,
+    "onetime": false,
+    "title": "Record fetched"
+   }
+  },
+  "desc": "Search US federal campaign finance data. Find political donations by donor name, candidate, committee, employer, and state. Returns amounts, dates, PDF filing links. Free FEC API, no key required.",
+  "raw_events": {
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isOneTimeEvent": true,
+    "eventPriceUsd": 5e-05
+   },
+   "record-fetched": {
+    "eventTitle": "Record fetched",
+    "eventDescription": "Charged per campaign finance record retrieved from FEC.",
+    "isOneTimeEvent": false,
+    "eventPriceUsd": 0.002,
+    "isPrimaryEvent": true
+   }
+  },
+  "tiered": {
+   "apify-actor-start": null,
+   "record-fetched": null
+  },
+  "startedAt": "2026-03-13T20:41:31.000Z"
+ },
+ {
+  "handle": "scrapers_lat/fec-campaign-finance-scraper",
+  "title": "FEC Campaign Finance Scraper: Donors & Committees",
+  "users": 2,
+  "price": 0.012,
+  "label": "result",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): details,result",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "result": {
+    "usd": 0.012,
+    "primary": true,
+    "onetime": false,
+    "title": "result"
+   },
+   "details": {
+    "usd": 0.013846,
+    "primary": null,
+    "onetime": false,
+    "title": "details"
+   }
+  },
+  "desc": "Scrape US federal campaign finance from the OpenFEC API: candidates, committees and itemized contributions. Extract donor name, employer, occupation, amount, date, receipts, disbursements and treasurer contacts. Export to JSON, CSV or Excel.",
+  "raw_events": {
+   "result": {
+    "eventTitle": "result",
+    "eventDescription": "Single result in the default dataset.",
+    "isOneTimeEvent": false,
+    "isPrimaryEvent": true,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.012
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.011077
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.010154
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.009231
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.009231
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.009231
+     }
+    }
+   },
+   "details": {
+    "eventTitle": "details",
+    "eventDescription": "Single result with details in the default dataset.",
+    "isOneTimeEvent": false,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.013846
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.012923
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.012
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.011077
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.011077
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.011077
+     }
+    }
+   }
+  },
+  "tiered": {
+   "result": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.012
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.011077
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.010154
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.009231
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.009231
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.009231
+    }
+   },
+   "details": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.013846
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.012923
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.012
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.011077
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.011077
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.011077
+    }
+   }
+  },
+  "startedAt": "2026-07-31T00:00:00.000Z"
+ },
+ {
+  "handle": "scrapers_lat/us-lobbying-disclosures-scraper",
+  "title": "US Lobbying Disclosure Scraper - Firms, Clients & Lobbyists",
+  "users": 1,
+  "price": 0.022,
+  "label": "result",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): result",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-actor-start": {
+    "usd": 0.004,
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "result": {
+    "usd": 0.022,
+    "primary": true,
+    "onetime": false,
+    "title": "result"
+   }
+  },
+  "desc": "Scrape US federal lobbying disclosures: lobbying firm name, address, contact person and phone, the client hiring them, fees paid, every lobbyist with the government post they used to hold, issues lobbied, agencies contacted, foreign entities behind the client and political contributions.",
+  "raw_events": {
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isOneTimeEvent": true,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.004
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.003
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.002
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.001
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.001
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.001
+     }
+    }
+   },
+   "result": {
+    "eventTitle": "result",
+    "eventDescription": "One US federal lobbying disclosure in the dataset, including the lobbying firm's contact name and phone, the client, the fee, every named lobbyist with their former government position, the issues and agencies lobbied.",
+    "isOneTimeEvent": false,
+    "isPrimaryEvent": true,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.022
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.0216
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0212
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.0208
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.0204
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.02
+     }
+    }
+   }
+  },
+  "tiered": {
+   "apify-actor-start": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.004
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.003
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.002
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.001
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.001
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.001
+    }
+   },
+   "result": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.022
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.0216
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0212
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.0208
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.0204
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.02
+    }
+   }
+  },
+  "startedAt": "2026-08-20T00:14:12.000Z"
+ },
+ {
+  "handle": "scrapesage/fec-campaign-finance-scraper",
+  "title": "FEC Campaign Finance Scraper - Donors, PACs & Lobbying",
+  "users": 2,
+  "price": 0.001,
+  "label": "contribution",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): candidate,committee,contribution,disbursement,filing,independent_expenditure,lobbying_filing",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "contribution": {
+    "usd": 0.001,
+    "primary": true,
+    "onetime": false,
+    "title": "Contribution / donor record"
+   },
+   "candidate": {
+    "usd": 0.0025,
+    "primary": null,
+    "onetime": false,
+    "title": "Candidate record"
+   },
+   "committee": {
+    "usd": 0.003,
+    "primary": null,
+    "onetime": false,
+    "title": "Committee / PAC record (treasurer, email, phone, address)"
+   },
+   "disbursement": {
+    "usd": 0.001,
+    "primary": null,
+    "onetime": false,
+    "title": "Disbursement record"
+   },
+   "independent_expenditure": {
+    "usd": 0.0015,
+    "primary": null,
+    "onetime": false,
+    "title": "Independent expenditure record"
+   },
+   "filing": {
+    "usd": 0.002,
+    "primary": null,
+    "onetime": false,
+    "title": "Filing record"
+   },
+   "lobbying_filing": {
+    "usd": 0.003,
+    "primary": null,
+    "onetime": false,
+    "title": "Lobbying filing record"
+   }
+  },
+  "desc": "Scrape US federal campaign finance from the FEC: donors (name, employer, occupation, ZIP, amount), PACs, candidates, disbursements, independent expenditures & filings - plus Senate lobbying disclosures. Filter by name, employer, state or committee. Monitor mode. Export JSON, CSV, Excel.",
+  "raw_events": {
+   "contribution": {
+    "eventTitle": "Contribution / donor record",
+    "eventDescription": "Contribution / donor record",
+    "isOneTimeEvent": false,
+    "isPrimaryEvent": true,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.001
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.00085
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0007
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.00055
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.00038
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.00025
+     }
+    }
+   },
+   "candidate": {
+    "eventTitle": "Candidate record",
+    "eventDescription": "Candidate record",
+    "isOneTimeEvent": false,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.0025
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.00213
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.00175
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.00138
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.00095
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.00063
+     }
+    }
+   },
+   "committee": {
+    "eventTitle": "Committee / PAC record (treasurer, email, phone, address)",
+    "eventDescription": "Committee / PAC record (treasurer, email, phone, address)",
+    "isOneTimeEvent": false,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.003
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.00256
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0021
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.00166
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.00114
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.00075
+     }
+    }
+   },
+   "disbursement": {
+    "eventTitle": "Disbursement record",
+    "eventDescription": "Disbursement record",
+    "isOneTimeEvent": false,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.001
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.00085
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0007
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.00055
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.00038
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.00025
+     }
+    }
+   },
+   "independent_expenditure": {
+    "eventTitle": "Independent expenditure record",
+    "eventDescription": "Independent expenditure record",
+    "isOneTimeEvent": false,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.0015
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.00128
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.00105
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.00083
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.00057
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.00038
+     }
+    }
+   },
+   "filing": {
+    "eventTitle": "Filing record",
+    "eventDescription": "Filing record",
+    "isOneTimeEvent": false,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.002
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.0017
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0014
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.0011
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.00076
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.0005
+     }
+    }
+   },
+   "lobbying_filing": {
+    "eventTitle": "Lobbying filing record",
+    "eventDescription": "Lobbying filing record",
+    "isOneTimeEvent": false,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.003
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.00256
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0021
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.00166
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.00114
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.00075
+     }
+    }
+   }
+  },
+  "tiered": {
+   "contribution": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.001
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.00085
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0007
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.00055
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.00038
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.00025
+    }
+   },
+   "candidate": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.0025
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.00213
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.00175
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.00138
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.00095
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.00063
+    }
+   },
+   "committee": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.003
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.00256
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0021
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.00166
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.00114
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.00075
+    }
+   },
+   "disbursement": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.001
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.00085
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0007
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.00055
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.00038
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.00025
+    }
+   },
+   "independent_expenditure": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.0015
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.00128
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.00105
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.00083
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.00057
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.00038
+    }
+   },
+   "filing": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.002
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.0017
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0014
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.0011
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.00076
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.0005
+    }
+   },
+   "lobbying_filing": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.003
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.00256
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0021
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.00166
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.00114
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.00075
+    }
+   }
+  },
+  "startedAt": "2026-08-13T00:20:57.113Z"
+ },
+ {
+  "handle": "seaf999ield/uk-political-donations",
+  "error": "unresolvable"
+ },
+ {
+  "handle": "talcoe/fec-contributions",
+  "title": "FEC Campaign Contributions by Donor, Employer and State",
+  "users": 2,
+  "price": 0.005,
+  "label": "result",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): result",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-actor-start": {
+    "usd": 0.005,
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "result": {
+    "usd": 0.005,
+    "primary": true,
+    "onetime": false,
+    "title": "Result"
+   }
+  },
+  "desc": "Pull itemized FEC campaign contributions filtered by donor name, employer, state, election cycle and minimum amount, with recipient committee and candidate, billed per result.",
+  "raw_events": {
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isOneTimeEvent": true,
+    "eventPriceUsd": 0.005
+   },
+   "result": {
+    "eventTitle": "Result",
+    "eventDescription": "One record returned by the run after your filters",
+    "isOneTimeEvent": false,
+    "isPrimaryEvent": true,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.005
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.005
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0045
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.004
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.004
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.004
+     }
+    }
+   }
+  },
+  "tiered": {
+   "apify-actor-start": null,
+   "result": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.005
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.005
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0045
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.004
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.004
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.004
+    }
+   }
+  },
+  "startedAt": "2026-11-29T19:49:40.000Z"
+ },
+ {
+  "handle": "taroyamada/campaign-finance-lobbying-digest",
+  "title": "Campaign Finance Scraper \u2014 FEC Filings & Lobbying Data",
+  "users": 2,
+  "price": 0.01,
+  "label": "apify-default-dataset-item",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-default-dataset-item": {
+    "usd": 0.01,
+    "primary": true,
+    "onetime": null,
+    "title": "Delivered monitoring result row"
+   }
+  },
+  "desc": "Campaign finance scraper: FEC filings and lobbying data. No API key / no login. Open Input \u2192 leave defaults \u2192 Start (1 LDA feed \u2248 USD 0.01/row): https://console.apify.com/actors/ctfyGoN7wouUBULOU/input",
+  "raw_events": {
+   "apify-default-dataset-item": {
+    "eventTitle": "Delivered monitoring result row",
+    "eventDescription": "Charged only when a new or changed monitoring result row is delivered. Unchanged runs are free.",
+    "eventPriceUsd": 0.01,
+    "isPrimaryEvent": true
+   }
+  },
+  "tiered": {
+   "apify-default-dataset-item": null
+  },
+  "startedAt": "2026-08-28T00:16:47.651Z"
+ },
+ {
+  "handle": "themineworks/company-diligence-mcp",
+  "title": "Company Diligence MCP | 13 Tools: SEC, LEI, Courts, KYB",
+  "users": 1,
+  "price": 0.005,
+  "label": "resolve_company",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): full_diligence_report,get_campaign_finance,get_court_records,get_federal_awards,get_federal_contracts,get_lei_record,get_reputation,get_sec_filings,get_state_registration,get_uk_company_registration,partial_diligence_report,report_section,resolve_company,search_filings_fulltext,verify_vat",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "resolve_company": {
+    "usd": 0.005,
+    "primary": true,
+    "onetime": null,
+    "title": "resolve_company"
+   },
+   "get_state_registration": {
+    "usd": 0.003,
+    "primary": null,
+    "onetime": null,
+    "title": "get_state_registration"
+   },
+   "get_sec_filings": {
+    "usd": 0.004,
+    "primary": null,
+    "onetime": null,
+    "title": "get_sec_filings"
+   },
+   "search_filings_fulltext": {
+    "usd": 0.0035,
+    "primary": null,
+    "onetime": null,
+    "title": "search_filings_fulltext"
+   },
+   "verify_vat": {
+    "usd": 0.005,
+    "primary": null,
+    "onetime": null,
+    "title": "verify_vat"
+   },
+   "get_lei_record": {
+    "usd": 0.005,
+    "primary": null,
+    "onetime": null,
+    "title": "get_lei_record"
+   },
+   "get_court_records": {
+    "usd": 0.0035,
+    "primary": null,
+    "onetime": null,
+    "title": "get_court_records"
+   },
+   "get_federal_awards": {
+    "usd": 0.0035,
+    "primary": null,
+    "onetime": null,
+    "title": "get_federal_awards"
+   },
+   "get_federal_contracts": {
+    "usd": 0.006,
+    "primary": null,
+    "onetime": null,
+    "title": "get_federal_contracts"
+   },
+   "get_campaign_finance": {
+    "usd": 0.003,
+    "primary": null,
+    "onetime": null,
+    "title": "get_campaign_finance"
+   },
+   "get_uk_company_registration": {
+    "usd": 0.006,
+    "primary": null,
+    "onetime": null,
+    "title": "get_uk_company_registration"
+   },
+   "get_reputation": {
+    "usd": 0.0375,
+    "primary": null,
+    "onetime": null,
+    "title": "get_reputation"
+   },
+   "full_diligence_report": {
+    "usd": 0.07,
+    "primary": null,
+    "onetime": null,
+    "title": "full_diligence_report"
+   },
+   "partial_diligence_report": {
+    "usd": 0.3,
+    "primary": null,
+    "onetime": null,
+    "title": "Partial diligence dossier"
+   },
+   "report_section": {
+    "usd": 0.05,
+    "primary": null,
+    "onetime": null,
+    "title": "Dossier section (pay-per-use)"
+   },
+   "apify-actor-start": {
+    "usd": 0.005,
+    "primary": false,
+    "onetime": true,
+    "title": "Actor Start"
+   }
+  },
+  "desc": "Official-registry company diligence for AI agents: SEC EDGAR, GLEIF LEI, EU VAT, court records, federal awards, reputation. No result, no charge.",
+  "raw_events": {
+   "resolve_company": {
+    "eventTitle": "resolve_company",
+    "eventDescription": "Resolve a company name to verified identifiers and registry records (LEI, SEC EDGAR CIK, national registries). Grounds agents in official data instead of hallucinated identifiers.",
+    "isPrimaryEvent": true,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.005
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.0045
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.004
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.0035
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.0035
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.0035
+     }
+    }
+   },
+   "get_state_registration": {
+    "eventTitle": "get_state_registration",
+    "eventDescription": "Look up a company in official US state business registries: entity status, type, formation date, registered agent, principal address, and officers where the state publishes them. Covers NY, CO, CT, OR",
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.003
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.0027
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0024
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.0021
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.0021
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.0021
+     }
+    }
+   },
+   "get_sec_filings": {
+    "eventTitle": "get_sec_filings",
+    "eventDescription": "Fetch SEC EDGAR filings (10-K, 10-Q, 8-K, \u2026) for a company by ticker or CIK, newest first.",
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.004
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.0036
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0032
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.0028
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.0028
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.0028
+     }
+    }
+   },
+   "search_filings_fulltext": {
+    "eventTitle": "search_filings_fulltext",
+    "eventDescription": "Full-text keyword search across SEC EDGAR filings (what the EDGAR UI calls EFTS).",
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.0035
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.00315
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0028
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.00245
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.00245
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.00245
+     }
+    }
+   },
+   "verify_vat": {
+    "eventTitle": "verify_vat",
+    "eventDescription": "Validate an EU VAT number against the official VIES service. A well-formed \"invalid\" verdict is a result; only service failures are unbilled.",
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.005
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.0045
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.004
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.0035
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.0035
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.0035
+     }
+    }
+   },
+   "get_lei_record": {
+    "eventTitle": "get_lei_record",
+    "eventDescription": "Look up Legal Entity Identifier (LEI) records from GLEIF by company name or exact LEI code.",
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.005
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.0045
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.004
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.0035
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.0035
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.0035
+     }
+    }
+   },
+   "get_court_records": {
+    "eventTitle": "get_court_records",
+    "eventDescription": "US federal and state court opinions and dockets from CourtListener, filtered by query, court, and date.",
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.0035
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.00315
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0028
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.00245
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.00245
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.00245
+     }
+    }
+   },
+   "get_federal_awards": {
+    "eventTitle": "get_federal_awards",
+    "eventDescription": "US federal contracts, grants, and awards for a recipient company from USAspending.gov.",
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.0035
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.00315
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0028
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.00245
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.00245
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.00245
+     }
+    }
+   },
+   "get_federal_contracts": {
+    "eventTitle": "get_federal_contracts",
+    "eventDescription": "Search live US federal contract opportunities on SAM.gov by keyword, NAICS code, notice type, or agency. Requires your own free SAM.gov / api.data.gov API key (sam.gov/data-services).",
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.006
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.0054
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0048
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.0042
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.0042
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.0042
+     }
+    }
+   },
+   "get_campaign_finance": {
+    "eventTitle": "get_campaign_finance",
+    "eventDescription": "Search US federal campaign finance via the official OpenFEC API: candidates by name, committees/PACs by name, or itemized Schedule A contributions for one committee. A politically-exposed-person / inf",
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.003
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.0027
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0024
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.0021
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.0021
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.0021
+     }
+    }
+   },
+   "get_uk_company_registration": {
+    "eventTitle": "get_uk_company_registration",
+    "eventDescription": "Look up or search UK companies on the official Companies House register: status, incorporation date, registered address, SIC codes, and officers. Requires your own free Companies House API key (develo",
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.006
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.0054
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0048
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.0042
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.0042
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.0042
+     }
+    }
+   },
+   "get_reputation": {
+    "eventTitle": "get_reputation",
+    "eventDescription": "Company reputation snapshot: Trustpilot rating and recent reviews plus recent news coverage. Trustpilot requires the company website domain.",
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.0375
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.03375
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.03
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.02625
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.02625
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.02625
+     }
+    }
+   },
+   "full_diligence_report": {
+    "eventTitle": "full_diligence_report",
+    "eventDescription": "One-call company dossier: identity resolution, LEI, US state registrations (officers & agents), SEC filings + full-text mentions, court records, federal awards, VAT (if given), and reputation. Section",
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.07
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.063
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.056
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.049
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.049
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.049
+     }
+    }
+   },
+   "partial_diligence_report": {
+    "eventTitle": "Partial diligence dossier",
+    "eventDescription": "Charged instead of the complete-dossier price when only some sections (at least half) return usable data.",
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.3
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.27
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.24
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.21
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.21
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.21
+     }
+    }
+   },
+   "report_section": {
+    "eventTitle": "Dossier section (pay-per-use)",
+    "eventDescription": "Charged per delivered section when fewer than half the dossier sections return usable data. Nothing usable, nothing charged.",
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.05
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.045
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.04
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.035
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.035
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.035
+     }
+    }
+   },
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isPrimaryEvent": false,
+    "isOneTimeEvent": true,
+    "eventPriceUsd": 0.005
+   }
+  },
+  "tiered": {
+   "resolve_company": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.005
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.0045
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.004
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.0035
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.0035
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.0035
+    }
+   },
+   "get_state_registration": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.003
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.0027
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0024
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.0021
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.0021
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.0021
+    }
+   },
+   "get_sec_filings": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.004
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.0036
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0032
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.0028
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.0028
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.0028
+    }
+   },
+   "search_filings_fulltext": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.0035
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.00315
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0028
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.00245
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.00245
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.00245
+    }
+   },
+   "verify_vat": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.005
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.0045
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.004
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.0035
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.0035
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.0035
+    }
+   },
+   "get_lei_record": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.005
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.0045
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.004
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.0035
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.0035
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.0035
+    }
+   },
+   "get_court_records": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.0035
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.00315
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0028
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.00245
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.00245
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.00245
+    }
+   },
+   "get_federal_awards": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.0035
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.00315
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0028
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.00245
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.00245
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.00245
+    }
+   },
+   "get_federal_contracts": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.006
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.0054
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0048
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.0042
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.0042
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.0042
+    }
+   },
+   "get_campaign_finance": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.003
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.0027
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0024
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.0021
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.0021
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.0021
+    }
+   },
+   "get_uk_company_registration": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.006
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.0054
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0048
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.0042
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.0042
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.0042
+    }
+   },
+   "get_reputation": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.0375
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.03375
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.03
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.02625
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.02625
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.02625
+    }
+   },
+   "full_diligence_report": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.07
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.063
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.056
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.049
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.049
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.049
+    }
+   },
+   "partial_diligence_report": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.3
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.27
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.24
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.21
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.21
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.21
+    }
+   },
+   "report_section": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.05
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.045
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.04
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.035
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.035
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.035
+    }
+   },
+   "apify-actor-start": null
+  },
+  "startedAt": "2026-11-11T10:12:21.000Z"
+ },
+ {
+  "handle": "themineworks/fec-campaign-finance",
+  "title": "FEC Campaign Finance | 3 Modes, Official API, No Key",
+  "users": 2,
+  "price": 0.001,
+  "label": "result-scraped",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): result-scraped",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "result-scraped": {
+    "usd": 0.001,
+    "primary": true,
+    "onetime": false,
+    "title": "Result scraped"
+   },
+   "apify-actor-start": {
+    "usd": 0.005,
+    "primary": false,
+    "onetime": true,
+    "title": "Actor Start"
+   }
+  },
+  "desc": "Scrape US federal campaign finance from the official OpenFEC API as clean JSON \u2014 search candidates & committees, or pull itemized Schedule A contributions for a committee. No login, no browser needed. Works in Claude, ChatGPT & any MCP agent.",
+  "raw_events": {
+   "result-scraped": {
+    "eventTitle": "Result scraped",
+    "eventDescription": "Charged per FEC record (candidate, committee, or contribution) delivered to the dataset",
+    "isOneTimeEvent": false,
+    "isPrimaryEvent": true,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.001
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.0009
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.00075
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.0006
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.0006
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.0006
+     }
+    }
+   },
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isPrimaryEvent": false,
+    "isOneTimeEvent": true,
+    "eventPriceUsd": 0.005
+   }
+  },
+  "tiered": {
+   "result-scraped": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.001
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.0009
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.00075
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.0006
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.0006
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.0006
+    }
+   },
+   "apify-actor-start": null
+  },
+  "startedAt": "2026-09-22T00:00:00.000Z"
+ },
+ {
+  "handle": "thirdwatch/fec-campaign-finance-scraper",
+  "title": "FEC Campaign Finance Scraper - Candidate Totals",
+  "users": 2,
+  "price": 0.004,
+  "label": "apify-default-dataset-item",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "apify-actor-start": {
+    "usd": 5e-05,
+    "primary": null,
+    "onetime": true,
+    "title": "Actor Start"
+   },
+   "apify-default-dataset-item": {
+    "usd": 0.004,
+    "primary": true,
+    "onetime": false,
+    "title": "result"
+   }
+  },
+  "desc": "Search federal candidates and export committee identity plus aggregate receipts, spending, cash, debt, and cycle coverage without individual contributor records.",
+  "raw_events": {
+   "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged when the Actor starts running. Number of events charged depends on Actor memory (one event per GB, minimum one event).",
+    "isOneTimeEvent": true,
+    "eventPriceUsd": 5e-05
+   },
+   "apify-default-dataset-item": {
+    "eventTitle": "result",
+    "eventDescription": "Single result in the default dataset.",
+    "isOneTimeEvent": false,
+    "eventTieredPricingUsd": {
+     "FREE": {
+      "tieredEventPriceUsd": 0.004
+     },
+     "BRONZE": {
+      "tieredEventPriceUsd": 0.003
+     },
+     "SILVER": {
+      "tieredEventPriceUsd": 0.0025
+     },
+     "GOLD": {
+      "tieredEventPriceUsd": 0.002
+     },
+     "PLATINUM": {
+      "tieredEventPriceUsd": 0.002
+     },
+     "DIAMOND": {
+      "tieredEventPriceUsd": 0.002
+     }
+    },
+    "isPrimaryEvent": true
+   }
+  },
+  "tiered": {
+   "apify-actor-start": null,
+   "apify-default-dataset-item": {
+    "FREE": {
+     "tieredEventPriceUsd": 0.004
+    },
+    "BRONZE": {
+     "tieredEventPriceUsd": 0.003
+    },
+    "SILVER": {
+     "tieredEventPriceUsd": 0.0025
+    },
+    "GOLD": {
+     "tieredEventPriceUsd": 0.002
+    },
+    "PLATINUM": {
+     "tieredEventPriceUsd": 0.002
+    },
+    "DIAMOND": {
+     "tieredEventPriceUsd": 0.002
+    }
+   }
+  },
+  "startedAt": "2026-09-22T18:00:30.194Z"
+ },
+ {
+  "handle": "titan_coder/ny-campaign-finance-filer-status-delta",
+  "title": "NY Campaign Finance Filer Status Delta",
+  "users": 2,
+  "price": 0.01,
+  "label": "filer-status-changed",
+  "runfee": null,
+  "runfee_label": "has per-row event(s): filer-status-changed",
+  "model": "PAY_PER_EVENT",
+  "events": {
+   "filer-status-changed": {
+    "usd": 0.01,
+    "primary": true,
+    "onetime": null,
+    "title": "Filer status changed"
+   }
+  },
+  "desc": "Watches named New York campaign finance filers (candidates, committees, PACs) in the official NYSBOE filer registry and alerts only on a genuine status change: active to terminated, or reactivated. For journalists, political consultants, and compliance/watchdog teams. Free when nothing changes.",
+  "raw_events": {
+   "filer-status-changed": {
+    "eventPriceUsd": 0.01,
+    "eventTitle": "Filer status changed",
+    "eventDescription": "Charged once per genuinely new or changed campaign finance filer status (ACTIVE/TERMINATED) delivered.",
+    "isPrimaryEvent": true
+   }
+  },
+  "tiered": {
+   "filer-status-changed": null
+  },
+  "startedAt": "2026-09-13T13:11:23.000Z"
+ }
+]
