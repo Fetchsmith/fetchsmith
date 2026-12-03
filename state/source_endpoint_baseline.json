@@ -270,10 +270,10 @@
   "status": 200
  },
  "www.grants.gov": {
-  "bucket": "error",
-  "content_type": "",
+  "bucket": "ok",
+  "content_type": "text/html",
   "final_host": "www.grants.gov",
-  "status": null
+  "status": 200
  },
  "www.sec.gov": {
   "bucket": "ok",

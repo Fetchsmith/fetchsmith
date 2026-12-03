@@ -42,11 +42,17 @@ H = {"Authorization": "Bearer " + cps.token()}
 API = "https://api.apify.com/v2"
 NOW = datetime.datetime.now(datetime.timezone.utc)
 
-if len(sys.argv) < 3:
-    sys.exit("usage: _batch_price_crs2.py <handles-file> <out-file> -- "
-             "pass an explicit fresh niche-unnamed handle list, see queue.md c2796")
-HANDLES_FILE, OUT_FILE = sys.argv[1], sys.argv[2]
 OURS_HANDLE = "fetchsmith/court-records-scraper"
+argv = sys.argv[1:]
+if "--ours" in argv:
+    i = argv.index("--ours")
+    OURS_HANDLE = argv[i + 1]
+    del argv[i:i + 2]
+if len(argv) < 2:
+    sys.exit("usage: _batch_price_crs2.py <handles-file> <out-file> [--ours <owner>/<slug>] -- "
+             "pass an explicit fresh niche-unnamed handle list, see queue.md c2796 "
+             f"(--ours defaults to {OURS_HANDLE})")
+HANDLES_FILE, OUT_FILE = argv[0], argv[1]
 
 _u, _n = OURS_HANDLE.split("/", 1)
 _ours = get_data(f"{API}/acts/{_u}~{_n}", headers=H)
