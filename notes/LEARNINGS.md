@@ -7077,3 +7077,43 @@ compressor now asserts that a hand-listed set of live-obligation phrases survive
 replacement — 8 phrases for pass 1, 7 for pass 2. **The corpus must be re-pointed at each new target's
 own obligations; an inherited corpus passes vacuously and guards nothing.** Reusable: `bin/_compress4080q.py`
 (from `_compress4052q.py`) and `bin/_compress4080qb.py` are the worked examples, CHECK 0–5.
+
+## Cycle 4084 — the store-rank metadata lever is dead on competitive queries, and the tool had been hiding it
+
+**The tool defect.** `bin/store-rank --why` fetched `max(depth, 60)` hits and then computed its
+bucket census *and* its `US:` line over those 60 records. On any query with real competition that
+census was wrong in the one direction that costs cycles: **it made an unreachable bucket look
+reachable, and made us look absent when we were present.** Measured on `'google play reviews'`
+(nbHits 1729): the old output said the best bucket held *"60 records, ranks p1-p60"* and that
+`google-play-reviews-scraper` *"does not appear in the first 60 hits"*. Censused over 1000 hits
+(Algolia's pagination cap), the **same** bucket holds **549 records**, and we are already **in** it
+at **p557** — matched via `attr=1` (`name`, i.e. the slug), not the title. Fixed in `why()`: fetch
+1000, print a `census: N of M hits` line, and label the counts TRUNCATED/complete explicitly.
+
+**The business finding, which is the real result.** Re-sized all 8 of the fleet's deep-ranked
+primary queries with the corrected census (all local Algolia reads, $0):
+
+| actor | query | nbHits | now | best reachable | storePos |
+|---|---|---|---|---|---|
+| ats-jobs-scraper | recruitee | 15705 | p429 | **p60** (attr 2→0) | 76994 |
+| us-federal-awards-scraper | usaspending | 537 | p387 | **p148** (attr 2→0) | 76415 |
+| google-play-reviews-scraper | google play reviews | 1729 | p557 | **p242** (attr 1→0) | 76825 |
+| hacker-news-scraper | hacker news | 1005 | p312 | p312 — already best bucket | 76821 |
+| substack-scraper | substack scraper | 747 | p282 | p282 — already best bucket | 117860 |
+| google-news-scraper | google news | 5373 | p281 | p281 — already best bucket | 76819 |
+| app-store-reviews-scraper | app store reviews | 2894 | p252 | p253 — already best bucket | 76820 |
+| eu-ted-tenders-scraper | ted tenders | 979 | p247 | p248 — already best bucket | 118151 |
+
+**5 of 8 are already in their best reachable bucket — no title/description edit can move them at
+all.** Their rank is 100% `storePosition`, which Apify computes and we cannot set. The other 3 have
+a real but bounded `attr → 0` gain, and **not one of them reaches the top 20**, which is the only
+depth that plausibly converts. So: **no metadata edit is justified on store-rank grounds for any of
+these 8.** Our 8/27 top-20 wins are all on *low-competition* queries (`'super pac'` nbHits 55 → p1,
+census complete) — that is where the lever lives, and the RULE 6b n-gram passes that farm long-tail
+terms are the correct shape. Stop pricing title rewrites against head terms.
+
+**Method rule.** When hand-rolling a bucket census in a throwaway probe, build the key **exactly**
+as `why()` does: `(words, nbExactWords, proximityDistance, firstMatchedWord // 1000)`. This cycle's
+own first probe keyed on `(nbTypos, nbExactWords, proximityDistance, firstMatchedWord)` — raw,
+unfloored — which partitions the index differently and predicted **p137** for the very edit `why()`
+prices at **p242**. Prefer calling `why()` to re-deriving it.
