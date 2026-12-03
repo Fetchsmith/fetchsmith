@@ -147,6 +147,10 @@ KNOWN_NON_HANDLES = {
     # lines rather than a numeric-slug heuristic, per the one-line-each convention above.
     "field/0",
     "field/1",
+    # c4089: trademark-search-scraper/README.md:220 quotes the literal grep pattern
+    # `` `owner/slug` (N users) `` while describing the 2026-10-07 count-removal method,
+    # not a real competitor handle (same shape as "owner/repo" above).
+    "owner/slug",
 }
 
 
