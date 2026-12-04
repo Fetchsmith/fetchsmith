@@ -91,6 +91,37 @@ remaining fix (most of the 77 UNPARSED windows), then (1). Do not re-attempt dro
 TIERED_RATE unit-noun requirement without first handling multi-hop ladders -- that was the
 specific trap this cycle hit.
 
+STATUS AT CYCLE 4135: defect (3) FIXED, via two changes, not one -- the second was found
+only by testing live, not by re-reading the diagnosis. (a) `windows()` itself had an
+off-by-one: its sentence-cut lookbehind (non-digit before the period) cannot evaluate at position 0
+of the window string, so a handle immediately followed by ". " ("`brick_joey_yto/...`. At a
+flat $0.001/row plus a $0.00005 start fee: ...") silently failed to cut there and the window
+swallowed the WHOLE NEXT list's header as if it were brick_joey_yto's own rate -- exactly the
+"gets the next sentence's figures" symptom the item named. Fixed by prepending a one-char
+non-digit sentinel before the lookbehind search so position 0 always has something to
+inspect. (b) `header_window()` (new): when a window is BARE (pure list glue -- comma/"and"/
+period, nothing else, tested by `BARE_TAIL`), look backward from the handle's own start for
+the nearest preceding ':' and use the clause between the last sentence boundary and that
+colon as the claim text instead -- this is what actually closes "At a flat $0.001/row with
+no start fee: `h1`, `h2` and `h3`." for h1 and h2 (h3 is fixed by (a) instead, since its own
+forward window is what overran). Guarded three ways, each earned by a live false positive
+caught before committing: the span between the colon and the handle must contain no '$' (or
+we'd be borrowing a DIFFERENT handle's own figure) and no sentence boundary (`SENT_END`,
+below); `SENT_END` itself must tolerate a closing bracket/quote/bold-marker before the
+whitespace ("...either way.) Then a cluster..." is one boundary, not a non-match -- without
+this `gazidev` pulled a `$0.00005`/`no start fee` phrase from THREE handles back); and the
+header span must contain no FULL_HANDLE mention at all (`desastreger`'s header walked back
+through "(e.g. `fiveyears/...` at $0.05/row), or are out of scope by shape:" -- one sentence,
+so SENT_END alone didn't stop early enough, and the fix is that a genuine rate-before-list
+header never names a rival itself). Net measured result on the baseline README: 68/151 ->
+73/151 checked, 6 historical unchanged, 72 UNPARSED (was 77), **9 candidate drifts -> 8,
+zero new false positives** (verified by hand against all 8 survivors -- every one matches an
+already-named handle in defects (1)/(4)/(5)/(6)/(8) below; `brick_joey_yto` itself, the
+item's own canonical defect-3 example, is now CHECKED clean). Still open, same priority
+order as before: (1) UNANCHORED FALLBACK (now the largest remaining lever), (2) multi-hop
+ladders (`leadgenguy`), (4)/(5)/(6)/(8) one-off gaps. Definition of done (0 drifts,
+materially above 71/151) still NOT met.
+
 KNOWN DEFECTS, each with the handle that exposed it. In rough value order -- (1), (2) and
 (7) together account for 10 of the 13 false positives AND most of the 80 unparsed windows:
 
@@ -117,7 +148,9 @@ KNOWN DEFECTS, each with the handle that exposed it. In rough value order -- (1)
     writes "At a flat $0.001/row plus a $0.00005 start fee: `handleA` and `handleB`" --
     rate first, handles last. Those handles get the NEXT sentence's figures
     (`brick_joey_yto`) or nothing at all (most of the bare "and" / "," unparsed windows).
-    Fix: when a window parses to nothing, fall back to the list-header clause before it.
+    **FIXED at c4135** (see STATUS AT CYCLE 4135, above, for the two-part fix and the three
+    false positives it took to get there) -- `header_window()` plus a `windows()` off-by-one
+    that turned out to be entangled with this defect's own canonical example.
  4. HISTORICAL GUARD GAPS. Missing "is gone", "had", "has since landed", "cut only their".
     `devilscrapes` says "**no start fee at all** -- the $0.20 start fee published here from
     the 2026-10-03 read is gone as of the 2026-12-04 re-read" and was flagged for the $0.20.
@@ -258,7 +291,8 @@ def strip_historical(window):
 
 
 def windows(text):
-    """[(handle, window)] -- one claim window per backticked full-handle mention.
+    """[(handle, window, start)] -- one claim window per backticked full-handle mention,
+    plus the handle's own start offset (needed by `header_window` below, defect 3).
 
     A window runs from the handle to whichever comes first: the next named handle, or the
     end of the sentence. Sentence end is `. ` NOT preceded by a digit, so "$0.0195" cannot
@@ -268,14 +302,67 @@ def windows(text):
     out = []
     marks = [(m.start(), m.end(), m.group(1)) for m in FULL_HANDLE.finditer(text)
              if cps.is_apify_handle(m.group(1))]
-    for i, (_s, e, handle) in enumerate(marks):
+    for i, (s, e, handle) in enumerate(marks):
         stop = marks[i + 1][0] if i + 1 < len(marks) else len(text)
         w = text[e:stop]
-        cut = re.search(r"(?<=[^\d])\.(?:\s|$)", w)
+        #  The lookbehind below can't evaluate at position 0 of `w` (no preceding char to
+        #  inspect), so a handle immediately followed by ". " (e.g. "`handle`. At a flat
+        #  ...") silently failed to cut there and swallowed the WHOLE next sentence --
+        #  this is exactly the shape that made `brick_joey_yto` read the next list's rate
+        #  (KNOWN DEFECTS 3). Prepend a one-char non-digit sentinel so the lookbehind always
+        #  has something to inspect, including at position 0.
+        cut = re.search(r"(?<=[^\d])\.(?:\s|$)", "\x00" + w)
         if cut:
-            w = w[:cut.start() + 1]
-        out.append((handle, w))
+            w = w[:cut.start()]
+        out.append((handle, w, s))
     return out
+
+
+#  Sentence end, same core rule as windows()'s own cut ("." not preceded by a digit) but
+#  tolerant of a closing bracket/quote/bold-marker riding along before the space -- "...
+#  either way.) Then a cluster..." is still one sentence boundary, not a non-match. Without
+#  this, a search for "the nearest sentence start" silently overruns PAST it into the
+#  previous sentence, which is exactly how an early version of header_window() below once
+#  grabbed an unrelated earlier figure as if it were the current handle's own.
+SENT_END = re.compile(r"(?<=[^\d])\.[)\]\"'*]*\s")
+
+#  A window that is just handle-list glue -- ", ", " and ", "." -- and nothing else. Only
+#  THIS shape is safe to send through header_window below: a handle with its own window
+#  content (even content our patterns fail to parse) must stay UNPARSED rather than borrow
+#  a figure that belongs to a different clause.
+BARE_TAIL = re.compile(r"^[\s,.;]*(?:and\b[\s,.;]*)*$", re.I)
+
+
+#  Defect (3), fix: "At a flat $0.001/row with no start fee: `h1`, `h2` and `h3`." puts the
+#  rate BEFORE the handle list, so windows() -- which only reads forward from each handle --
+#  finds nothing for any of them. When a window is BARE (just list glue, nothing of its own
+#  to fail to parse), look backward from the handle's own start for the list-header clause
+#  instead: the nearest preceding ':' on this line, with the span between that colon and the
+#  handle containing no '$' of its own (so we are not stealing a DIFFERENT handle's own
+#  figure) and no sentence boundary (so we are not reaching into an unrelated earlier list).
+def header_window(text, start, window):
+    """The enumerating clause before `start`, or '' if this isn't a bare handle-list spot."""
+    if not BARE_TAIL.match(window):
+        return ""
+    colon = text.rfind(":", 0, start)
+    if colon == -1:
+        return ""
+    between = text[colon + 1:start]
+    if "$" in between or SENT_END.search(between):
+        return ""
+    sent_start = 0
+    for m in SENT_END.finditer(text[:colon]):
+        sent_start = m.end()
+    hdr = text[sent_start:colon]
+    #  `desastreger` false positive: "... (e.g. `fiveyears/...` at $0.05/row), or are out of
+    #  scope by shape: `desastreger` and ..." is ONE sentence, so SENT_END alone doesn't stop
+    #  at the right place -- it walks back through an earlier sub-clause's own worked example,
+    #  a DIFFERENT rival's rate. A genuine rate-before-list header never names a rival itself
+    #  (the handles are all AFTER the colon); if one shows up in the header span, we have
+    #  crossed into unrelated prose, not found the list's own rate statement.
+    if FULL_HANDLE.search(hdr):
+        return ""
+    return hdr
 
 
 def published(window):
@@ -368,15 +455,23 @@ def check(slug, headers, verbose):
     mentions, checked, historical, unparsed, findings = 0, 0, 0, [], []
     pairs = []
     for ln, line in enumerate(lines, 1):
-        for handle, window in windows(line):
+        for handle, window, start in windows(line):
             mentions += 1
             present, dropped = strip_historical(window)
             claim, _left = published(present)
             if not ({"flat", "tiered", "start_fee"} & set(claim)):
                 if dropped and ({"flat", "tiered", "start_fee"} & set(published(window)[0])):
                     historical += 1          # a real figure, correctly recorded as history
-                else:
-                    unparsed.append((ln, handle, window.strip()[:160]))
+                    continue
+                hdr = header_window(line, start, window)
+                if hdr:
+                    hdr_present, hdr_dropped = strip_historical(hdr)
+                    hdr_claim, _ = published(hdr_present)
+                    if {"flat", "tiered", "start_fee"} & set(hdr_claim):
+                        checked += 1
+                        pairs.append((ln, handle, hdr_claim, line))
+                        continue
+                unparsed.append((ln, handle, window.strip()[:160]))
                 continue
             checked += 1
             pairs.append((ln, handle, claim, line))
