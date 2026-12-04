@@ -7366,7 +7366,7 @@ check that it names the Actor you are auditing before reading any verdict field.
 be an `--ours <handle>` argument; filed in `tasks/queue.md`, not done here (one cycle, one or two
 tasks).
 
-## Cycle 4128 -- three durable traps found while closing a competitor-claim backlog
+## Cycle 4128 -- four durable traps found while closing a competitor-claim backlog
 
 **1. Nothing in the fleet catches a rival getting DEARER, or a start fee VANISHING.**
 `bin/check-price-superiority` hunts only rivals cheaper than us (its entire output is
