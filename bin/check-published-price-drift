@@ -301,6 +301,35 @@ real but sits in a shape `corroborating()` deliberately does not reach, and it i
 thing between this checker and its definition of done. See KNOWN DEFECTS (6) for the two
 mechanisms it needs and why neither was guessed at this cycle.
 
+STATUS AT CYCLE 4147: defect (6) FIXED, both mechanisms, and the checker reaches its
+definition of done -- `clinicaltrials-scraper` is now 0 drifts at 77/151 checked (was 2
+drifts at 76/151). (a) CO-SUBJECT ATTRIBUTION: `corroborating()`'s bare-username match for
+`velvety_bedbug` had nothing of its own (just "`velvety_bedbug` and `fortuitous_pirate/...`
+both cut ..." -- pure list glue before the next backtick), so it gave up instead of reading
+the shared clause that sits AFTER the co-subject. New `CO_SUBJECT` plural marker (both/all
+three/all of them), only consulted when the window IS bare glue, extends the read to that
+clause, bounded by the NEXT handle after it so a third unrelated mention can never leak in.
+(b) ARROW DIRECTION: once reached, "start fee ($0.05 -> $0.005)" still read backwards --
+`strip_historical()`'s generic parenthesised-aside guard treats any `->`/`→` inside parens
+as pure history and deletes the whole thing, right for the common case (current figure
+OUTSIDE parens, stale one parked inside) but backwards here, where the parenthetical is the
+ONLY place either figure appears and the right-hand (newer) side is the one still current.
+New `ARROW_PAREN` + `CUT_VERB` guard in `_paren()`, scoped to an explicit reduction verb
+(cut/lowered/reduced/dropped) within 40 chars before the "(" so the common case and
+MULTI_HOP_ARROW's own forward-reading arrows-in-parens shape are untouched; it rewrites the
+aside to just the new figure rather than deleting it. That rewrite put "fee" BEFORE the
+dollar for the first time, which needed one more `START_FEE` form -- tried PURE WHITESPACE
+between "fee" and "$", nothing looser: a `[^.$]{0,15}` version was measured fleet-wide first
+and refuted (10 new false positives, grabbing the wrong figure out of any nearby list, e.g.
+`felixgoldwin`'s own $0.005 three items after "an Actor-start fee we do not ($0.00005,
+$0.003 and $0.005 respectively)" matched the FIRST figure, a different handle's). The tight
+form cannot reach across words, so it only ever fires on this rewrite's own output. Verified
+fleet-wide `--all` before/after: checked 723->724, unparsed 1540->1539 (the `fortuitous_pirate`
+mirror of the same shape, previously UNPARSED, is now a correctly-verified CHECKED pass),
+historical unchanged at 187, **drifts 209->208 -- the ONLY line that changed anywhere in the
+fleet is `velvety_bedbug` itself, zero new false positives and zero new UNPARSED->DRIFT
+promotions.** This checker's definition of done is now met; no more open defects.
+
 KNOWN DEFECTS, each with the handle that exposed it. In rough value order -- (1), (2) and
 (7) together account for 10 of the 13 false positives AND most of the 80 unparsed windows:
 
@@ -378,27 +407,11 @@ KNOWN DEFECTS, each with the handle that exposed it. In rough value order -- (1)
  6. SUPERSESSION OUTSIDE THE WINDOW. `velvety_bedbug`'s $0.05 start fee is stale where it
     sits but corrected later on the same line ("`velvety_bedbug` and
     `fortuitous_pirate/clinicaltrials-scraper` both cut only their start fee ($0.05 ->
-    $0.005) on 2026-10-13"). **PARTIALLY FIXED at c4144** -- the bare-username half of this
-    defect is now handled by `corroborating()`, which is what closed (8). The header note
-    on this line used to say "three paragraphs later" and prescribe a whole-file scan;
-    both were wrong, measured at c4144 (see STATUS AT CYCLE 4144: this handle appears on
-    exactly one line in the file). `velvety_bedbug` is NOT yet fixed, and needs two
-    mechanisms it would have been guessing to add blind this cycle:
-      (a) CO-SUBJECT ATTRIBUTION. The correcting clause's figure belongs to the handle
-          named AFTER it in a conjoined list ("`A` and `B` both cut ..."), so the bare
-          mention's own window is just list glue (" and ") and parses to nothing. This is
-          the forward mirror of `header_window()`'s backward colon walk, and the plural
-          marker that opens the clause ("both", "all three") is the signal that makes it
-          safe -- but it is a SECOND general mechanism, not a tweak to the first, and
-          deserves its own measured pass with its own fleet-wide false-positive count.
-      (b) ARROW DIRECTION. Even reaching that clause, "start fee ($0.05 -> $0.005)" reads
-          backwards: HISTORICAL treats `->` as a boundary and `strip_historical()` keeps
-          the text BEFORE it, i.e. the STALE $0.05. For a "cut from X to Y" statement the
-          current figure is the arrow's RIGHT side. Note this is the opposite polarity from
-          the `->` handling MULTI_HOP_ARROW (defect 2) added, so it cannot simply reuse it;
-          getting this wrong silently flips a pass and a drift, which is why it wants its
-          own before/after on the 187 historical windows fleet-wide.
-    This is now the ONLY thing standing between the checker and its definition of done.
+    $0.005) on 2026-10-13"). **FULLY FIXED at c4147** -- see STATUS AT CYCLE 4147 for both
+    mechanisms (CO-SUBJECT ATTRIBUTION in `corroborating()`, ARROW DIRECTION in
+    `strip_historical()`'s `_paren()` plus a fifth, tightly-scoped `START_FEE` form) and the
+    fleet-wide before/after that found zero new false positives. This was the last open
+    defect; the checker now meets its definition of done (0 drifts on `clinicaltrials-scraper`).
  7. DELISTING ALREADY DISCLOSED. `crawlerbros`, `entrepreneurial_lens_ehi` and `apex-nexus`
     were flagged HANDLE GONE while the README already documents each as 404 on a stated
     date. `cps.DEAD_DISCLOSED` exists for exactly this and is imported here but never
@@ -599,12 +612,30 @@ START_FEE = [
     re.compile(r"(?:plus|with|and|adds?)\s+a\s+\$([\d.]+)[^.]{0,30}?(?:Actor-)?start(?:up)?\s+fee", re.I),
     re.compile(r"\$([\d.]+)\s+(?:Actor-)?start(?:up)?\s+fee", re.I),
     re.compile(r"(?:Actor-)?start(?:up)?\s+fee\s+of\s+\$([\d.]+)", re.I),
+    #  Defect (6)(b)'s own rewrite in strip_historical() below turns "start fee ($0.05 ->
+    #  $0.005)" into "start fee  $0.005" -- "fee" BEFORE the dollar, nothing recognised by
+    #  the four forms above (all of which need the dollar to precede "fee", or an explicit
+    #  "of"). Deliberately PURE WHITESPACE between "fee" and "$", nothing else -- that is
+    #  exactly what the rewrite produces and nothing a human writer does. A looser version
+    #  tried first (`[^.$]{0,15}` instead of `\s+`) was measured fleet-wide and refuted: it
+    #  grabbed the WRONG figure out of any nearby list, e.g. "an Actor-start fee we do not
+    #  ($0.00005, $0.003 and $0.005 respectively)" -- `felixgoldwin`'s own $0.005 three
+    #  items later -- matched the FIRST ($0.00005, a different handle's) instead, 10 new
+    #  false-positive drifts fleet-wide. This tight form cannot reach across words at all.
+    re.compile(r"(?:Actor-)?start(?:up)?\s+fee\s+\$([\d.]+)", re.I),
 ]
 #  Start fee, explicitly claimed ABSENT. This is a real published claim and the only way to
 #  catch a fee APPEARING, which is otherwise a drift with no number to diff.
 NO_START_FEE = re.compile(r"\b(?:no|without\s+an?|zero)\s+(?:Actor-)?start(?:up)?(?:\s+fee|-fee)"
                           r"|\bno\s+(?:Actor-)?start(?:up)?\s+fee"
                           r"|\bno\s+start\s+fee\s+at\s+all", re.I)
+
+#  Defect (6)(b)'s two guards -- see strip_historical()'s _paren(), above. A parenthetical
+#  that is JUST an arrow between two dollar figures, and a reduction verb reading forward
+#  into it from close by, outside.
+ARROW_PAREN = re.compile(r"^\(\s*\$[\d.]+\s*(?:→|->)\s*\$([\d.]+)\s*\)$")
+CUT_VERB = re.compile(r"\b(?:cut|cutting|lowered|lowering|reduced|reducing|dropped|dropping)\b"
+                      r"[^()]{0,40}$", re.I)
 
 
 def close(a, b):
@@ -624,6 +655,19 @@ def strip_historical(window):
     def _paren(m):
         nonlocal dropped
         inner = m.group(0)
+        #  Defect (6)(b), ARROW DIRECTION. "cut only their start fee ($0.05 -> $0.005)" is
+        #  the opposite shape from the usual historical aside: the parenthetical IS the only
+        #  place either figure appears, and its RIGHT side (after the arrow) is the one still
+        #  current, not the left. Deleting the whole aside (the branch below, which is right
+        #  for the ordinary "current figure stated outside parens, stale one parked inside"
+        #  case) would throw the correction away along with the stale half. Scoped to an
+        #  explicit reduction verb within 40 chars before the "(" so this cannot fire on an
+        #  arrow-ladder sitting inside parens for an unrelated reason (MULTI_HOP_ARROW's own
+        #  shape, defect 2, reads forward with no "cut"/"lowered"/etc. verb anywhere near it).
+        am = ARROW_PAREN.match(inner)
+        if am and CUT_VERB.search(window[:m.start()]):
+            dropped = True
+            return " $" + am.group(1)
         if HISTORICAL.search(inner) and not HISTORICAL_EXEMPT.search(inner):
             dropped = True
             return " "
@@ -751,6 +795,15 @@ def header_window(text, start, window):
 #  a paragraph that is documenting its own correction exactly right still reports as DRIFT.
 BACKTICKED = re.compile(r"`([A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)?)`")
 
+#  Defect (6)(a), CO-SUBJECT ATTRIBUTION. "`A` and `B` both cut only their start fee ..."
+#  names TWO handles as the shared subject of one clause that follows the SECOND one, so
+#  the plural marker right after B is the signal that the clause just past B's own mention
+#  belongs to A too, not only to B. Matched immediately after the next backticked mention
+#  with no sentence boundary first -- an ordinary "`A`, then `B` did something unrelated"
+#  never puts a plural marker right there, so this cannot mistake two independent clauses
+#  for a shared one.
+CO_SUBJECT = re.compile(r"^\s*(?:,\s*)?(?:and\s+)?\b(?:both|all\s+(?:two|three|four)|all\s+of\s+them)\b", re.I)
+
 
 def corroborating(text, handle, own_start, lv):
     """(claim, offset) for a LATER claim about `handle` in this paragraph that AGREES with
@@ -783,7 +836,19 @@ def corroborating(text, handle, own_start, lv):
         if m.start() <= own_start:
             continue
         later = [s for s in marks if s > m.start()]
-        w = text[m.end():later[0] if later else len(text)]
+        end = later[0] if later else len(text)
+        w = text[m.end():end]
+        #  (6)(a): this mention's own window is just list glue -- it has nothing of its own
+        #  to fail to parse because the clause it is subject of sits AFTER the next handle,
+        #  not before it. Look there instead, bounded by the handle AFTER that one so this
+        #  can never read into a third, unrelated handle's own clause.
+        if BARE_TAIL.match(w) and later:
+            nxt = BACKTICKED.match(text, later[0])
+            if nxt:
+                beyond = [s for s in marks if s > later[0]]
+                tail = text[nxt.end():beyond[0] if beyond else len(text)]
+                if CO_SUBJECT.match(tail):
+                    w = tail
         cut = re.search(r"(?<=[^\d])\.(?:\s|$)", "\x00" + w)
         if cut:
             w = w[:cut.start()]
