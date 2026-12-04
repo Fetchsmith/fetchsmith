@@ -1,0 +1,15 @@
+{
+  "cycle": 4173,
+  "actor": "trademark-search-scraper",
+  "own_price": {"handle": "fetchsmith/trademark-search-scraper", "event": "result", "price": 0.002, "start_fee": 0, "tiered": false},
+  "niche_unnamed": {"seen": 1105, "matched": 139, "unnamed": 5, "none": 5, "owner": 0, "truncated_terms": 16},
+  "priced": [
+    {"handle": "vivid_astronaut/trademark-search", "users": 9, "in_scope": true, "events": {"apify-actor-start": {"price": 0.00005, "one_time": true}, "apify-default-dataset-item": {"price": 0.005, "primary": true}}, "verdict": "dearer at every tier"},
+    {"handle": "il-open-data/il-trademarks", "users": 2, "in_scope": true, "events": {"apify-actor-start": {"price": 0.00005, "one_time": true}, "apify-default-dataset-item": {"price": 0.005, "primary": true}}, "verdict": "dearer at every tier"},
+    {"handle": "crawlyth-forge/imdb-people-scraper", "users": 1, "in_scope": false, "reason": "not a trademark product, IMDb celebrity scraper, keyword-overlap false match"},
+    {"handle": "mellowbot/mellow-visual-trademark-watch", "users": 1, "in_scope": true, "events": {"apify-actor-start": {"price": 0.005}, "ip-watch-result": {"price": 0.003, "primary": true}}, "verdict": "dearer at every tier, full event dict read by hand (watch-mode title)"},
+    {"handle": "vesper_studio/eu-trademark-brand-launch-radar", "users": 1, "in_scope": true, "events": {"trademark-record": {"price": 0.01, "primary": true}, "opposition-alert": {"price": 0.015, "primary": false, "mode": "ip_opposition_watch"}, "domain-enriched": {"price": 0.01, "primary": false, "mode": "enrichDomainAndContacts"}}, "verdict": "dearer at base unit alone (5x), full event dict read by hand (watch/radar-mode title)"}
+  ],
+  "automation_lab_recheck": {"handle": "automation-lab/euipo-tmview-trademarks-scraper", "users_old": 111, "users_new": 129, "price_unchanged": true},
+  "verdict": "HOLD $0.002, no start fee"
+}
