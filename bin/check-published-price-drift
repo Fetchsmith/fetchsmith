@@ -215,6 +215,30 @@ fixing multi-hop ladders closes two birds. Definition of done UNCHANGED: 0 drift
 `clinicaltrials-scraper` at coverage materially above 71/151 (69 CHECKED + verified-honest
 UNPARSED, still well above the original baseline).
 
+STATUS AT CYCLE 4141: defect (2) FIXED for its last open sub-case -- the multi-hop arrow
+ladder (`leadgenguy`'s "$0.004 (FREE and BRONZE, unchanged) → $0.0036 (SILVER) → $0.0032
+(GOLD, PLATINUM, DIAMOND)"). `TIERED_RATE` never matched this shape at all (no "down
+to"/"falling to" verb, just repeated arrow hops); added `MULTI_HOP_ARROW`, tried right after
+`TIERED_RATE` in `published()`, requiring the FIRST hop's own label to be FREE (same
+BOTTOM_TIER_LABEL safety rationale as the comment above it) so it cannot grab a MID-ladder
+arrow tail out of a different handle's ladder in the same paragraph -- the fleet writes that
+shape too (`federal-register-scraper`'s "$0.0018 (Silver) → $0.0016" sitting right after
+a FREE-anchored ladder for a different rival). Captures (first, last); middle hops are
+consumed but not read, matching `compare()`'s cheapest/top-tier-only shape. **Net on the
+baseline README: `leadgenguy` moved from UNPARSED to a genuinely CHECKED CLEAN pass (no
+drift -- its published $0.004->$0.0032 matches live); 75->76 checked, 69->68 UNPARSED.**
+Fleet-wide `--all` before/after: checked 722->723, historical 172->187 (+15 -- several
+OTHER actors' own arrow ladders were already being correctly read as historical once
+stripped, but the raw-window reparse that backs the historical-promotion branch in
+`check()` could not previously find a claim in them either; `MULTI_HOP_ARROW` now lets it),
+unparsed 1556->1540 (-16), **drift count unchanged at 210 -- the one fleet-wide invariant
+this change was checked against, and it holds.** Definition of done for
+`clinicaltrials-scraper` UNCHANGED: 0 drifts (currently 2, both pre-existing and unrelated
+-- `velvety_bedbug` defect (6), `trusted_tech_spot` defect (8)). Still open, in priority
+order: **(6)** `velvety_bedbug` (whole-paragraph disclosure, the biggest remaining lever);
+**(8)** `trusted_tech_spot` (scope decision, see KNOWN DEFECTS (8)). Defect (2) is now
+CLOSED -- both its sub-cases (header-carried unit noun, multi-hop ladder) are fixed.
+
 KNOWN DEFECTS, each with the handle that exposed it. In rough value order -- (1), (2) and
 (7) together account for 10 of the 13 false positives AND most of the 80 unparsed windows:
 
@@ -239,10 +263,12 @@ KNOWN DEFECTS, each with the handle that exposed it. In rough value order -- (1)
     widened (falling/dropping/crossing under/sliding), `hipersoft` now parses correctly.
     The unit-noun drop was tried and reverted** -- it let the pattern match a mid-ladder
     pair in 3+-step prose (`ahmed_jasarevic`) as if it were the FREE->top pair, 8 new false
-    positives for 1 fix. Two sub-cases remain open: a header clause that carries the unit
-    noun instead of the tiered clause itself, and multi-hop ladders with two separate
-    "down to"/arrow hops (`leadgenguy`'s "$0.004 (FREE/BRONZE) -> $0.0036 (SILVER) ->
-    $0.0032 (GOLD+)") -- TIERED_RATE only ever captures one hop.
+    positives for 1 fix. The header-carried-unit-noun sub-case stayed open at that point;
+    the second sub-case was multi-hop ladders with two separate "down to"/arrow hops
+    (`leadgenguy`'s "$0.004 (FREE/BRONZE) -> $0.0036 (SILVER) -> $0.0032 (GOLD+)") --
+    `TIERED_RATE` only ever captures one hop. **FIXED at c4141** by adding `MULTI_HOP_ARROW`
+    for the arrow-hop shape specifically (see STATUS AT CYCLE 4141, above) -- `leadgenguy`
+    now parses clean with zero new fleet-wide false positives. Defect (2) is CLOSED.
  3. RATE-BEFORE-HANDLE LISTS. `windows()` only reads text AFTER a handle, but the fleet
     writes "At a flat $0.001/row plus a $0.00005 start fee: `handleA` and `handleB`" --
     rate first, handles last. Those handles get the NEXT sentence's figures
@@ -277,10 +303,11 @@ KNOWN DEFECTS, each with the handle that exposed it. In rough value order -- (1)
     otherwise truncate the window at exactly the wrong point); (c) a new `OWN_PRICE` guard
     rejects "our own $N" the same way `OTHER_SUBJ` rejects a different backticked rival, and
     `FLAT_RATE` was widened to tolerate a backtick around the unit noun ("$0.008 per
-    `result`", backticked because it names the actual Apify event). **`leadgenguy` is NOT
+    `result`", backticked because it names the actual Apify event). **`leadgenguy` was NOT
     fixed by this** -- its confirming sentence uses a two-hop arrow ladder ("$0.004 (FREE/
-    BRONZE) -> $0.0036 (SILVER) -> $0.0032 (GOLD+)"), which is defect (2)'s multi-hop gap,
-    not this one. Before this fix it was a false DRIFT; a guard was added in `check()` so a
+    BRONZE) -> $0.0036 (SILVER) -> $0.0032 (GOLD+)"), which was defect (2)'s multi-hop gap,
+    not this one; that gap is now closed separately, at c4141. Before this fix it was a
+    false DRIFT; a guard was added in `check()` so a
     forward-entry window with no parseable present-tense claim reports UNPARSED rather than
     being silently promoted to HISTORICAL (the generic historical-promotion shortcut would
     otherwise fire, because the discarded PAST sentence still contains a parseable $0.004 --
@@ -371,6 +398,22 @@ FLAT_RATE = re.compile(r"\$([\d.]+)\s*(?:per\s+|/)\s*`?" + UNIT + "`?", re.I)
 TIERED_RATE = re.compile(
     r"\$([\d.]+)[^.]{0,120}?(?:down to|falling to|dropping to|crossing under at|sliding to)"
     r"\s*\$([\d.]+)", re.I)
+
+#  Defect (2)'s other open sub-case: a multi-hop arrow ladder, "$0.004 (FREE and BRONZE,
+#  unchanged) → $0.0036 (SILVER) → $0.0032 (GOLD, PLATINUM, DIAMOND)" (`leadgenguy`).
+#  TIERED_RATE never matches this shape at all -- it has no "down to"/"falling to" verb,
+#  just repeated arrow hops, so every one of these fell through to defect (1)'s unanchored
+#  fallback or UNPARSED. Reuses the same BOTTOM_TIER_LABEL safety the comment above explains
+#  (first hop's own label must be FREE) for the identical reason: the fleet also writes
+#  arrow ladders as a MID-ladder tail on their own, e.g. federal-register-scraper's
+#  "$0.0018 (Silver) → $0.0016" sitting right after a different handle's own FREE-anchored
+#  ladder in the same paragraph -- requiring FREE on the first hop keeps this from grabbing
+#  that tail as if it were the whole ladder. Captures (first value, last value); any hops
+#  in between are consumed but not read, matching compare()'s cheapest/top-tier-only shape.
+MULTI_HOP_ARROW = re.compile(
+    r"\$([\d.]+)\s*\(\s*FREE\b[^)]*\)"
+    r"(?:\s*(?:→|->)\s*\$[\d.]+\s*\([^)]*\))*"
+    r"\s*(?:→|->)\s*\$([\d.]+)\s*\([^)]*\)", re.I)
 
 #  Per-row rate, flat, with the unit noun carried by the PARAGRAPH rather than the figure:
 #  "with `smilemask/clinical-trials-search` at a flat $0.0018 — all dearer than us". The
@@ -651,6 +694,11 @@ def published(window, forward=True):
         labelled = BOTTOM_TIER_LABEL.match(text, m.end(1))
         if not (unit_near or labelled):
             continue
+        if not _ok(m):
+            continue
+        claim["tiered"] = (float(m.group(1)), float(m.group(2)))
+        return claim, text
+    for m in MULTI_HOP_ARROW.finditer(text):
         if not _ok(m):
             continue
         claim["tiered"] = (float(m.group(1)), float(m.group(2)))
