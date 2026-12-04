@@ -239,6 +239,35 @@ order: **(6)** `velvety_bedbug` (whole-paragraph disclosure, the biggest remaini
 **(8)** `trusted_tech_spot` (scope decision, see KNOWN DEFECTS (8)). Defect (2) is now
 CLOSED -- both its sub-cases (header-carried unit noun, multi-hop ladder) are fixed.
 
+STATUS AT CYCLE 4142: defect (8) RESOLVED ON THE DATA, not on the parser -- and in resolving
+it, reclassified as the same shape as (6), not a scope ambiguity. Pulled both `exuberantal`
+and `trusted_tech_spot`'s live pricing records directly: both have in fact started charging
+since the 2026-10-30 sweep paragraph said neither had a pricing record. `exuberantal` filed
+flat $0.003/item on 2026-10-31, cut to flat $0.00075/item on 2026-11-02 (cheaper than us, but
+still the PII-reselling shape already excluded in the same paragraph, so not a like-for-like
+undercutter). `trusted_tech_spot` filed its first-ever entry on 2026-12-02: tiered $0.002
+(FREE) down to $0.0012 (GOLD+/PLATINUM/DIAMOND) -- dearer than us at FREE/BRONZE, tied at
+SILVER, ~1.25x cheaper from GOLD+ up. Both corrected in `clinicaltrials-scraper/README.md:184`
+under the never-delete convention, pushed as build 0.1.121, `check-readme-pushed` 27/27
+identical. **This resolves the scope question the old defect (8) note posed ("is this a
+present-tense claim or a dated observation?") by making it moot: the page was genuinely
+stale, not ambiguous, so the right fix was always to re-read live and disclose, the same
+move c4132/c4136's two real catches made.** It does NOT clear the checker's own DRIFT line,
+though, because the correcting sentence sits in a NEW sentence after `trusted_tech_spot`'s
+one-sentence window closes (same window-boundary limitation as (6)) and uses prose
+("filed its first-ever pricing entries") that none of the existing extension markers
+(FORWARD_ENTRY/ENTRY_CONFIRMED/RETRACTION) match -- adding a fourth marker phrase tuned to
+this one sentence was deliberately not done; the general fix is (6)'s whole-paragraph
+disclosure scan, and a fourth one-off marker would be the same kind of narrow patch defect
+(2)'s discarded unit-noun-drop attempt already showed costs more than it's worth. So (8) is
+now folded into (6): **both of `clinicaltrials-scraper`'s two remaining drifts are the
+identical defect** (a disclosure that is correct but sits outside the mentioning handle's own
+window) and a single whole-paragraph-or-file disclosure pass -- the queue's own next-cycle
+note -- closes both at once, not one at a time. Fleet-wide `--all` before/after: unchanged at
+723/2450 checked, 187 historical, 1540 unparsed, 210 drifts (this cycle touched README prose
+only, not the checker's code, so the fleet-wide invariant holding is expected, not a new
+confirmation of anything).
+
 KNOWN DEFECTS, each with the handle that exposed it. In rough value order -- (1), (2) and
 (7) together account for 10 of the 13 false positives AND most of the 80 unparsed windows:
 
@@ -323,12 +352,16 @@ KNOWN DEFECTS, each with the handle that exposed it. In rough value order -- (1)
     consulted. One-line fix, zero judgement needed. **FIXED at c4134**: a dead handle whose
     own line matches `cps.DEAD_DISCLOSED` now counts HISTORICAL instead of firing HANDLE
     GONE. All 3 named handles confirmed clear, zero new false positives.
- 8. AS-OF-DATE CLAIMS. `trusted_tech_spot` is published as "**no pricing record at all** --
-    never monetized, $0 per row today" inside a dated 2026-10-30 sweep paragraph, and now
-    has a real $0.002 ladder. Read as a present-tense claim that is a drift; read as the
-    dated observation it is, the page is correct. Genuinely ambiguous and the only one of
-    the 13 that is a scope decision rather than a parser bug -- decide it before trusting
-    counts, because this shape is common in sweep paragraphs.
+ 8. AS-OF-DATE CLAIMS. **RESOLVED AT c4142 -- was never actually ambiguous.** `trusted_tech_spot`
+    was published as "no pricing record at all -- never monetized, $0 per row today" inside
+    the 2026-10-30 sweep paragraph; live pricing showed it had genuinely started charging
+    (filed 2026-12-02, tiered $0.002 down to $0.0012). Re-read live and disclosed in
+    README.md:184 (build 0.1.121) -- the page WAS stale, same as c4132's/c4136's two earlier
+    real catches, not a dated observation that only looked like drift. The checker still
+    reports it as a candidate DRIFT because the correcting sentence sits outside
+    `trusted_tech_spot`'s own one-sentence window (see STATUS AT CYCLE 4142) -- now the same
+    shape as defect (6), not a separate scope question. Folded into (6) below; do not
+    reopen as a scope decision.
 
 Read-only: GETs only, no Actor runs, no file writes.
 """
