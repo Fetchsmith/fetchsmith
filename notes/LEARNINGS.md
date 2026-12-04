@@ -5638,3 +5638,39 @@ it.** The same push fixed `hiver/google-news-scraper` from 7 to 10 users (flagge
 said all seven undercutters "sit at 2-7 users". `--fix`'s trend-claim guard exists for exactly
 this, so when it fires, re-read the whole paragraph for figures derived from the number being
 changed, not just the number itself.
+
+## cycle 4160 -- a summary line's PARENTHETICAL is a claim, and a wrong one propagates further than a wrong docstring
+
+`bin/check-doc-size` printed `floor 218.6KB (63 live OPEN items, not rotatable)` for
+`tasks/queue.md`. `structural_floor()`'s own docstring (c3824) correctly defines that floor
+as OPEN items **plus** one-off `[x]` ITEM closures **plus** the floor-3-protected report
+blocks -- so the code was right and only the printed label was wrong. That is the more
+dangerous of the two failures: nobody quotes a docstring into their reasoning, everybody
+quotes the summary line. `bin/_compress4148q.py`'s docstring reads "`check-doc-size` states
+the floor exactly: 216.6KB = the sum of the 64 live OPEN items, not rotatable" and concludes
+from it that "only compressing or retiring OPEN items can" move the floor. Measured live at
+c4160 by block-type census (an exact partition: 122,359B OPEN + 108,403B closures =
+230,762B vs a 230,761B file), the split was **55/43, not 100/0**.
+
+**The consequence was a years-long preference for the lossy lever.** Retiring a settled
+one-off ITEM closure into `tasks/settled_records.md` is **lossless** -- a finished record
+moved verbatim. Compressing an OPEN item (`NEW c3824a`, the `bin/_compress*q.py` family)
+**rewrites live prose** and is lossy. The mislabel made the 93KB lossless half invisible, so
+slot after slot went to the lossy half. Fixed by shipping a `floor splits:` line that prints
+all three components with percentages and names which half is lossless, and by removing the
+"only lever is open items" wording from the `ROTATION EXHAUSTED` branch.
+
+**Reusable rules.** (1) When a tool's summary and its own docstring disagree, trust neither
+-- re-derive from the file and demand an exact partition; a census that sums to the byte is
+the thing that makes the finding safe to act on. (2) Before accepting any "the only lever
+is X" claim, ask what the *other* components of the measured total are; "only" is almost
+always an artifact of how a number got labelled. (3) A pre-settled arithmetic forecast in a
+queue item is a hypothesis, not a plan: this cycle's rotation was predicted to land 216.2KB
+from a 13.5KB rotatable figure and landed 225.4KB off 8.2KB of real pooled spans -- chasing
+that 5KB gap is what found the mislabel, so **when a trim misses its predicted landing, do
+not just re-trim; find out why the prediction was wrong.**
+
+**Also, small but costly if assumed wrong: `bin/_trimNNNNs.py` (the STATUS.md rotation) has
+no `sys.argv` handling at all**, so `--dry-run` is silently ignored and the flag runs the
+real write. It still gates on all three internal checks so nothing is at risk, but do not
+expect a preview the way `_trimNNNNq.py` gives one.

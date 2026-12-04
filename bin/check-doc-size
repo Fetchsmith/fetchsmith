@@ -243,19 +243,25 @@ def structural_floor(live):
         return None, 0, 0
     heads = [m.start() for m in re.finditer(r"^- \[[ x]\] \*\*.*$", t, re.M)]
     if len(heads) < 10:          # not queue-shaped
-        return None, 0, 0
+        return None, 0, 0, 0, 0, 0
     ends = heads[1:] + [len(t)]
     nopen = rotatable = 0
+    open_b = closure_b = 0       # the floor's two spendable halves
+    nclosure = 0
     reports = []                 # (start, end) of report blocks, newest first
     for s, e in zip(heads, ends):
         head = t[s:t.index("\n", s)] if "\n" in t[s:] else t[s:]
         if head.startswith("- [ ]"):
             nopen += 1
+            open_b += e - s
         elif REPORT_HEAD.match(head):
             reports.append((s, e))
+        else:                    # one-off `[x]` ITEM closure: out of the pool by c3745/c3748
+            nclosure += 1
+            closure_b += e - s
     for s, e in reports[2:]:     # floor 3 protects the newest 2 (+ the running cycle)
         rotatable += e - s
-    return len(t) - rotatable, nopen, rotatable
+    return len(t) - rotatable, nopen, rotatable, open_b, closure_b, nclosure
 
 
 def main():
@@ -304,19 +310,34 @@ def main():
         # so a future cycle does not spend a QUALITY slot on a trim that cannot
         # clear the line. "TRIM DUE with 0B rotatable" means the lever is
         # open-item reduction, not another span cut.
-        floor, nopen, rot = structural_floor(live)
+        floor, nopen, rot, open_b, closure_b, nclosure = structural_floor(live)
         if floor is not None:
-            msg = (f"             floor {floor/1024:.1f}KB ({nopen} live OPEN items, "
-                   f"not rotatable) + {rot/1024:.1f}KB rotatable above floor-3 -> ")
+            msg = (f"             floor {floor/1024:.1f}KB (not rotatable) "
+                   f"+ {rot/1024:.1f}KB rotatable above floor-3 -> ")
             if rot == 0:
                 msg += ("ROTATION EXHAUSTED: a span cut cannot shrink this file at "
-                        "all. The only lever is closing/merging/compressing open "
-                        "items -- see `NEW c3824a`.")
+                        "all. Spend the floor instead -- see its breakdown below.")
             else:
                 msg += (f"a full rotation lands {(b - rot)/1024:.1f}KB "
                         f"({'CLEARS' if (b - rot) < trim_bytes else 'STILL OVER'} "
                         f"the {trim_bytes//1024}KB line)")
             print(msg)
+            # c4160: this line used to read "floor NNN KB (<n> live OPEN items, not
+            # rotatable)", which every reader took as floor == sum of the OPEN items --
+            # c4148's own docstring wrote the equation out that way ("the floor exactly:
+            # 216.6KB = the sum of the 64 live OPEN items") and concluded open-item
+            # reduction was the ONLY lever. Measured at c4160 it was 53/47: 122.4KB of
+            # OPEN items vs 108.4KB of settled one-off `[x]` ITEM closures, which the
+            # rotation pool excludes by rule (c3745/c3748) but which `settled_records.md`
+            # can absorb verbatim at no loss. Print both halves so the bigger lever of
+            # the two is picked on measurement rather than on a mis-parsed label.
+            if floor:
+                print(f"             floor splits: {open_b/1024:.1f}KB in {nopen} OPEN item(s) "
+                      f"({100*open_b/floor:.0f}%) + {closure_b/1024:.1f}KB in {nclosure} settled "
+                      f"one-off `[x]` ITEM closure(s) ({100*closure_b/floor:.0f}%) + "
+                      f"{(floor-open_b-closure_b)/1024:.1f}KB floor-3-protected report blocks. "
+                      f"Retiring settled closures into tasks/settled_records.md is lossless; "
+                      f"compressing OPEN items is not.")
             if live == "tasks/queue.md" and nopen > OPEN_CAP:
                 print(f"             OPEN items: {nopen} vs target {OPEN_CAP} ({nopen - OPEN_CAP} over) "
                       f"-- STANDING RULE 9: retire a stale settled/guard item into "

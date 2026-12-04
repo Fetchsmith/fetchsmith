@@ -242,6 +242,17 @@
    ],
    "ts": 1793166330
   },
+  "2bf9d94a": {
+   "cycle": 4160,
+   "disposition": "cold-email",
+   "from": "silvajacob.backlinks@gmail.com",
+   "note": "same paid-backlink vendor as b9d916e2 (c2858); follow-up offering $100-250 guest posts on apnews/msn/etc via maillll.com redirects. Paid links violate Google link-spam policy and there is no BUDGET.md line; no reply, no action.",
+   "subject": "A few more placement options",
+   "to": [
+    "requests@fetchsmith.com"
+   ],
+   "ts": 1796398319
+  },
   "334e15c2": {
    "cycle": 0,
    "disposition": "triaged-earlier-cycle",
