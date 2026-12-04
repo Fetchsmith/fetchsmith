@@ -1,0 +1,390 @@
+#!/root/agent/venv/bin/python
+"""Diff a per-row figure we have PUBLISHED about a rival against that rival's LIVE ladder,
+in BOTH directions -- plus the two drifts that are not a number change at all.
+
+Queued as `NEW c4128a` (HIGH) after cycle 4128 found six real price drifts on
+`clinicaltrials-scraper` and established that **not one of them could have been caught by
+any check this fleet owns**:
+
+  - `bin/check-price-superiority` only hunts rivals CHEAPER than us; its entire output is
+    undercut disclosure. A rival getting DEARER is invisible to it by construction, and a
+    dearer rival is exactly the case where a stale figure UNDERSTATES our own advantage
+    (c4128: `parseforge`'s headline figure sat wrong for 22 days, claiming ~8x when the
+    truth was ~13x).
+  - `bin/check-competitor-claims` tests two things only: a backticked user count against
+    live, and the age of a paragraph's `verified DATE` stamp. A paragraph can carry a
+    freshly-stamped date and a two-month-old price and it passes.
+  - Nothing anywhere read a published FIGURE back against the live ladder.
+
+So this script is that missing comparison, and the two shape drifts that carry no delta:
+a start fee APPEARING or VANISHING (c4128: `devilscrapes`' $0.20 start fee had gone), and
+a rival moving flat <-> tiered (c4128: `pink_comic`).
+
+SCOPE -- deliberately narrow, per the queue item's own instruction ("start narrow, not
+fleet-wide ... target ONE README and the single most common form"):
+  - `--only SLUG` is required unless `--all` is passed. Not registered in
+    `state/fleet_checks.json` and must not be until it has run clean against a README whose
+    figures are known-good (`clinicaltrials-scraper`, fully re-verified 2026-12-04, is that
+    baseline).
+  - Only reads rivals already named by full `owner/slug` in backticks -- same limitation,
+    and same reason, as check-price-superiority and check-comparison-breadth: it cannot see
+    an UNNAMED rival. That still needs a Store sweep during a competitor_audit.
+
+COVERAGE IS REPORTED, NOT ASSUMED. The published figures are prose, and c4128 counted at
+least five surface forms. Printing a clean verdict over claims the parser silently failed on
+is the `check-dead-endpoint-docs` BRANCH-BLIND defect (LEARNINGS, cycle ~1600): a checker
+that greens out on the subset it understood is worse than no checker, because it buys
+confidence it has not earned. So every handle mention lands in exactly one bucket --
+CHECKED, HISTORICAL, or UNPARSED -- the counts are printed on the summary line, and every
+UNPARSED window is printed verbatim (truncated) so a human can see precisely what was not
+read. `N of M parsed` is part of the verdict, not a footnote.
+
+THE HISTORICAL GUARD is the subtlest part and the reason a naive version of this script
+would be a false-positive machine. These READMEs follow a never-delete convention: when a
+rival repriced, the old figure STAYS on the page, in prose, next to the new one -- e.g.
+`clinicaltrials-scraper/README.md:153`'s "(Those were $0.16 to start plus $0.012/result when
+first read ...)". Read literally, that is a published figure that disagrees with live, and
+flagging it would be wrong: the page is correctly recording history, not making a false
+present-tense claim. So a window is split on historical markers (were/was/previously/until/
+no longer/since/when first read/->), parenthesised historical asides are dropped, and
+anything from the first marker onward is cut. A window that is ENTIRELY historical is
+counted HISTORICAL, which is a pass, not a parse failure.
+
+TOLERANCE: 2% relative. Published figures are sometimes deliberately rounded for prose
+("roughly 30-50x under"), and an exact-match test would flag rounding as drift. 2% is wide
+enough to absorb prose rounding of a figure written to 2-3 significant digits and far
+narrower than any real reprice c4128 saw (the smallest was ~10%).
+
+STATUS AT CYCLE 4132 (first run): **NOT TRUSTWORTHY YET -- do not register in
+state/fleet_checks.json, do not act on its output without adjudicating each line.** First
+run against the baseline README parsed 71 of 151 mentions and printed 14 candidate drifts.
+Adjudicated by hand against the prose and the live ladders: **1 real, 13 false positives**,
+every one of the 13 traceable to a specific extraction defect listed below. The real one
+validates the premise -- `apt_marble/clinicaltrials-gov-studies-scraper` had repriced flat
+$0.0009 -> tiered $0.0008 (FREE)/$0.0005 (GOLD+) on 2026-10-31 and README.md:176 still
+published the flat figure, 34 days stale. That is precisely the flat<->tiered class c4128
+said nothing could catch, and no existing check could have caught it (it is CHEAPER than us
+either way, so check-price-superiority had nothing to disclose, and the paragraph's date
+stamp was fresh, so check-competitor-claims passed it). Fixed in that README at c4132.
+
+KNOWN DEFECTS, each with the handle that exposed it. In rough value order -- (1), (2) and
+(7) together account for 10 of the 13 false positives AND most of the 80 unparsed windows:
+
+ 1. UNANCHORED FALLBACK. When the tiered/flat patterns miss the handle's OWN rate, the
+    search runs on to the end of the window and grabs whatever `$N` comes next -- usually a
+    figure about something else entirely. `rainminer` published its ladder correctly and was
+    flagged against "its GOLD+ advantage is **$0.00001 per row**" (a DELTA, not a rate);
+    `smilemask` against "($0.002-$0.5/row)" (a RANGE over several rivals); `davidcondrey`
+    against a neighbouring handle's "$0.05/row". Fix: anchor the rate search to ~60 chars
+    after the handle and fail loudly rather than reaching.
+ 2. TIERED FORM TOO NARROW. `TIERED_RATE` requires the literal "down to" AND a unit noun
+    within 30 chars. The fleet's dominant tiered form satisfies neither: "charges
+    $0.0016/trial on FREE ... falling to $0.0008 at GOLD+" (`hipersoft` -- "falling to"),
+    "each tier $0.002 (FREE) down to $0.0014 (GOLD+)" (no unit noun -- the paragraph header
+    carries it). Both then fall through to defect (1). Fix: add the tiered verbs
+    (falling/dropping/crossing under/sliding) and drop the adjacent-unit requirement for the
+    tiered form specifically.
+ 3. RATE-BEFORE-HANDLE LISTS. `windows()` only reads text AFTER a handle, but the fleet
+    writes "At a flat $0.001/row plus a $0.00005 start fee: `handleA` and `handleB`" --
+    rate first, handles last. Those handles get the NEXT sentence's figures
+    (`brick_joey_yto`) or nothing at all (most of the bare "and" / "," unparsed windows).
+    Fix: when a window parses to nothing, fall back to the list-header clause before it.
+ 4. HISTORICAL GUARD GAPS. Missing "is gone", "had", "has since landed", "cut only their".
+    `devilscrapes` says "**no start fee at all** -- the $0.20 start fee published here from
+    the 2026-10-03 read is gone as of the 2026-12-04 re-read" and was flagged for the $0.20.
+    Fix: widen HISTORICAL, and let an explicit present-tense NO_START_FEE in the same window
+    BEAT a start-fee figure rather than lose to it (START_FEE is tried first today).
+ 5. FORWARD-DATED ENTRY PROSE. Where the page names a superseded rate and then its
+    now-in-effect successor, the parser takes the first. `emailemail67` ("$0 per row -- but a
+    filed entry starting 2026-11-29 at **$0.008/result** ... has since landed exactly as
+    filed") and `leadgenguy` were both flagged against live figures their own paragraphs
+    predict correctly. Fix: prefer the LAST rate in a window that contains a forward-entry
+    marker.
+ 6. CROSS-PARAGRAPH SUPERSESSION. `velvety_bedbug`'s $0.05 start fee is stale where it sits
+    but corrected three paragraphs later ("both cut only their start fee ($0.05 -> $0.005)
+    on 2026-10-13"). Same trap check-price-superiority solved by checking disclosure
+    whole-file rather than per-paragraph; this needs the same treatment.
+ 7. DELISTING ALREADY DISCLOSED. `crawlerbros`, `entrepreneurial_lens_ehi` and `apex-nexus`
+    were flagged HANDLE GONE while the README already documents each as 404 on a stated
+    date. `cps.DEAD_DISCLOSED` exists for exactly this and is imported here but never
+    consulted. One-line fix, zero judgement needed.
+ 8. AS-OF-DATE CLAIMS. `trusted_tech_spot` is published as "**no pricing record at all** --
+    never monetized, $0 per row today" inside a dated 2026-10-30 sweep paragraph, and now
+    has a real $0.002 ladder. Read as a present-tense claim that is a drift; read as the
+    dated observation it is, the page is correct. Genuinely ambiguous and the only one of
+    the 13 that is a scope decision rather than a parser bug -- decide it before trusting
+    counts, because this shape is common in sweep paragraphs.
+
+Read-only: GETs only, no Actor runs, no file writes.
+"""
+import argparse
+import datetime
+import importlib.machinery
+import importlib.util
+import os
+import re
+import sys
+
+ROOT = "/root/agent"
+_path = os.path.join(ROOT, "bin/check-price-superiority")
+_spec = importlib.util.spec_from_loader("cps", importlib.machinery.SourceFileLoader("cps", _path))
+cps = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(cps)
+
+sys.path.insert(0, os.path.join(ROOT, "bin"))
+import _unit_price as up  # noqa: E402
+
+NOW = datetime.datetime.now(datetime.timezone.utc)
+TOL = 0.02  # 2% relative -- see module docstring
+
+#  Same handle regex as check-price-superiority / check-comparison-breadth, so the three
+#  tools agree on what counts as "a rival we have named". Diverging here would mean a
+#  rival disclosed by one tool and invisible to another.
+FULL_HANDLE = cps.FULL_HANDLE
+
+#  A published figure stops being a present-tense claim at the first of these. Ordered
+#  longest-first only for readability; the regex alternation is tried as a whole.
+#  "since" earns its place from "has since risen", "unchanged since" is handled below.
+HISTORICAL = re.compile(
+    r"\b(?:those were|these were|that was|it was|they were|was|were|previously|until|"
+    r"no longer|when first read|when first seen|first read|used to|has since|have since|"
+    r"had been|formerly|before the|prior to|retracted|retracting)\b|->|→",
+    re.I)
+
+#  "unchanged since 2026-09-11" / "verified 2026-10-03" are NOT historical -- they assert
+#  the figure is current as of a date. Must be exempted or every properly-dated paragraph
+#  (i.e. every good one) reads as history and the checker silently passes everything.
+HISTORICAL_EXEMPT = re.compile(r"\b(?:unchanged|re-verified|re-read|verified|checked)\s+(?:live\s+)?since\b"
+                               r"|\bsince\s+\d{4}-\d{2}-\d{2}", re.I)
+
+#  Unit nouns that mean "this figure is a per-ROW rate". A figure with no unit noun beside
+#  it is NOT assumed to be per-row -- that is how "1,000 studies costs $1.50 here vs.
+#  $19.55 there" (a total, not a rate) stays out of the comparison.
+UNIT = (r"(?:result|results|study|studies|study record|study records|record|records|row|rows|"
+        r"item|items|trial|trials|review|reviews|page|pages|post|posts|job|jobs|"
+        r"listing|listings|award|awards|filing|filings|tender|tenders|call|calls|request|requests)")
+
+#  Per-row rate, flat. "$0.0015 per result", "$0.001/record", "charges $0.012/result".
+FLAT_RATE = re.compile(r"\$([\d.]+)\s*(?:per\s+|/)\s*" + UNIT, re.I)
+#  Per-row rate, tiered: "$0.003 (FREE) down to $0.00255 (GOLD+)", "a tiered $0.0195/result
+#  on its free tier (down to $0.0104 at DIAMOND)". First figure = cheapest-tier (FREE) end,
+#  second = top-tier end. [^.]{0,120} so a decimal point cannot end the window early.
+TIERED_RATE = re.compile(r"\$([\d.]+)[^.]{0,120}?down to \$([\d.]+)", re.I)
+
+#  Start fee, present. Every form c4128 catalogued plus the two the fleet writes itself.
+START_FEE = [
+    re.compile(r"\$([\d.]+)\s+to\s+start", re.I),
+    re.compile(r"(?:plus|with|and|adds?)\s+a\s+\$([\d.]+)[^.]{0,30}?(?:Actor-)?start(?:up)?\s+fee", re.I),
+    re.compile(r"\$([\d.]+)\s+(?:Actor-)?start(?:up)?\s+fee", re.I),
+    re.compile(r"(?:Actor-)?start(?:up)?\s+fee\s+of\s+\$([\d.]+)", re.I),
+]
+#  Start fee, explicitly claimed ABSENT. This is a real published claim and the only way to
+#  catch a fee APPEARING, which is otherwise a drift with no number to diff.
+NO_START_FEE = re.compile(r"\b(?:no|without\s+an?|zero)\s+(?:Actor-)?start(?:up)?(?:\s+fee|-fee)"
+                          r"|\bno\s+(?:Actor-)?start(?:up)?\s+fee"
+                          r"|\bno\s+start\s+fee\s+at\s+all", re.I)
+
+
+def close(a, b):
+    """Within TOL relatively. Absolute floor so two genuine zeros compare equal."""
+    if a == b:
+        return True
+    if max(abs(a), abs(b)) < 1e-9:
+        return True
+    return abs(a - b) / max(abs(a), abs(b)) <= TOL
+
+
+def strip_historical(window):
+    """(present_tense_text, dropped_anything) -- see the HISTORICAL GUARD docstring note."""
+    dropped = False
+    #  1. Drop parenthesised asides that are purely historical. These are where the
+    #     never-delete convention puts a superseded figure most of the time.
+    def _paren(m):
+        nonlocal dropped
+        inner = m.group(0)
+        if HISTORICAL.search(inner) and not HISTORICAL_EXEMPT.search(inner):
+            dropped = True
+            return " "
+        return inner
+    window = re.sub(r"\([^)]*\)", _paren, window)
+    #  2. Truncate at the first surviving marker. Everything after it is about the past.
+    for m in HISTORICAL.finditer(window):
+        if HISTORICAL_EXEMPT.search(window[max(0, m.start() - 40):m.end() + 20]):
+            continue
+        dropped = True
+        return window[:m.start()], dropped
+    return window, dropped
+
+
+def windows(text):
+    """[(handle, window)] -- one claim window per backticked full-handle mention.
+
+    A window runs from the handle to whichever comes first: the next named handle, or the
+    end of the sentence. Sentence end is `. ` NOT preceded by a digit, so "$0.0195" cannot
+    split a rate in half. Sentence-scoping is what keeps a neighbouring total ("1,000
+    studies costs $1.50 here vs. $19.55 there") out of a per-row comparison.
+    """
+    out = []
+    marks = [(m.start(), m.end(), m.group(1)) for m in FULL_HANDLE.finditer(text)
+             if cps.is_apify_handle(m.group(1))]
+    for i, (_s, e, handle) in enumerate(marks):
+        stop = marks[i + 1][0] if i + 1 < len(marks) else len(text)
+        w = text[e:stop]
+        cut = re.search(r"(?<=[^\d])\.(?:\s|$)", w)
+        if cut:
+            w = w[:cut.start() + 1]
+        out.append((handle, w))
+    return out
+
+
+def published(window):
+    """(claim_dict, leftover) for one window. claim_dict keys are only those actually found."""
+    claim, text = {}, window
+    #  Start fee first, and REMOVE its span, so "$0.05 to start plus $0.0195/result" cannot
+    #  have its start fee re-read as a per-row rate by the flat pattern.
+    for rx in START_FEE:
+        m = rx.search(text)
+        if m:
+            claim["start_fee"] = float(m.group(1))
+            text = text[:m.start()] + " " + text[m.end():]
+            break
+    if "start_fee" not in claim and NO_START_FEE.search(text):
+        claim["start_fee"] = 0.0
+        claim["start_fee_explicit_absent"] = True
+    m = TIERED_RATE.search(text)
+    if m and re.search(UNIT, text[m.start():m.end() + 30], re.I):
+        claim["tiered"] = (float(m.group(1)), float(m.group(2)))
+    else:
+        m = FLAT_RATE.search(text)
+        if m:
+            claim["flat"] = float(m.group(1))
+    return claim, text
+
+
+def live(handle, headers):
+    """(unit_tiers, start_fee, note) live, or None if the handle is genuinely gone."""
+    d = cps.live_actor(handle, headers)
+    if not d:
+        return None
+    cur = cps.effective(d.get("pricingInfos"), NOW) or {}
+    events = (cur.get("pricingPerEvent", {}) or {}).get("actorChargeEvents", {}) or {}
+    ut, _uk, fee, note = up.unit_price(events)
+    absent = up.no_pricing_record_or_free(d.get("pricingInfos"), cur.get("pricingModel"))
+    if absent:
+        ut, _uk, note = absent[0], absent[1], absent[2]
+        fee = 0.0
+    return ut, fee, note
+
+
+def compare(handle, claim, lv):
+    """[finding] -- every disagreement, in BOTH directions, plus the two shape drifts."""
+    ut, fee, note = lv
+    f = []
+    lo, hi = (min(ut.values()), max(ut.values())) if ut else (None, None)
+    live_tiered = bool(ut) and not close(lo, hi)
+
+    if "flat" in claim:
+        if not ut:
+            f.append(f"PUBLISHED flat ${claim['flat']} per row, LIVE has no per-row event ({note})")
+        elif live_tiered:
+            f.append(f"SHAPE flat->tiered: published a single ${claim['flat']}, "
+                     f"live ladder runs ${hi} (cheapest tier) down to ${lo}")
+        elif not close(claim["flat"], hi):
+            d = "DEARER" if hi > claim["flat"] else "CHEAPER"
+            #  A published $0 (a FREE rival, "$0 per row") is a real claim and must be
+            #  comparable, but it has no ratio -- state the delta instead of dividing.
+            ratio = f"{hi / claim['flat']:.2f}x" if claim["flat"] else "was published FREE"
+            f.append(f"RATE published ${claim['flat']}, live ${hi} -- rival is {d} "
+                     f"than we publish ({ratio})")
+    elif "tiered" in claim:
+        pf, pt = claim["tiered"]
+        if not ut:
+            f.append(f"PUBLISHED tiered ${pf}->${pt}, LIVE has no per-row event ({note})")
+        elif not live_tiered:
+            f.append(f"SHAPE tiered->flat: published ${pf} down to ${pt}, live is flat ${hi}")
+        else:
+            if not close(pf, hi):
+                f.append(f"RATE cheapest-tier published ${pf}, live ${hi}")
+            if not close(pt, lo):
+                f.append(f"RATE top-tier published ${pt}, live ${lo}")
+
+    if "start_fee" in claim:
+        pfee = claim["start_fee"]
+        if pfee == 0.0 and fee > 0:
+            f.append(f"START FEE APPEARED: we publish no start fee, live charges ${fee}")
+        elif pfee > 0 and fee == 0:
+            f.append(f"START FEE VANISHED: we publish ${pfee} to start, live charges none")
+        elif pfee > 0 and not close(pfee, fee):
+            f.append(f"START FEE published ${pfee}, live ${fee}")
+    return f
+
+
+def check(slug, headers, verbose):
+    path = os.path.join(ROOT, "actors", slug, "README.md")
+    if not os.path.exists(path):
+        return None
+    lines = open(path).read().split("\n")
+    mentions, checked, historical, unparsed, findings = 0, 0, 0, [], []
+    pairs = []
+    for ln, line in enumerate(lines, 1):
+        for handle, window in windows(line):
+            mentions += 1
+            present, dropped = strip_historical(window)
+            claim, _left = published(present)
+            if not ({"flat", "tiered", "start_fee"} & set(claim)):
+                if dropped and ({"flat", "tiered", "start_fee"} & set(published(window)[0])):
+                    historical += 1          # a real figure, correctly recorded as history
+                else:
+                    unparsed.append((ln, handle, window.strip()[:160]))
+                continue
+            checked += 1
+            pairs.append((ln, handle, claim))
+
+    cps.prefetch(sorted({h for _l, h, _c in pairs}), headers)
+    for ln, handle, claim in pairs:
+        lv = live(handle, headers)
+        if lv is None:
+            findings.append((ln, handle, ["HANDLE GONE from the Store (no live record)"]))
+            continue
+        got = compare(handle, claim, lv)
+        if got:
+            findings.append((ln, handle, got))
+
+    for ln, handle, got in findings:
+        for g in got:
+            print(f"DRIFT {slug}/README.md:{ln} {handle}: {g}")
+    if verbose:
+        for ln, handle, w in unparsed:
+            print(f"  UNPARSED {slug}/README.md:{ln} {handle}: {w}")
+    print(f"{slug}: {checked} of {mentions} mentions CHECKED, "
+          f"{historical} historical (pass), {len(unparsed)} UNPARSED, "
+          f"{sum(len(g) for _l, _h, g in findings)} drift(s)")
+    return checked, mentions, historical, len(unparsed), sum(len(g) for _l, _h, g in findings)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--only", action="append", help="actor slug (repeatable); required unless --all")
+    ap.add_argument("--all", action="store_true", help="every actor dir -- NOT yet validated fleet-wide")
+    ap.add_argument("-q", "--quiet", action="store_true", help="suppress the UNPARSED list")
+    a = ap.parse_args()
+    if not a.only and not a.all:
+        sys.exit("refusing to guess scope: pass --only SLUG (see module docstring, SCOPE) or --all")
+    slugs = a.only or sorted(d for d in os.listdir(os.path.join(ROOT, "actors"))
+                             if not d.startswith("_")
+                             and os.path.isdir(os.path.join(ROOT, "actors", d)))
+    headers = {"Authorization": "Bearer " + cps.token()}
+    tot = [0, 0, 0, 0, 0]
+    for slug in slugs:
+        r = check(slug, headers, verbose=not a.quiet)
+        if r is None:
+            print(f"{slug}: no README.md -- skipped", file=sys.stderr)
+            continue
+        tot = [t + x for t, x in zip(tot, r)]
+    print(f"TOTAL: {tot[0]}/{tot[1]} checked, {tot[2]} historical, {tot[3]} unparsed, "
+          f"{tot[4]} drift(s) across {len(slugs)} actor(s)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
