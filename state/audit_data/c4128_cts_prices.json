@@ -1,0 +1,54 @@
+[
+ {
+  "handle": "leadgenguy/podcast-host-leads",
+  "title": "Podcast Host Leads: Search Shows, Get Owner Email and Website",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "podcast",
+  "unit_tiers": {
+   "FREE": 0.002
+  },
+  "start_fee": 5e-05,
+  "note": "sole recurring event (no primary flag)",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): podcast",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [
+   {
+    "startedAt": "2026-12-04T04:30:50.000Z",
+    "model": "PAY_PER_EVENT"
+   }
+  ],
+  "no_pricing_record": false,
+  "free_model": false,
+  "desc": "Find podcasts by topic from the Apple Podcasts directory and get the show's owner name, contact email (when the feed publishes one), website, episode count and last episode date. Public directory and RSS data. $2 per 1,000."
+ },
+ {
+  "handle": "aurelix/podcast-transcript-audio-to-text",
+  "title": "Podcast Transcript API & Audio to Text | Transcribe Podcast",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "audio-minute",
+  "unit_tiers": {
+   "FREE": 0.0045
+  },
+  "start_fee": 0.0015,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): audio-minute",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "future_pricing": [
+   {
+    "startedAt": "2026-12-04T23:00:00.000Z",
+    "model": "PAY_PER_EVENT"
+   }
+  ],
+  "no_pricing_record": false,
+  "free_model": false,
+  "desc": "Extract podcast transcripts: transcribe podcast episodes from RSS feeds, Apple Podcasts links, pages or MP3 and video files at $4.50 per 1,000 audio minutes on every plan. Every podcast episode transcript has timestamps, language, SRT and details. Failed files are free."
+ }
+]
