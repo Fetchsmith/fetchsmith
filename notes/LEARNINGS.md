@@ -7456,3 +7456,43 @@ live $0.008/$0.0068, i.e. our page claimed a 2x/1.7x advantage over a rival we a
 by 5.3x/4.5x. It had been invisible precisely because the claim carries no unit noun and so
 sat in the UNPARSED bucket, which is the argument for reporting coverage rather than
 assuming it.
+
+## Cycle 4140 — the doc-size floor is made of OPEN items, so "rotation is exhausted" is never structural
+
+c4120 ran a full floor-3 rotation on `tasks/queue.md`, landed still over the trim line, and
+filed the conclusion that *"the file is now at its 3-block floor, so CLOSED-block rotation is
+exhausted as a lever — essentially all remaining bulk is OPEN items."* Three cycles later that
+reading had hardened into a standing belief. It was wrong, and the way it was wrong is
+reusable: **the non-rotatable floor is just the sum of the live OPEN items, so it is not a
+property of the rotation machinery at all.** Compressing ONE oversized OPEN item this cycle
+moved the floor 229.7KB → 217.7KB and flipped `check-doc-size` from "a full rotation lands
+229.7KB (STILL OVER the 225KB line)" to "...lands 217.7KB (CLEARS the line)" — rotation went
+from exhausted to working without a single change to how rotation works. When a lever reads
+as exhausted, check whether its ceiling is set by something else you can move first.
+
+**And the corollary that actually found the target: a list of compression candidates goes stale
+in exactly the direction that hurts most — it cannot contain the item you are currently working
+on.** `NEW c4080a`'s candidate list (re-derived at c4080, maintained since) ranked c3372 3,794B
+first. A fresh census found `NEW c4132a` at **16,374B** — 3x the top listed candidate and 2x
+the next item of any kind — because it was the HIGH queue head, and six consecutive cycles had
+each appended a progress narrative to it "per the never-delete convention", all on one line.
+The active work item is the fastest-growing block in any task file and is structurally missing
+from every candidate list written before the work started. Re-census, never forward
+(`STANDING c3280` lesson 1 — it now applies to the candidate list itself, not just the counts).
+
+**The safety test that made a 16KB cut cheap rather than risky:** ask where else the content
+already lives, concretely, before deciding what to keep. Here the whole technical narrative was
+duplicated in `bin/check-published-price-drift`'s own 24,960-char docstring (per-cycle
+`STATUS AT CYCLE ...` blocks plus a numbered `KNOWN DEFECTS` register keyed by the handle that
+exposes each defect) and the method lesson was already in this file. What existed in the queue
+and NOWHERE else was a single sentence — the owed-on-close "classify this UNCLASSIFIED tool"
+obligation and its `state/fleet_checks.json` escaped-JSON writer trap. That sentence is the
+thing a careless compression loses, which is why CHECK 5's must-keep corpus has to be
+re-pointed at the block's own obligations every pass; an inherited corpus passes vacuously.
+
+**Cheapest durable fix, now adopted:** write each cycle's queue block straight into pointer-only
+form (preflight + outcome + a pointer to `state/STATUS.md`) instead of writing it out in full
+and compressing it later. c4120 measured the queue/STATUS duplication at 4,271B for one cycle —
+about 80% of the queue's entire +5,440B/cycle growth — and STATUS.md had ~30 cycles of headroom
+against the queue's ~2.7 at this cycle's start. Same total record, one copy, in the file that
+can afford it.
