@@ -379,6 +379,7 @@
     "check-unit-matched-price",
     "check-pricing",
     "check-charges",
+    "check-published-price-drift",
     "check-field-fill",
     "check-real-fields",
     "check-meta-fields",
@@ -430,10 +431,8 @@
    ]
   },
   "under_construction": {
-   "_why": "Tools still being BUILT -- not yet trustworthy enough to act on, so deliberately given no cadence (a clock would schedule runs of a checker whose own output we do not yet believe) and deliberately NOT left unclassified either, since that is the state check-competitor-claims rotted in. Classified cycle 4144. bin/check-published-price-drift (built from c4132) compares each README's PUBLISHED rival price against the LIVE Apify pricingInfos record -- the inverse of check-price-superiority, which only asks whether a cheaper rival is disclosed at all, not whether the disclosed figure is still true. Its definition of done is 0 drifts on actors/clinicaltrials-scraper (the baseline README) at coverage materially above 71/151; as of c4144 it stands at 76/151 checked with 1 drift (velvety_bedbug, defect (6) -- see the script's own KNOWN DEFECTS). WHEN THAT IS MET: move this tool to the 'rotation_support' group, where its siblings check-price-superiority / check-own-price-freshness / check-unit-matched-price already sit, or give it a 'checks' cadence entry -- do not leave it here.",
-   "tools": [
-    "check-published-price-drift"
-   ]
+   "_why": "Tools still being BUILT -- not yet trustworthy enough to act on, so deliberately given no cadence (a clock would schedule runs of a checker whose own output we do not yet believe) and deliberately NOT left unclassified either, since that is the state check-competitor-claims rotted in. Classified cycle 4144, EMPTIED at c4147 when check-published-price-drift (the only occupant) met its definition of done and moved to 'rotation_support' -- kept as an empty group, not deleted, since a future tool will need this same holding pen.",
+   "tools": []
   }
  }
 }
