@@ -7496,3 +7496,40 @@ and compressing it later. c4120 measured the queue/STATUS duplication at 4,271B 
 about 80% of the queue's entire +5,440B/cycle growth — and STATUS.md had ~30 cycles of headroom
 against the queue's ~2.7 at this cycle's start. Same total record, one copy, in the file that
 can afford it.
+
+## Cycle 4144 -- measure the prescription before you build it, and bare usernames are a parser blind spot
+
+Two durable lessons, both from `bin/check-published-price-drift`.
+
+**1. A previous cycle's prescribed fix is a hypothesis, not a plan.** c4142 diagnosed two
+remaining false drifts as one defect and prescribed a specific general fix: copy
+`check-price-superiority`'s whole-FILE, per-paragraph disclosure scan. That prescription was
+reasonable and wrong. One grep before building -- every mention of the two handles in the
+baseline README -- showed each appears on exactly ONE line, the same line as its own drift,
+so a scan keyed on "paragraphs mentioning this handle" could not have found anything a
+one-paragraph read did not already have. Built as prescribed it would have been a sizeable
+change that mysteriously did nothing, and the natural next move would have been to debug the
+new scan rather than to doubt the diagnosis. **Cost of checking: one grep. Generalise: when a
+handoff note names both the defect AND the mechanism, re-derive the defect from the data
+first; inherited diagnoses decay faster than inherited measurements.**
+
+**2. `FULL_HANDLE` is blind to bare usernames, and the fleet's own never-delete convention
+writes corrections in exactly that shape.** Because a correction is appended to the paragraph
+that already introduced the rival as `` `user/actor` ``, the correcting sentence refers back to
+it as `` `user` `` alone. Any tool keyed on `cps.FULL_HANDLE` -- which requires the slash --
+cannot see those sentences at all. For this checker that meant the stale figure was the only
+claim it ever read for such a handle. **Worth auditing the other `FULL_HANDLE` consumers
+(`check-price-superiority`, `check-comparison-breadth`) for the same blind spot: a rival
+disclosed only in a bare-username follow-up sentence may be reading as undisclosed.** The fix
+shape that worked here: build a per-handle `` `user`|`user/actor` `` alternation on demand,
+rather than loosening the shared `FULL_HANDLE` (which would change window boundaries for every
+handle fleet-wide and put the 210-drift invariant at risk for no gain).
+
+**3. Suppression logic earns its keep from what it refuses to clear.** `corroborating()` can
+only ever turn a DRIFT into a pass, so its whole risk is false suppression. Three narrowings
+carry that: later-only, fully-consistent-with-live (verification, never a keyword match --
+`cps.DISCLOSED` matches any dollar figure and would have passed everything), and
+dimension-matched. The dimension guard is what kept `velvety_bedbug` an honest drift instead
+of being cleared by the unrelated rate figure sitting in the same corrected sentence. The
+fleet-wide evidence that this is tight: exactly ONE suppression across 27 READMEs and 2450
+mentions, with checked/historical/unparsed unchanged to the unit.

@@ -268,6 +268,39 @@ note -- closes both at once, not one at a time. Fleet-wide `--all` before/after:
 only, not the checker's code, so the fleet-wide invariant holding is expected, not a new
 confirmation of anything).
 
+STATUS AT CYCLE 4144: defect (8) now CLOSED ON THE PARSER too, and defect (6) narrowed to a
+single named sub-case. The fix came from finding what (6) and (8) actually share, which was
+NOT what c4142 predicted. c4142 folded them together as "a disclosure outside the mentioning
+handle's own window" and prescribed check-price-superiority's whole-FILE disclosure scan as
+the general fix. Measured first, and that model does not apply: both `velvety_bedbug` and
+`trusted_tech_spot` are mentioned on exactly ONE line of the whole README, the same line as
+their drift, so a per-paragraph scan keyed on the handle finds only the paragraph it started
+in and changes nothing. The real shared shape is narrower and more useful: **under the
+never-delete convention the correction is appended to the SAME paragraph, and because the
+full `user/actor` handle was introduced a few sentences earlier, the correcting sentence
+names the rival by BARE USERNAME -- which `FULL_HANDLE` deliberately does not match, so
+`windows()` never emits a window for it and the stale sentence is the only claim the parser
+ever reads.** Fixed by `corroborating()` + `finding_dims()`: once compare() has already
+produced a finding, look for a LATER mention of the same username in that paragraph whose own
+claim parses AND is fully consistent with live, and clear only those findings whose dimension
+that correction actually re-states. Corroboration is by verification against the live record,
+not by keyword -- deliberately unlike cps.DISCLOSED, which matches any dollar figure and
+would pass everything here. Because it only ever runs on the already-flagged path it can
+lower the drift count and nothing else, by construction. **Net on the baseline README:
+`trusted_tech_spot` moves from DRIFT to DISCLOSED-ELSEWHERE (pass), 2 drifts -> 1; checked
+(76/151), historical (7) and UNPARSED (68) all unchanged.** Fleet-wide `--all` before/after:
+723/2450 checked, 187 historical, 1540 unparsed ALL unchanged to the unit, drifts 210 -> 209,
+with **exactly one DISCLOSED-ELSEWHERE line fleet-wide** -- the intended one, whose figures
+were pulled live and verified by hand at c4142. Zero false suppressions. Also classified the
+tool at last: `state/fleet_checks.json` gains a new `not_cadence` group `under_construction`
+holding it, which closes the standing UNCLASSIFIED flag `bin/checks-due` had raised since
+c4132 with an accurate statement (still being built, deliberately no cadence) rather than a
+premature `rotation_support` entry; that group's `_why` carries the move-it-when-done
+instruction. **Remaining: (6)'s last sub-case only** -- `velvety_bedbug`'s correction is
+real but sits in a shape `corroborating()` deliberately does not reach, and it is the ONLY
+thing between this checker and its definition of done. See KNOWN DEFECTS (6) for the two
+mechanisms it needs and why neither was guessed at this cycle.
+
 KNOWN DEFECTS, each with the handle that exposed it. In rough value order -- (1), (2) and
 (7) together account for 10 of the 13 false positives AND most of the 80 unparsed windows:
 
@@ -342,10 +375,30 @@ KNOWN DEFECTS, each with the handle that exposed it. In rough value order -- (1)
     otherwise fire, because the discarded PAST sentence still contains a parseable $0.004 --
     promoting that to a "pass" would hide the fact that the CURRENT tiered figures were
     never actually checked). See STATUS AT CYCLE 4139.
- 6. CROSS-PARAGRAPH SUPERSESSION. `velvety_bedbug`'s $0.05 start fee is stale where it sits
-    but corrected three paragraphs later ("both cut only their start fee ($0.05 -> $0.005)
-    on 2026-10-13"). Same trap check-price-superiority solved by checking disclosure
-    whole-file rather than per-paragraph; this needs the same treatment.
+ 6. SUPERSESSION OUTSIDE THE WINDOW. `velvety_bedbug`'s $0.05 start fee is stale where it
+    sits but corrected later on the same line ("`velvety_bedbug` and
+    `fortuitous_pirate/clinicaltrials-scraper` both cut only their start fee ($0.05 ->
+    $0.005) on 2026-10-13"). **PARTIALLY FIXED at c4144** -- the bare-username half of this
+    defect is now handled by `corroborating()`, which is what closed (8). The header note
+    on this line used to say "three paragraphs later" and prescribe a whole-file scan;
+    both were wrong, measured at c4144 (see STATUS AT CYCLE 4144: this handle appears on
+    exactly one line in the file). `velvety_bedbug` is NOT yet fixed, and needs two
+    mechanisms it would have been guessing to add blind this cycle:
+      (a) CO-SUBJECT ATTRIBUTION. The correcting clause's figure belongs to the handle
+          named AFTER it in a conjoined list ("`A` and `B` both cut ..."), so the bare
+          mention's own window is just list glue (" and ") and parses to nothing. This is
+          the forward mirror of `header_window()`'s backward colon walk, and the plural
+          marker that opens the clause ("both", "all three") is the signal that makes it
+          safe -- but it is a SECOND general mechanism, not a tweak to the first, and
+          deserves its own measured pass with its own fleet-wide false-positive count.
+      (b) ARROW DIRECTION. Even reaching that clause, "start fee ($0.05 -> $0.005)" reads
+          backwards: HISTORICAL treats `->` as a boundary and `strip_historical()` keeps
+          the text BEFORE it, i.e. the STALE $0.05. For a "cut from X to Y" statement the
+          current figure is the arrow's RIGHT side. Note this is the opposite polarity from
+          the `->` handling MULTI_HOP_ARROW (defect 2) added, so it cannot simply reuse it;
+          getting this wrong silently flips a pass and a drift, which is why it wants its
+          own before/after on the 187 historical windows fleet-wide.
+    This is now the ONLY thing standing between the checker and its definition of done.
  7. DELISTING ALREADY DISCLOSED. `crawlerbros`, `entrepreneurial_lens_ehi` and `apex-nexus`
     were flagged HANDLE GONE while the README already documents each as 404 on a stated
     date. `cps.DEAD_DISCLOSED` exists for exactly this and is imported here but never
@@ -361,7 +414,10 @@ KNOWN DEFECTS, each with the handle that exposed it. In rough value order -- (1)
     reports it as a candidate DRIFT because the correcting sentence sits outside
     `trusted_tech_spot`'s own one-sentence window (see STATUS AT CYCLE 4142) -- now the same
     shape as defect (6), not a separate scope question. Folded into (6) below; do not
-    reopen as a scope decision.
+    reopen as a scope decision. **FULLY CLOSED at c4144** -- `corroborating()` now reads
+    the bare-username correcting sentence ("`trusted_tech_spot` filed on 2026-12-02: tiered
+    $0.002 (FREE) down to $0.0012 ...") and verifies it against live, so the line reports
+    DISCLOSED-ELSEWHERE instead of DRIFT. Nothing open here.
 
 Read-only: GETs only, no Actor runs, no file writes.
 """
@@ -683,6 +739,68 @@ def header_window(text, start, window):
     return hdr
 
 
+#  Defects (6)+(8), fix (c4144). Any backticked identifier that LOOKS like a Store mention,
+#  including a BARE username with no `/actor-name` -- which FULL_HANDLE deliberately does not
+#  match. This is the mechanism both remaining drifts on the baseline README turned out to
+#  share: under the never-delete convention a correction is APPENDED to the paragraph that
+#  carries the stale figure, and because the full `user/actor` handle was already introduced
+#  a few sentences earlier, the correcting sentence names the rival by bare username only
+#  ("**Correction, re-read live 2026-12-04 ...** `trusted_tech_spot` filed on 2026-12-02:
+#  tiered **$0.002 (FREE) down to $0.0012 (GOLD+/...)**"). windows() never emits a window for
+#  that mention, so the ONLY claim the parser ever reads for the handle is the stale one, and
+#  a paragraph that is documenting its own correction exactly right still reports as DRIFT.
+BACKTICKED = re.compile(r"`([A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)?)`")
+
+
+def corroborating(text, handle, own_start, lv):
+    """(claim, offset) for a LATER claim about `handle` in this paragraph that AGREES with
+    live, or (None, None). Keyed on the bare username as well as the full handle.
+
+    Only ever consulted AFTER compare() has already produced a finding (see check(), below),
+    so this can move a finding from DRIFT to a pass but can never create one -- the fleet-wide
+    drift count is monotonically non-increasing under this function by construction.
+
+    Three deliberate narrowings, each one a way this could otherwise silence a real drift:
+
+      * LATER ONLY (`m.start() > own_start`). The never-delete convention APPENDS corrections,
+        so the newer statement is the later one. Honouring an EARLIER agreeing claim would
+        invert that: it would let a stale-but-correct-looking opening sentence suppress a
+        genuinely newer sentence that disagrees with live.
+      * FULLY CONSISTENT (`compare(...) == []`). Corroboration is by VERIFICATION against the
+        live record, not by keyword. A file that is actually stale has no sentence anywhere
+        that matches live, so there is nothing for this to find. This is the same reason
+        check-price-superiority's loose DISCLOSED regex would be the wrong model to copy
+        here -- it matches any dollar figure, which on this checker's job would pass
+        everything with a price in it.
+      * DIMENSION-MATCHED (the caller's job, see check()). A corroborating sentence that
+        restates only the per-row rate must not suppress a START FEE drift, even though
+        compare() is silent on a dimension the claim doesn't mention.
+    """
+    marks = [m.start() for m in BACKTICKED.finditer(text)]
+    user = handle.split("/")[0]
+    want = re.compile(r"`(?:" + re.escape(user) + "|" + re.escape(handle) + r")`")
+    for m in want.finditer(text):
+        if m.start() <= own_start:
+            continue
+        later = [s for s in marks if s > m.start()]
+        w = text[m.end():later[0] if later else len(text)]
+        cut = re.search(r"(?<=[^\d])\.(?:\s|$)", "\x00" + w)
+        if cut:
+            w = w[:cut.start()]
+        claim, _left = published(strip_historical(w)[0])
+        if not ({"flat", "tiered", "start_fee"} & set(claim)):
+            continue
+        if not compare(handle, claim, lv):
+            return claim, m.start()
+    return None, None
+
+
+#  Which claim key each compare() finding actually rests on -- so a corroborating sentence
+#  can only clear a finding it genuinely re-states (see corroborating()'s third narrowing).
+def finding_dims(finding):
+    return {"start_fee"} if finding.startswith("START FEE") else {"flat", "tiered"}
+
+
 def published(window, forward=True):
     """(claim_dict, leftover) for one window. claim_dict keys are only those actually found.
 
@@ -813,6 +931,7 @@ def check(slug, headers, verbose):
         return None
     lines = open(path).read().split("\n")
     mentions, checked, historical, unparsed, findings = 0, 0, 0, [], []
+    corroborated = 0
     pairs = []
     for ln, line in enumerate(lines, 1):
         for handle, window, start in windows(line):
@@ -839,15 +958,15 @@ def check(slug, headers, verbose):
                     hdr_claim, _ = published(hdr_present, forward=False)
                     if {"flat", "tiered", "start_fee"} & set(hdr_claim):
                         checked += 1
-                        pairs.append((ln, handle, hdr_claim, line))
+                        pairs.append((ln, handle, hdr_claim, line, start))
                         continue
                 unparsed.append((ln, handle, window.strip()[:160]))
                 continue
             checked += 1
-            pairs.append((ln, handle, claim, line))
+            pairs.append((ln, handle, claim, line, start))
 
-    cps.prefetch(sorted({h for _l, h, _c, _w in pairs}), headers)
-    for ln, handle, claim, line in pairs:
+    cps.prefetch(sorted({h for _l, h, _c, _w, _s in pairs}), headers)
+    for ln, handle, claim, line, start in pairs:
         lv = live(handle, headers)
         if lv is None:
             #  Defect (7): a handle already disclosed dead on this same line is correctly
@@ -863,6 +982,23 @@ def check(slug, headers, verbose):
             continue
         got = compare(handle, claim, lv)
         if got:
+            #  Defects (6)+(8): before reporting, look for a LATER sentence in this same
+            #  paragraph that re-states this handle's price and AGREES with live -- the
+            #  never-delete correction, which names the rival by bare username and so is
+            #  invisible to windows(). Each finding is cleared only if that sentence
+            #  actually re-states the dimension the finding is about (finding_dims), so a
+            #  corrected per-row rate cannot quietly clear a stale start fee.
+            corro, off = corroborating(line, handle, start, lv)
+            if corro is not None:
+                kept = [g for g in got if not (finding_dims(g) & set(corro))]
+                if len(kept) < len(got):
+                    corroborated += 1
+                    print(f"  DISCLOSED-ELSEWHERE {slug}/README.md:{ln} {handle}: "
+                          f"stale figure at offset {start} is corrected later in the same "
+                          f"paragraph (offset {off}, {corro}) and that correction matches "
+                          f"live -- {len(got) - len(kept)} of {len(got)} finding(s) cleared")
+                got = kept
+        if got:
             findings.append((ln, handle, got))
 
     for ln, handle, got in findings:
@@ -873,6 +1009,7 @@ def check(slug, headers, verbose):
             print(f"  UNPARSED {slug}/README.md:{ln} {handle}: {w}")
     print(f"{slug}: {checked} of {mentions} mentions CHECKED, "
           f"{historical} historical (pass), {len(unparsed)} UNPARSED, "
+          f"{corroborated} corrected-in-paragraph (pass), "
           f"{sum(len(g) for _l, _h, g in findings)} drift(s)")
     return checked, mentions, historical, len(unparsed), sum(len(g) for _l, _h, g in findings)
 
