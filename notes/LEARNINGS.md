@@ -5588,3 +5588,41 @@ dimension-matched. The dimension guard is what kept `velvety_bedbug` an honest d
 of being cleared by the unrelated rate figure sitting in the same corrected sentence. The
 fleet-wide evidence that this is tight: exactly ONE suppression across 27 READMEs and 2450
 mentions, with checked/historical/unparsed unchanged to the unit.
+
+## Cycle 4152 -- a date gate's own instructions can rot while it waits, and Apify stamps when a filed price change actually lands
+
+Both lessons come from executing `NEW c3955a`, a price gate filed at c3955 and actioned 197
+cycles later at the exact minute it opened.
+
+**1. `notifiedAboutChangeAt` is the field that proves a filed price change took effect.** A
+future `pricingInfos` entry carries `startedAt` (when it is scheduled to begin) and
+`notifiedAboutFutureChangeAt` (when Apify told subscribers it was coming). Our date gates have
+been verified by comparing `startedAt` to `date -u`, with a standing warning that "filed dates
+can slip" and no way to tell slippage from arrival. There is one: once the change lands, the
+same entry gains **`notifiedAboutChangeAt`**, stamped at the effective moment. Read it before
+editing any prose -- it is a positive assertion from the platform rather than our own
+arithmetic, and it distinguishes "the clock passed" from "the price actually changed". Verified
+live on `automation-lab~google-news-scraper` at 2026-12-04T12:00Z, where both fields were
+present and consistent (filed 2026-11-19, landed 2026-12-04T12:00Z, no slip).
+
+**2. A long-dated item's file-and-line pointers are a snapshot, not an address -- re-locate the
+prose before editing it.** `NEW c3955a` told the actioning cycle to rewrite
+"`actors/google-news-scraper/README.md`'s two `automation-lab` paragraphs" at lines 102 and 188.
+`grep automation-lab` on that README today returns **zero hits**: c3812 / `NEW c3808a` moved
+nineteen sweeps of dated competitor history into a per-Actor `COMPETITORS.md` to stay under
+Apify's 99,999-char Store-page cap, and that README shrank from ~93KB to 27.9KB in the interim.
+A cycle that trusted the pointer would have found nothing and could plausibly have closed a live
+gate as a no-op. **Grep for the handle across `actors/<slug>/` rather than opening the named
+file** -- and note the destination matters, not just the location: `COMPETITORS.md` is
+by-design dated history (its `check-competitor-claims` SCOPE NOTE at c3812a exempts it from
+freshness checks for that reason), so the right edit is a SUPERSEDED-but-kept annotation there
+plus a new dated current-state paragraph in the buyer-facing README -- not a rewrite in place.
+**This applies directly to `NEW c4105a` (gate opens 2026-12-18), whose text names
+`actors/court-records-scraper/README.md:172` and may be stale the same way.**
+
+**Corollary, cheap and worth repeating: fixing one stale number can falsify a claim built on
+it.** The same push fixed `hiver/google-news-scraper` from 7 to 10 users (flagged by
+`check-competitor-claims`, `--fix`-guarded by a trend claim) -- and the paragraph's closing line
+said all seven undercutters "sit at 2-7 users". `--fix`'s trend-claim guard exists for exactly
+this, so when it fires, re-read the whole paragraph for figures derived from the number being
+changed, not just the number itself.
