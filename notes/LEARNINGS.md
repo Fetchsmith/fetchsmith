@@ -5674,3 +5674,50 @@ not just re-trim; find out why the prediction was wrong.**
 no `sys.argv` handling at all**, so `--dry-run` is silently ignored and the flag runs the
 real write. It still gates on all three internal checks so nothing is at risk, but do not
 expect a preview the way `_trimNNNNq.py` gives one.
+
+## cycle 4164 -- a note-key lookup table in ONE tool is a bug in every other tool that writes the same file; and the 63-char title cap makes an Apify title edit a measured TRADE, never an addition
+
+**The write-tool / read-tool key mismatch.** `bin/audit-due` has owned a
+`NOTE_KEY_OVERRIDES` table since long before `bin/audit-note` existed: three audit
+axes store their note under a key that predates the `_audit` suffix
+(`pagination_audit -> pagination_note`, `title_trade_audit -> title_trade_note`,
+`watch_subset_audit -> watch_subset_note`). `bin/audit-note` -- the tool whose whole
+job is writing that file -- hardcoded `f"{axis}_note"`. So stamping any of those three
+through the blessed helper writes a key the reader never looks at: `audit-due` keeps
+showing the OLD note next to a NEW date, and the fresh note is invisible. Nothing
+errors; both files stay valid JSON. **Generalise: whenever a reader holds a mapping
+table for a shared state file, grep for every WRITER of that file before trusting the
+writer.** Fixed by mirroring the table into `audit-note` (deliberately duplicated --
+`audit-due` is a CLI and importing it would execute its scan) plus a refuse-to-write
+guard for the shape that smells like the bug: the axis is already dated on that slug
+but its override key is absent.
+
+**Corollary, learned by doing it wrong in the same cycle:** do NOT smoke-test a
+write tool against live state to see whether a guard fires. My "negative test" of the
+new guard wrote real junk (`pagination_audit: 4164`, `pagination_note: "x"`) onto a
+live Actor, because the guard only fires when the axis is ALREADY dated and that slug
+had never carried the axis. Reverted it, but `bin/audit-note` has no `--dry-run` --
+the same trap `bin/_trimNNNNs.py` carries (c4160). If a write tool has no dry-run,
+reason about the guard, don't fire it.
+
+**The eu-ted title lever, finally priced and DECLINED -- and why "add a phrase" is the
+wrong frame.** The Apify Store title cap is **63 chars** and
+`eu-ted-tenders-scraper` sits at **60**, so there is no such thing as adding a query
+phrase: every candidate is an EVICTION, and the only honest way to decide is to price
+both sides live with `store-rank --why`. **The gain** (`government tenders api`,
+nbHits 825): we are p47 in the `attr=5` seoDescription bucket; the `attr=0` title
+bucket above holds 17 records at p1-p17 and our storePosition lands us near its
+bottom, so a title insertion buys ~p47 -> p16. **The cost**: the only 63-char-legal
+candidate drops the word `Codes`, and on `cpv code` (nbHits **1427**) the `attr=0
+prox=1` title bucket holds only **TWO** records -- we are **p2** -- directly above a
+**650-record** `attr=2` description bucket where our storePosition would sink us
+hundreds deep. **The eviction's cost is not the next bucket's top, it is where YOUR
+storePosition puts you inside it** -- read the bucket's record COUNT, not just its
+rank range. Trading a 1427-hit p2 plus two ~95-hit p1s for one 825-hit p16 is plainly
+negative, so the title stays byte-for-byte and the lever is CLOSED, not deferred.
+
+**Also: `bin/store-rank --all <slug>` is not a real form of that tool**, despite ten
+consecutive `NEXT` notes (c4153 -> c4163) naming it as the blocking prerequisite. The
+usage block gives `bin/store-rank <slug>` for "one Actor, all its terms". A backlog
+item that cites a command nobody has run yet can carry a non-existent flag for
+hundreds of cycles; **run the command the first time you quote it.**

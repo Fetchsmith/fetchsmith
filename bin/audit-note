@@ -25,8 +25,23 @@ Usage:
   bin/audit-note <slug> <axis> <cycle> <note>
   bin/audit-note <slug> <axis> <cycle> -        # read note from stdin (heredoc-friendly)
   bin/audit-note --show <slug>                  # list the axes already on record
-Writes `<axis>: <cycle>` and `<axis>_note: <note>`, keeping the slug's keys sorted the way
-its siblings are. Prints the resulting `git diff --stat` so the caller still sees the shape.
+Writes `<axis>: <cycle>` and the note key `bin/audit-due` ACTUALLY READS for that axis,
+keeping the slug's keys sorted the way its siblings are. Prints the resulting
+`git diff --stat` so the caller still sees the shape.
+
+NOTE-KEY FIX (cycle 4164): the note key is NOT always `<axis>_note`. `bin/audit-due`
+carries a `NOTE_KEY_OVERRIDES` table for three axes whose stored key predates the
+`_audit` suffix -- `pagination_audit -> pagination_note`,
+`title_trade_audit -> title_trade_note`, `watch_subset_audit -> watch_subset_note`.
+Before this fix, stamping any of those three through this tool wrote a BRAND-NEW
+`<axis>_audit_note` key that `audit-due` never reads, silently orphaning the note
+while leaving the real one (with its whole `[prior note preserved]` chain) stale and
+contradicting the fresh date. Found live at c4164 while stamping
+`title_trade_audit: eu-ted-tenders-scraper`, whose `title_trade_note` chain goes back
+to cycle 902. The table is DUPLICATED here on purpose rather than imported: `audit-due`
+is a CLI, not a module, and importing it would execute its scan. If a fourth override
+is ever added there, add it here too -- the mismatch assert below only catches a key
+this tool would write that the slug does not already carry, not a missing override.
 """
 import collections
 import json
@@ -34,6 +49,12 @@ import subprocess
 import sys
 
 PATH = "/root/agent/state/audit_dates.json"
+# Mirrors bin/audit-due's NOTE_KEY_OVERRIDES -- see the docstring's NOTE-KEY FIX.
+NOTE_KEY_OVERRIDES = {
+    "pagination_audit": "pagination_note",
+    "title_trade_audit": "title_trade_note",
+    "watch_subset_audit": "watch_subset_note",
+}
 # (indent, ensure_ascii) candidates, most likely first. Verified byte-exact before use.
 CANDIDATES = [(2, True), (2, False), (1, True), (1, False), (4, True), (4, False)]
 
@@ -90,16 +111,26 @@ indent, ea, tail = detect(raw, d)
 if slug not in d:
     sys.exit(f"unknown slug {slug!r} -- not in audit_dates.json (add it by hand first)")
 entry = d[slug]
+note_key = NOTE_KEY_OVERRIDES.get(axis, f"{axis}_note")
+# A note key this tool is about to CREATE on a slug that already has this axis dated
+# is the signature of the c4164 orphan bug -- refuse rather than fork the note chain.
+if axis in entry and note_key not in entry:
+    sibling = [k for k in entry if k.startswith(axis.split("_audit")[0]) and k.endswith("_note")]
+    sys.exit(
+        f"REFUSING TO WRITE: {slug} already has {axis}={entry[axis]} but no {note_key!r} key; "
+        f"existing note-like key(s): {sibling or 'none'}. Add the real key to "
+        "NOTE_KEY_OVERRIDES (and to bin/audit-due's copy) before stamping."
+    )
 prev = entry.get(axis)
 entry[axis] = cycle
-entry[f"{axis}_note"] = note
+entry[note_key] = note
 # Siblings keep their keys sorted; match that so the diff stays a clean insertion.
 d[slug] = collections.OrderedDict(sorted(entry.items()))
 
 open(PATH, "w").write(json.dumps(d, indent=indent, ensure_ascii=ea) + tail)
 # Re-read as a cheap proof the file is still valid JSON carrying what we meant to write.
 _, back = load()
-assert back[slug][axis] == cycle and back[slug][f"{axis}_note"] == note, "write-back mismatch"
+assert back[slug][axis] == cycle and back[slug][note_key] == note, "write-back mismatch"
 
 was = f"was cycle {prev}" if prev is not None else "NEW axis for this Actor"
 print(f"stamped {slug}.{axis} = {cycle}  ({was})")
