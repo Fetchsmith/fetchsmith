@@ -302,6 +302,33 @@ one of this pass's undercutters sits at 2–4 users, and the single highest-trac
 to zero against listings with no track record; our tiered ladder already takes every paying tier
 below the old flat rate. Read every figure in this README against the timestamp on its own block.
 
+**Due `competitor_audit` rotation, verified live 2026-12-04 (cycle 4133, 1,345 cycles / 28 days after
+the seventh resweep — at the rotation's cap).** `niche-size`/`niche-unnamed` hit the Store search's
+~100-result page cap on 15 of 15 search terms this pass (402 distinct listings seen, 22 matching in
+the capped sample — not comparable to the 7th resweep's uncapped 385), so this is a **spot-check of
+the top of the index, not a fresh full-tail resweep** — treat the "22 matching" figure as a floor,
+not a count. **Five listings in that sample are not named anywhere in this README or
+`COMPETITORS.md`, all live-priced from raw `pricingInfos`, none undercut us:**
+`wulfcare/app-store-scraper` (286 users, by far the largest unnamed listing found) charges a flat
+**$0.0001/review** — ties our Free tier exactly but does not tier down with plan the way ours does,
+so we are cheaper from Bronze up — plus two unrelated paid events (`app-details` $0.0005,
+`app-list-item` $0.0002) that a reviews-only run never touches; the same owner's second, much
+smaller listing `wulfcare/app-store-reviews-scraper` (5 users) charges the same flat $0.0001/review
+(raised from $0.00008 on 2026-10-24). `automation-lab/apple-app-store-scraper` (1,267 users) is a
+**different Apify listing from the already-disclosed `automation-lab/apple-app-store-reviews-scraper`**
+(cycle-1178 block above) — same owner, different product — and is dearer than us at every tier:
+review $0.00115 (Free) → $0.00028 (Diamond), 11.5x–4x ours, plus a one-time $0.005 start fee and a
+separately tiered `app-detail` event ($0.00345→$0.00084) a reviews-only run doesn't touch.
+`garje/app-store-play-reviews-scraper` (11 users, a combined iOS + Google Play reviews scraper) charges
+a flat $0.00012/review, 20–70% dearer than us depending on tier. `moving_beacon-owner1/apple-app-store-reviews-scraper`
+(3 users) charges a flat **$0.01 per dataset row** plus a $0.00005 start fee — 100x our Free rate —
+by far the dearest of the five. (User counts here are `stats.totalUsers`, all-time, per this README's
+own convention — `niche-unnamed`'s discovery sweep instead sorts/prints the last-30-days figure, which
+read 224/253/4 for the first three handles when the sweep ran minutes earlier; re-pulled live
+immediately before writing this paragraph to match the convention this file's checker enforces.) **Verdict: 0 of 5 undercut us; no README pricing change.** Stamped via
+`bin/audit-note app-store-reviews-scraper competitor_audit 4133 -`, next due c4469 (base interval,
+clean streak reset is not applicable — see the note for the exact streak math).
+
 ## Never silently returns an empty result
 Apple's public review feed is full of holes. For one app in one storefront, page 1 can be empty while pages 2 and 7 return a full 50 reviews each; an app can be completely empty under `mostRecent` and have hundreds under `mostHelpful`; and coverage differs per storefront. Most scrapers stop at the first empty page and hand you an empty dataset with a green "succeeded" run. This one:
 
