@@ -1,0 +1,818 @@
+[
+ {
+  "handle": "accommodating_aptitude/uk-tenders",
+  "title": "UK Tenders (Find a Tender + Contracts Finder)",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "tender-found",
+  "unit_tiers": {
+   "FREE": 0.01
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item,tender-found",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "Pulls UK tender notices by keyword or CPV code from the official, open OCDS APIs of the UK Find a Tender Service and Contracts Finder."
+ },
+ {
+  "handle": "afkdigital/newapi16-uk-cleaning-fm-contract-renewals",
+  "title": "UK Public Cleaning & FM Contract Renewal Leads",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "unique-contract-record",
+  "unit_tiers": {
+   "FREE": 0.006
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): unique-contract-record",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "Official UK cleaning and FM contract expiry-watch leads from Find a Tender and Contracts Finder OCDS. Buyer, supplier, CPV, dates, GBP values and notice URLs. Expiry is not a confirmed re-tender or supplier switch."
+ },
+ {
+  "handle": "agentic_solutions/uk-public-tenders-tracker",
+  "title": "UK Tenders & Government Contracts \u2013 Contracts Finder + FTS",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "tender-result",
+  "unit_tiers": {
+   "FREE": 0.004
+  },
+  "start_fee": 0.0,
+  "note": "sole recurring event (no primary flag)",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): tender-result",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "Track UK tenders and government contracts from the official Contracts Finder and Find a Tender open data. Filter by keyword, CPV, value, region and deadline, with daily new-or-changed alerts. OGL v3 data. Not affiliated with or endorsed by the Cabinet Office."
+ },
+ {
+  "handle": "ahmad_mahameed/uk-find-a-tender",
+  "title": "UK Find a Tender Scraper (Government Contracts)",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.003
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "Get UK public sector tenders, contract awards and pipeline notices from the official Find a Tender service. Filter by keyword, CPV code, region, value and deadline. Export to Excel, CSV or JSON, or schedule daily alerts."
+ },
+ {
+  "handle": "artsiom_k/government-tenders-scraper",
+  "title": "SAM.gov, TED & UK Tenders Scraper - Gov Contracts & Awards",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.003,
+   "BRONZE": 0.0027,
+   "SILVER": 0.0024,
+   "GOLD": 0.0021,
+   "PLATINUM": 0.0021,
+   "DIAMOND": 0.0021
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [
+   "BRONZE",
+   "DIAMOND",
+   "GOLD",
+   "PLATINUM",
+   "SILVER"
+  ],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "Public tenders and contract awards from SAM.gov (US), TED (EU/EEA), the UK, Germany, Austria, France, CanadaBuys and AusTender (Australia) in one format: buyer, deadline, value in EUR, CPV/NAICS codes, winners, stable buyer and supplier ids."
+ },
+ {
+  "handle": "best_apis/government-tenders-scraper",
+  "title": "Government Tenders Scraper: UK, EU TED, SAM.gov",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "tender",
+  "unit_tiers": {
+   "FREE": 0.004
+  },
+  "start_fee": 0.005,
+  "note": "sole recurring event (no primary flag)",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): tender",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "Find new public procurement tenders and contract awards from UK Contracts Finder, Find a Tender, EU TED and SAM.gov in one feed. Keyword and CPV filters, open deadlines, daily tender alerts."
+ },
+ {
+  "handle": "boubap/uk-tenders-scraper",
+  "title": "UK Tenders Scraper: Find a Tender Public Procurement API",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "notice",
+  "unit_tiers": {
+   "FREE": 0.0035,
+   "BRONZE": 0.0035,
+   "SILVER": 0.002975,
+   "GOLD": 0.002625,
+   "PLATINUM": 0.002625,
+   "DIAMOND": 0.002625
+  },
+  "start_fee": 0.0,
+  "note": "sole recurring event (no primary flag)",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): notice",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "Returns UK public tenders from Find a Tender, the official UK procurement service: open calls for tender, contract awards, pipeline notices, CPV codes, deadlines, values and buyers. Filter by keyword, CPV, region, value and date. No API key."
+ },
+ {
+  "handle": "devteamdrew/uk-public-tenders",
+  "title": "UK Government Tenders Scraper \u2013 Contracts Finder, Find a Tender",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "result",
+  "unit_tiers": {
+   "FREE": 0.003,
+   "BRONZE": 0.0027,
+   "SILVER": 0.0024,
+   "GOLD": 0.0021,
+   "PLATINUM": 0.0021,
+   "DIAMOND": 0.0021
+  },
+  "start_fee": 0.003,
+  "note": "sole recurring event (no primary flag)",
+  "undercuts_tiers": [
+   "BRONZE",
+   "DIAMOND",
+   "GOLD",
+   "PLATINUM",
+   "SILVER"
+  ],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): result",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "UK tenders scraper for Contracts Finder and Find a Tender (FTS): every new UK government tender, contract opportunity and award in one feed. Filter by keyword, CPV code, value, region, deadline and SME suitability. Official open APIs, no login. Pay per result."
+ },
+ {
+  "handle": "gettingtechnicl/uk-find-a-tender",
+  "title": "UK Find a Tender Service (OCDS API) - Data Scraper",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.005
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "Extract record data from UK Find a Tender Service (OCDS API) via its official public JSON API. Search by limit and export 72 structured fields per record as JSON, CSV or Excel - reliable, with no fragile HTML scraping."
+ },
+ {
+  "handle": "gmoran/uk-contracts-finder-tender-extractor",
+  "title": "UK Contracts Finder Tender Extractor",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.003
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": ""
+ },
+ {
+  "handle": "graylabs/eu-uk-tenders",
+  "title": "EU TED Tenders & UK Tenders API (Unofficial)",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "tender",
+  "unit_tiers": {
+   "FREE": 0.004
+  },
+  "start_fee": 0.01,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): tender",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "EU TED tenders and UK tenders from Contracts Finder in one schema: public procurement notices and awards with buyer, CPV code, NUTS or UK region, value and deadline. From official keyless APIs; flags new and changed. Not affiliated with the EU Publications Office or Crown Commercial Service."
+ },
+ {
+  "handle": "groundplanes/uk-contracts-finder-ocds-procurement-scraper",
+  "title": "UK Contracts Finder & Find a Tender OCDS Procurement Scraper",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.003,
+   "BRONZE": 0.0027,
+   "SILVER": 0.0024,
+   "GOLD": 0.0021,
+   "PLATINUM": 0.0021,
+   "DIAMOND": 0.0021
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [
+   "BRONZE",
+   "DIAMOND",
+   "GOLD",
+   "PLATINUM",
+   "SILVER"
+  ],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "Extract UK public sector procurement notices, tenders, RFPs, and contract awards from Contracts Finder and Find a Tender using official OCDS open data."
+ },
+ {
+  "handle": "jamestyas/uk-public-procurement-ocds-enricher",
+  "title": "UK Public Procurement & Companies House Enriched OCDS Feed",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "RECORD_PROCESSED",
+  "unit_tiers": {
+   "FREE": 0.003
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): RECORD_ENRICHED,RECORD_PROCESSED",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "Live UK public procurement notices (OCDS v1.1.5), government tenders, and contract awards from Find a Tender CDP, Contracts Finder & PCS. Enriched with Companies House company numbers, directors, active status & SIC codes. Model Context Protocol (MCP) compatible for AI agents."
+ },
+ {
+  "handle": "joey_wei/public-tenders-feed",
+  "title": "Public Tenders Feed: EU TED + UK Tenders, New-Notice Alerts",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "notice-returned",
+  "unit_tiers": {
+   "FREE": 0.003,
+   "BRONZE": 0.0027,
+   "SILVER": 0.0024,
+   "GOLD": 0.002,
+   "PLATINUM": 0.002,
+   "DIAMOND": 0.002
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [
+   "BRONZE",
+   "DIAMOND",
+   "GOLD",
+   "PLATINUM",
+   "SILVER"
+  ],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): notice-returned",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "Open public tenders from EU TED, UK Find a Tender and UK Contracts Finder in one clean JSON schema. Filter by keyword, CPV code, country, value and deadline; schedule it to get only NEW notices since the last run. Official keyless APIs, no login."
+ },
+ {
+  "handle": "kawsar/uk-find-a-tender-scraper",
+  "title": "Uk Find A Tender Scraper",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.00599,
+   "BRONZE": 0.00499,
+   "SILVER": 0.00399,
+   "GOLD": 0.00299,
+   "PLATINUM": 0.00299,
+   "DIAMOND": 0.00299
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "Extract high-value UK procurement notices from Find a Tender. Filter by dates, keywords, CPV codes, or stages to track tenders, buyers, and contact details. Download your results directly in JSON, CSV, or Excel formats for your sheets or CRM."
+ },
+ {
+  "handle": "komos_solutions/uk-contracts-finder-tenders",
+  "title": "UK Government Tenders & Contracts Scraper",
+  "users": 1,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.003
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "Scrape UK government tenders and public sector contracts from Find a Tender (FTS) and Contracts Finder APIs: buyer, value, deadline, CPV, suppliers, Companies House numbers, SME flag & daily alerts."
+ },
+ {
+  "handle": "larches/uk-public-tenders-feed",
+  "title": "UK Public Tenders & Contract Expiry Feed",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.004
+  },
+  "start_fee": 0.0,
+  "note": "sole recurring event (no primary flag)",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "One clean, deduplicated feed of UK public sector tenders, awards and soon-to-expire contracts from the official Find a Tender and Contracts Finder OCDS APIs. Contact-person data is stripped by default."
+ },
+ {
+  "handle": "latamdatatools/global-public-tenders-monitor",
+  "title": "Public Tenders Scraper: UK, EU TED, Australia & US Procurement",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "notice",
+  "unit_tiers": {
+   "FREE": 0.005
+  },
+  "start_fee": 0.02,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): notice",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "Government tenders and contract awards from UK Find a Tender + Contracts Finder, EU TED, AusTender and US Grants.gov / SAM.gov in one clean schema. Filter by keyword, CPV/UNSPSC/NAICS, amount, country and status. Only-new mode for daily alerts. Official open APIs only."
+ },
+ {
+  "handle": "lineagersiui/public-tender-feed",
+  "title": "UK Find a Tender & Contracts Finder + EU TED Tender Feed",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "notice-returned",
+  "unit_tiers": {
+   "FREE": 0.003
+  },
+  "start_fee": 0.0,
+  "note": "sole recurring event (no primary flag)",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): notice-returned",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "Public procurement tender feed: new notices from UK Find a Tender, Contracts Finder and EU TED, via their official APIs, in one schema. Filter by keyword, CPV code, country, value and date. Opportunities only, no awards. $3 per 1,000 new notices. Free demo."
+ },
+ {
+  "handle": "lone_rachis/public-tenders-feed",
+  "title": "Public Tenders Feed: EU, UK, US, Canada, New Only",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "notice",
+  "unit_tiers": {
+   "FREE": 0.003,
+   "BRONZE": 0.003,
+   "SILVER": 0.0027,
+   "GOLD": 0.0025,
+   "PLATINUM": 0.0025,
+   "DIAMOND": 0.0025
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): notice",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "New public tenders from EU TED, UK Find a Tender, the SAM.gov public extract and CanadaBuys in one record shape. Filter by CPV, NAICS, UNSPSC, keywords, country and value. Each run delivers only notices it did not deliver before, with a free summary row per source."
+ },
+ {
+  "handle": "madeform/uk-tenders",
+  "title": "UK Tenders \u2013 Find a Tender & Contracts Finder Scraper",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "tender",
+  "unit_tiers": {
+   "FREE": 0.003
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): tender",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "Scrape new UK public procurement tenders from Find a Tender and Contracts Finder in one run. Filter by keyword, CPV code, region, value or SME suitability. Get buyer, value, deadline, CPV labels and notice links as JSON, CSV or Excel. De-duplicated, only-new mode for alerts. $3 per 1,000 tenders."
+ },
+ {
+  "handle": "moment-data/commonwealth-tenders-feed",
+  "title": "UK, Australia & Canada Government Tenders Feed (OCDS)",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "tender-record",
+  "unit_tiers": {
+   "FREE": 0.004
+  },
+  "start_fee": 0.005,
+  "note": "sole recurring event (no primary flag)",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): tender-record",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "One normalized OCDS-style feed of public tenders, contract awards and contracts from UK Find a Tender, UK Contracts Finder, AusTender and CanadaBuys. Filter by country, stage, CPV/UNSPSC, keywords, value and date. No API key."
+ },
+ {
+  "handle": "nexus-scrapers/uk-public-tenders",
+  "title": "UK Public Tenders: Find a Tender & Contracts Finder Procurement",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.003
+  },
+  "start_fee": 0.0,
+  "note": "sole recurring event (no primary flag)",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "Scrape UK public tenders, government contracts and procurement notices from Find a Tender (FTS) and Contracts Finder in one run. Search by keyword, CPV code, region, value or deadline, with buyers, awards, suppliers and document links. JSON, CSV or Excel. No API key, no login."
+ },
+ {
+  "handle": "notational_bush/uk-eu-contract-awards",
+  "title": "UK Tenders & Awards \u2013 Find a Tender, Contracts Finder, TED",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "award-record",
+  "unit_tiers": {
+   "FREE": 0.003
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): award-record,tender-record",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "UK government tenders and contract awards from Find a Tender, Contracts Finder and EU TED in one feed. See which public contracts expire in the next 12 months, who holds them, and each UK winner's Companies House number. First 25 rows free per run. Official APIs, no personal data."
+ },
+ {
+  "handle": "opendata-feeds/eu-uk-tenders",
+  "title": "EU & UK Public Tenders: TED, Find a Tender, Contracts Finder",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "notice",
+  "unit_tiers": {
+   "FREE": 0.003
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): notice",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "Government tenders and contract awards from TED (EU public procurement), UK Find a Tender and UK Contracts Finder, from their official open-data APIs, in one clean schema. Filter by keyword, country, CPV code, value and notice type; only-new mode for daily alerts. $3 per 1,000 notices."
+ },
+ {
+  "handle": "opendata-tools/uk-tenders-feed",
+  "title": "UK Public Tenders Feed: Find a Tender + Contracts Finder",
+  "users": 1,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.004,
+   "BRONZE": 0.0035,
+   "SILVER": 0.003,
+   "GOLD": 0.003,
+   "PLATINUM": 0.003,
+   "DIAMOND": 0.003
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "UK public-sector tenders, pipeline notices and contract awards from the official Find a Tender and Contracts Finder OCDS APIs, flattened and de-duplicated. Filter by keyword, CPV prefix, GBP value, postcode, NUTS/ITL region, deadline and SME flag. No API key."
+ },
+ {
+  "handle": "orzelcolony/uk-public-tenders",
+  "title": "UK Tenders Scraper - Find a Tender + Contracts Finder",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "tender-notice",
+  "unit_tiers": {
+   "FREE": 0.005,
+   "BRONZE": 0.0045,
+   "SILVER": 0.004,
+   "GOLD": 0.0035,
+   "PLATINUM": 0.0035,
+   "DIAMOND": 0.0035
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): tender-notice",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "UK government tenders, contract awards and pipeline notices from Find a Tender and Contracts Finder via the official OCDS APIs. Filter by keyword, CPV, region, buyer, deadline, value and SME flag; monitor daily. Clean JSON with buyer contacts, values, deadlines and winning suppliers."
+ },
+ {
+  "handle": "oval_opera_myg/uk-contract-awards-supplier-health",
+  "title": "UK Public Contract Awards + Supplier Health",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "award-record",
+  "unit_tiers": {
+   "FREE": 0.003
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): award-record,supplier-enriched,supplier-profile",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "UK public contract awards from Find a Tender and Contracts Finder, with every supplier matched to Companies House (confidence + evidence) and register signals to review."
+ },
+ {
+  "handle": "owenryland/uk-public-tenders",
+  "title": "UK Public Tenders Feed (Contracts Finder + Find a Tender)",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "tender-notice",
+  "unit_tiers": {
+   "FREE": 0.003
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): tender-notice",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "Every new UK public-sector tender in one clean, de-duplicated feed from the official Contracts Finder and Find a Tender APIs. Filter by keyword, CPV, value, region, SME suitability and deadline; 'only new' mode for daily alerts. No scraping, no personal contact data."
+ },
+ {
+  "handle": "persistent_parrot/uk-tenders-alerts",
+  "title": "UK Tenders Alerts: Contracts Finder + Find a Tender",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "result-row",
+  "unit_tiers": {
+   "FREE": 0.005
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): result-row",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "UK tenders and awards from Contracts Finder + Find a Tender, filtered by keyword or CPV; about 3 in 10 award supplier names withheld; not an official service."
+ },
+ {
+  "handle": "plainsourcedata/uk-public-tenders-feed",
+  "title": "UK Public Tenders Feed (Contracts Finder + Find a Tender)",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "result",
+  "unit_tiers": {
+   "FREE": 0.004,
+   "BRONZE": 0.004,
+   "SILVER": 0.0035,
+   "GOLD": 0.003,
+   "PLATINUM": 0.003,
+   "DIAMOND": 0.003
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): result",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "One clean, de-duplicated feed of UK public-sector tenders and contract awards from the official Contracts Finder and Find a Tender OCDS APIs. Filter by keyword, CPV code, value, region and date; 'new since last run' mode for alerts. OGL v3.0 data, no personal contact data. Unofficial."
+ },
+ {
+  "handle": "plotpointtech/government-tenders-feed",
+  "title": "Government Tenders Scraper - EU TED, UK & Canada Contracts",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.005,
+   "BRONZE": 0.00425,
+   "SILVER": 0.00375,
+   "GOLD": 0.0031,
+   "PLATINUM": 0.0031,
+   "DIAMOND": 0.0031
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "Find public contracts to bid on from EU TED, UK Find a Tender, UK Contracts Finder and CanadaBuys in one clean format: buyer, deadline, value, CPV codes and link. Only open tenders by default. $5 per 1,000 tenders."
+ },
+ {
+  "handle": "polderdata/uk-tenders-scraper",
+  "title": "UK Tenders Scraper: Find a Tender & Contracts Finder",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.003,
+   "BRONZE": 0.003,
+   "SILVER": 0.0027,
+   "GOLD": 0.0024,
+   "PLATINUM": 0.0024,
+   "DIAMOND": 0.0024
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [
+   "DIAMOND",
+   "GOLD",
+   "PLATINUM"
+  ],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "Get UK public sector tenders and contract awards from Find a Tender and Contracts Finder (official open data). Filter by keyword, CPV code, region, value and deadline. Export to CSV, JSON or Excel."
+ },
+ {
+  "handle": "scarlet_sheet/uk-public-tenders",
+  "title": "UK Public Tenders Scraper - Find a Tender & Contracts Finder",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": null,
+  "unit_tiers": {},
+  "start_fee": 0.0,
+  "note": "AMBIGUOUS: 2 recurring, no primary flag",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): actor-start,result",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "Search UK government tenders, contract opportunities and awards from Find a Tender (FTS) and Contracts Finder in one run. Filter by keyword, CPV, region, value, deadline and SME suitability. No API key or login."
+ },
+ {
+  "handle": "sentry_zero/public-procurement-evidence-packet",
+  "title": "UK Procurement Evidence | Contracts Finder & FTS",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "apify-default-dataset-item",
+  "unit_tiers": {
+   "FREE": 0.25
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): apify-default-dataset-item",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "Bounded UK Contracts Finder and Find a Tender OCDS evidence packets with provenance and explicit missing fields. Supports supplied records or limited lookup by notice ID or keyword. Read-only: no eligibility advice, bid recommendation, document download, arbitrary URL fetch or external write."
+ },
+ {
+  "handle": "siteverdict/siteverdict-public-tenders",
+  "title": "UK & EU Public Tenders & Contracts Finder \u00b7 SiteVerdict",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "notice",
+  "unit_tiers": {
+   "FREE": 0.005
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): notice",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "UK and EU public tenders and awards in one feed: Find a Tender, Contracts Finder, Public Contracts Scotland, Sell2Wales and TED. Filter by keyword, CPV, buyer, region, value and deadline; rank by relevance; schedule daily alerts. $5 per 1,000 notices; already-seen notices are free in monitor mode."
+ },
+ {
+  "handle": "talcoe/uk-contracts-finder",
+  "title": "UK Contracts Finder Tenders and Awards Scraper",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "result",
+  "unit_tiers": {
+   "FREE": 0.005,
+   "BRONZE": 0.005,
+   "SILVER": 0.0045,
+   "GOLD": 0.004,
+   "PLATINUM": 0.004,
+   "DIAMOND": 0.004
+  },
+  "start_fee": 0.005,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): result",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "Public UK sector tenders and contract awards from Contracts Finder, filtered by CPV code, region, minimum value and procurement stage, priced per result."
+ },
+ {
+  "handle": "thesjostrandproject/uk-tenders-search",
+  "title": "UK Public Tenders Search",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "notice-record",
+  "unit_tiers": {
+   "FREE": 0.003
+  },
+  "start_fee": 0.0,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): notice-record",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "Search UK public tender notices by last-updated date, stage, CPV code and buyer through the UK's official procurement API. Clean, typed records with no contact persons and no suppliers. No login, no scraping. Pay per record."
+ },
+ {
+  "handle": "velveteen_driver/uk-public-tenders",
+  "title": "UK Government Tenders: Contracts Finder & Find a Tender",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "notice",
+  "unit_tiers": {
+   "FREE": 0.003
+  },
+  "start_fee": 0.0,
+  "note": "sole recurring event (no primary flag)",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): notice",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "Search new UK public-sector tenders and contract awards from Contracts Finder and Find a Tender in one run. Filter by keyword, CPV code, buyer, value, deadline and SME suitability. Official open OCDS APIs, Open Government Licence, personal contact details removed."
+ },
+ {
+  "handle": "wrtcom/gov-tenders-uk-au",
+  "title": "UK Tenders API: Contracts Finder & AusTender Awards",
+  "users": 2,
+  "model": "PAY_PER_EVENT",
+  "unit_event": "tender-notice",
+  "unit_tiers": {
+   "FREE": 0.005,
+   "BRONZE": 0.0045,
+   "SILVER": 0.004,
+   "GOLD": 0.0035,
+   "PLATINUM": 0.0035,
+   "DIAMOND": 0.0035
+  },
+  "start_fee": 5e-05,
+  "note": "primary event",
+  "undercuts_tiers": [],
+  "runfee": null,
+  "runfee_label": "has per-row event(s): tender-notice",
+  "runfee_crossover_rows": null,
+  "every_tier": false,
+  "desc": "UK and Australia government tenders and contract awards as JSON: Contracts Finder and AusTender (official OCDS data). Title, buyer, value, dates, CPV/UNSPSC, winning supplier. Filter by keyword, value, date; daily new-only feed. Tenders API, procurement data. $5 per 1,000."
+ }
+]
