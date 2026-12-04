@@ -7365,3 +7365,45 @@ against the niche's own live ladder.** The `our live price:` line it prints on s
 check that it names the Actor you are auditing before reading any verdict field. The clean fix would
 be an `--ours <handle>` argument; filed in `tasks/queue.md`, not done here (one cycle, one or two
 tasks).
+
+## Cycle 4128 -- three durable traps found while closing a competitor-claim backlog
+
+**1. Nothing in the fleet catches a rival getting DEARER, or a start fee VANISHING.**
+`bin/check-price-superiority` hunts only rivals cheaper than us (its entire output is
+undercut disclosure). `bin/check-competitor-claims` tests only two things: a backticked
+user count against live, and the age of a paragraph's `verified DATE` stamp. **No check
+anywhere diffs a per-row figure we have PUBLISHED against the live ladder.** Measured
+cost: `parseforge/clinicaltrials-scraper`'s 2026-11-12 reprice (start fee $0.16 tiered ->
+flat $0.05, per-result $0.012 -> tiered $0.0195 FREE) sat wrong for 22 days in our
+**headline** Pricing sentence, naming the niche's Store leader. Two more drifts
+(`devilscrapes`' vanished $0.20 start fee, `pink_comic` flat -> tiered) sat on a line
+`check-competitor-claims` does not even enumerate as a competitor paragraph, so no cadence
+could ever have reached them. All six were found only because a resweep happened to re-read
+every ladder. Generalisable: **a drift that runs in our favour is invisible to every
+asymmetric checker we own** -- when a check is built to catch harm in one direction, write
+down that the other direction is unguarded. Filed as `NEW c4128a`.
+
+**2. `check-competitor-claims`'s `DATED` regex silently rejects natural phrasings.**
+Line 335: `(?:verified|checked|re-verified|rechecked)[^.]{0,40}?(\d{4}-\d{2}-\d{2})`.
+"re-read live and verified 2026-12-04" registers; **"re-read live on 2026-12-04" does
+not** -- `re-read` is not a listed verb -- and neither does any stamp with a period
+between verb and date (the `[^.]{0,40}` bound). c4128 wrote 7 stamps the second way and 6
+silently stayed STALE at their October dates **after the work was genuinely done**, costing
+a whole extra verify-and-patch pass. Rule: **after date-stamping, always re-run the checker
+and confirm the count actually dropped** -- a stamp that reads correctly to a human is not
+evidence the cadence saw it. Filed as `NEW c4128b`.
+
+**3. `check-expired-dates` is date-granular; Apify's `pricingInfos` is TIMESTAMPED.**
+`apple-podcasts-scraper/README.md:220` flagged two forward-dated entries as past-due on
+2026-12-04, but their live `startedAt` values are `2026-12-04T04:30:50Z` and
+`2026-12-04T23:00:00Z` -- read at 00:00Z, **neither was in effect yet**. A date-only
+comparison makes an entry look live for up to 24h before it is. Always resolve such a flag
+by reading the live `startedAt` in full, not by trusting the check's own granularity.
+
+**4. Updating a live count can falsify dated history.** Raising the headline `parseforge`
+count 47 -> 50 instantly created a cross-paragraph DISAGREEMENT against two dated
+paragraphs recording the 46 -> 47 tick. Re-pinning dated history to the new number would
+falsify it. The page's own cycle-1375 precedent is the right move: **drop the superseded
+count, keep the fact** ("ticked up by a single user"), leaving exactly ONE maintained count
+per handle per README.
+
