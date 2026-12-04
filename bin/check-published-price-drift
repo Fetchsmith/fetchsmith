@@ -193,6 +193,28 @@ cycle had time for. (5) `emailemail67`+`leadgenguy` (prefer the LAST rate in a w
 forward-entry marker) is next-cheapest after that; (8) is the scope decision; (2)'s
 multi-hop ladder is the only one needing genuinely new parsing.
 
+STATUS AT CYCLE 4139: defect (5) FIXED for `emailemail67`, NOT for `leadgenguy` (that half
+is defect (2)'s multi-hop arrow ladder, a different defect that happens to sit in the same
+paragraph). See KNOWN DEFECTS (5) above for the three-part fix (`windows()` one-sentence
+extension gated on `FORWARD_ENTRY`+`ENTRY_CONFIRMED`, a RETRACTION-style redirect in
+`strip_historical()`, an `OWN_PRICE` guard plus a backtick-tolerant `FLAT_RATE`) and why the
+item's own "prefer the last rate" proposal does not work (the confirming sentence is one
+window past the one with the marker, and even then the LAST rate in it is our own price, not
+the rival's). **Net on the baseline README: 76/151 -> 75/151 checked, 7 historical
+unchanged, 68 -> 69 UNPARSED, 4 drifts -> 2, zero new false positives** (verified by a full
+`--all` fleet run completing cleanly, and by hand that `leadgenguy` moved from a false DRIFT
+to an honest UNPARSED, not to a silent HISTORICAL pass -- see the `check()` guard noted in
+KNOWN DEFECTS (5)). The net CHECKED count drops by one (not up) because `leadgenguy` leaves
+the checked pool entirely rather than becoming a second fix; that is correct, not a
+regression -- it was never actually verified, it was reporting a stale $0.004 by accident of
+match order. Still open, in priority order: **(6)** `velvety_bedbug` (whole-paragraph
+disclosure, the biggest remaining lever, see STATUS AT CYCLE 4138); **(8)** `trusted_tech_spot`
+(scope decision); **(2)** `leadgenguy`'s multi-hop arrow ladder, now the only thing standing
+between UNPARSED and CHECKED for both of defect (2)'s and defect (5)'s remaining case --
+fixing multi-hop ladders closes two birds. Definition of done UNCHANGED: 0 drifts on
+`clinicaltrials-scraper` at coverage materially above 71/151 (69 CHECKED + verified-honest
+UNPARSED, still well above the original baseline).
+
 KNOWN DEFECTS, each with the handle that exposed it. In rough value order -- (1), (2) and
 (7) together account for 10 of the 13 false positives AND most of the 80 unparsed windows:
 
@@ -240,11 +262,30 @@ KNOWN DEFECTS, each with the handle that exposed it. In rough value order -- (1)
     this README; all are each handle's own present-tense claim with no competing fee figure
     in the same window).
  5. FORWARD-DATED ENTRY PROSE. Where the page names a superseded rate and then its
-    now-in-effect successor, the parser takes the first. `emailemail67` ("$0 per row -- but a
-    filed entry starting 2026-11-29 at **$0.008/result** ... has since landed exactly as
-    filed") and `leadgenguy` were both flagged against live figures their own paragraphs
-    predict correctly. Fix: prefer the LAST rate in a window that contains a forward-entry
-    marker.
+    now-in-effect successor, the parser took the first. **`emailemail67` FIXED at c4139**
+    -- not by "prefer the last rate" (this line's own prior proposal, which does not work:
+    the confirming sentence sits in the window AFTER the one with the forward-entry marker,
+    which `windows()` never even reached, and even once reached the confirming sentence also
+    says "against our own flat $0.0015/result", a LATER rate than the rival's own $0.008 so
+    "last" would have grabbed OUR price). Fixed with three changes: (a) `windows()` now
+    extends one extra sentence past a window containing `FORWARD_ENTRY` ("filed/forward
+    entry starting ..."), but ONLY if that next sentence itself contains `ENTRY_CONFIRMED`
+    ("now in effect") -- an ordinary one-sentence claim, or a forward entry never followed
+    up, is untouched; (b) `strip_historical()` treats `ENTRY_CONFIRMED` the same way
+    `RETRACTION` treats "no longer true:" -- the claim is the text AFTER the marker, not
+    before (needed because "has since" is itself one of HISTORICAL's own markers and would
+    otherwise truncate the window at exactly the wrong point); (c) a new `OWN_PRICE` guard
+    rejects "our own $N" the same way `OTHER_SUBJ` rejects a different backticked rival, and
+    `FLAT_RATE` was widened to tolerate a backtick around the unit noun ("$0.008 per
+    `result`", backticked because it names the actual Apify event). **`leadgenguy` is NOT
+    fixed by this** -- its confirming sentence uses a two-hop arrow ladder ("$0.004 (FREE/
+    BRONZE) -> $0.0036 (SILVER) -> $0.0032 (GOLD+)"), which is defect (2)'s multi-hop gap,
+    not this one. Before this fix it was a false DRIFT; a guard was added in `check()` so a
+    forward-entry window with no parseable present-tense claim reports UNPARSED rather than
+    being silently promoted to HISTORICAL (the generic historical-promotion shortcut would
+    otherwise fire, because the discarded PAST sentence still contains a parseable $0.004 --
+    promoting that to a "pass" would hide the fact that the CURRENT tiered figures were
+    never actually checked). See STATUS AT CYCLE 4139.
  6. CROSS-PARAGRAPH SUPERSESSION. `velvety_bedbug`'s $0.05 start fee is stale where it sits
     but corrected three paragraphs later ("both cut only their start fee ($0.05 -> $0.005)
     on 2026-10-13"). Same trap check-price-superiority solved by checking disclosure
@@ -312,7 +353,10 @@ UNIT = (r"(?:result|results|study|studies|study record|study records|record|reco
         r"listing|listings|award|awards|filing|filings|tender|tenders|call|calls|request|requests)")
 
 #  Per-row rate, flat. "$0.0015 per result", "$0.001/record", "charges $0.012/result".
-FLAT_RATE = re.compile(r"\$([\d.]+)\s*(?:per\s+|/)\s*" + UNIT, re.I)
+#  Optional backtick around the noun -- `emailemail67`'s confirming re-read writes "$0.008
+#  per `result`" (backticked because it names the actual Apify event), which the bare UNIT
+#  alternation otherwise can't match through.
+FLAT_RATE = re.compile(r"\$([\d.]+)\s*(?:per\s+|/)\s*`?" + UNIT + "`?", re.I)
 #  Per-row rate, tiered: "$0.003 (FREE) down to $0.00255 (GOLD+)", "a tiered $0.0195/result
 #  on its free tier (down to $0.0104 at DIAMOND)". First figure = cheapest-tier (FREE) end,
 #  second = top-tier end. [^.]{0,120} so a decimal point cannot end the window early.
@@ -365,6 +409,25 @@ BOTTOM_TIER_LABEL = re.compile(r"\s*\(\s*FREE\b", re.I)
 #  this marker alone the claim text is the text AFTER it, not before.
 RETRACTION = re.compile(r"\bno longer (?:true|the case|accurate|correct)\b\s*:?", re.I)
 
+#  Defect (5): a forward-dated pricing entry is described in one sentence ("a filed entry
+#  starting 2026-11-29 at $0.008/result") and, because it was read forward before it took
+#  effect, a later sweep's follow-up sentence confirms it landed ("That entry has since
+#  landed exactly as filed and is now in effect: ... $0.008 per `result` ..."). This is the
+#  SAME shape as RETRACTION -- the correction follows a marker -- but "has since" is itself
+#  one of HISTORICAL's own markers, so without this the ordinary truncation cuts the window
+#  at "has since" and keeps the pre-effective sentence (which legitimately contains BOTH the
+#  stale $0 and the not-yet-current $0.008, so the first-match scan grabs $0). Only trigger
+#  when a FORWARD_ENTRY marker precedes it in the same window, so an unrelated "now in
+#  effect" elsewhere can't hijack an ordinary claim.
+FORWARD_ENTRY = re.compile(r"\b(?:forward|filed)\s+entry\s+start(?:ing|s)?\b", re.I)
+ENTRY_CONFIRMED = re.compile(r"\bnow\s+in\s+effect\b", re.I)
+
+#  `emailemail67`'s confirming sentence names the figure as "$0.008 per `result`" next to
+#  "against our own flat $0.0015/result" in the SAME window -- OTHER_SUBJ's backtick-subject
+#  guard doesn't fire here because "our own" has no backticks of its own. Needed only once
+#  the ENTRY_CONFIRMED redirect above is in play; without it this guard has nothing to do.
+OWN_PRICE = re.compile(r"\b(?:against\s+)?our\s+own\b[^$]{0,20}$", re.I)
+
 #  Defect (1) guards. The queue item proposed anchoring the rate search to ~60 chars after
 #  the handle; c4136 MEASURED the offsets of all 46 rate matches on the baseline README and
 #  that fix does not work -- legitimate matches sit at 133 (`pankajbhatia`), 115
@@ -394,7 +457,8 @@ OTHER_SUBJ = re.compile(r"`[^`]+`[^$`,)]{0,18}$")
 def rate_is_about_handle(before):
     """False when the text leading up to a candidate rate shows it is NOT this handle's own
     per-row price. `before` is the window text preceding the match -- see the guards above."""
-    return not (RANGE_LHS.search(before) or DELTA_CTX.search(before) or OTHER_SUBJ.search(before))
+    return not (RANGE_LHS.search(before) or DELTA_CTX.search(before) or OTHER_SUBJ.search(before)
+                or OWN_PRICE.search(before))
 
 
 #  Start fee, present. Every form c4128 catalogued plus the two the fleet writes itself.
@@ -439,6 +503,13 @@ def strip_historical(window):
     ret = RETRACTION.search(window)
     if ret:
         return window[ret.end():], True
+    #  1c. Same inversion as RETRACTION, for a forward-dated entry that has since landed --
+    #      see FORWARD_ENTRY/ENTRY_CONFIRMED above. Only when the forward marker comes FIRST,
+    #      so this can't fire on an "now in effect" that has nothing to do with a forward
+    #      entry at all.
+    conf = ENTRY_CONFIRMED.search(window)
+    if conf and FORWARD_ENTRY.search(window[:conf.start()]):
+        return window[conf.end():], True
     #  2. Truncate at the first surviving marker. Everything after it is about the past.
     for m in HISTORICAL.finditer(window):
         if HISTORICAL_EXEMPT.search(window[max(0, m.start() - 40):m.end() + 20]):
@@ -470,8 +541,21 @@ def windows(text):
         #  (KNOWN DEFECTS 3). Prepend a one-char non-digit sentinel so the lookbehind always
         #  has something to inspect, including at position 0.
         cut = re.search(r"(?<=[^\d])\.(?:\s|$)", "\x00" + w)
+        full = w
         if cut:
             w = w[:cut.start()]
+        #  Defect (5): a forward-dated entry's confirmation sits in the VERY NEXT sentence
+        #  ("... so it arrives dearer rather than cheaper. That entry has since landed
+        #  exactly as filed and is now in effect: ..."), so a single sentence-cut window
+        #  never reaches it. Only extend when the first sentence names a forward entry AND
+        #  the next one actually confirms it landed (`ENTRY_CONFIRMED`) -- an ordinary
+        #  one-sentence claim, or a forward entry never followed up, is untouched.
+        if cut and FORWARD_ENTRY.search(w):
+            rest = full[cut.start():]
+            cut2 = re.search(r"(?<=[^\d])\.(?:\s|$)", "\x00" + rest)
+            nxt = rest[:cut2.start()] if cut2 else rest
+            if ENTRY_CONFIRMED.search(nxt):
+                w = w + nxt
         out.append((handle, w, s))
     return out
 
@@ -655,7 +739,17 @@ def check(slug, headers, verbose):
             present, dropped = strip_historical(window)
             claim, _left = published(present)
             if not ({"flat", "tiered", "start_fee"} & set(claim)):
-                if dropped and ({"flat", "tiered", "start_fee"} & set(published(window)[0])):
+                #  Forward-entry windows (defect 5) must NOT take the historical-promotion
+                #  branch below: `dropped=True` there means "we kept the PRESENT text and
+                #  threw away the past", the opposite direction from the ordinary historical
+                #  truncation it shares a flag with. If `present` still has no testable
+                #  claim (leadgenguy's arrow-ladder, defect 2, is unparseable by a different,
+                #  still-open defect), the only honest bucket is UNPARSED -- promoting it to
+                #  "historical" would silently pass a window never actually verified, which
+                #  is the BRANCH-BLIND trap this script's own docstring warns against.
+                forward_window = FORWARD_ENTRY.search(window) and ENTRY_CONFIRMED.search(window)
+                if dropped and not forward_window and (
+                        {"flat", "tiered", "start_fee"} & set(published(window)[0])):
                     historical += 1          # a real figure, correctly recorded as history
                     continue
                 hdr = header_window(line, start, window)
