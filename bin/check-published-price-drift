@@ -172,6 +172,27 @@ registered in `fleet_checks.json`. Next: (4) and (6) are now the cheapest two (b
 guard-widening of the kind (7) was), (5) is `emailemail67`+`leadgenguy` together, (8) is the
 scope decision, and (2)'s multi-hop ladder is the only one needing real new parsing.
 
+STATUS AT CYCLE 4138: defect (4) FIXED, the cheaper of the two defects c4136 flagged as
+cheapest. The root cause was simpler than "widen HISTORICAL" (the fix this line used to
+propose): START_FEE is tried before NO_START_FEE unconditionally, so `devilscrapes`'
+present-tense "no start fee at all" lost to its own trailing "the $0.20 start fee published
+here ... is gone" every time, regardless of HISTORICAL's marker list. Fixed by comparing
+the two matches' text POSITIONS and letting whichever comes first win -- in this fleet's
+prose a stale start-fee figure always trails its own "is gone"/"was"/etc. qualifier, so the
+earlier match is reliably the present-tense one. **Net: 76/151 checked and 68 UNPARSED
+unchanged (this is a comparison fix, not a parse-coverage fix), 5 drifts -> 4, zero new
+false positives** (verified against every other NO_START_FEE match on this README --
+`devilscrapes` was the only one with a competing fee figure in the same window). Next:
+(6) `velvety_bedbug` is now the cheapest remaining -- but it is NOT a HISTORICAL-guard gap
+like (4) was: the correction ("cut only their start fee ($0.05 -> $0.005) on 2026-10-13")
+sits in a LATER SENTENCE of the same paragraph, outside `velvety_bedbug`'s own window
+entirely, so no per-window fix (guard, position compare, recognizer) can reach it -- it
+needs the whole-paragraph-or-file disclosure check `check-price-superiority` already does
+for undercut disclosure (see KNOWN DEFECTS (6) below), which is a bigger change than this
+cycle had time for. (5) `emailemail67`+`leadgenguy` (prefer the LAST rate in a window with a
+forward-entry marker) is next-cheapest after that; (8) is the scope decision; (2)'s
+multi-hop ladder is the only one needing genuinely new parsing.
+
 KNOWN DEFECTS, each with the handle that exposed it. In rough value order -- (1), (2) and
 (7) together account for 10 of the 13 false positives AND most of the 80 unparsed windows:
 
@@ -207,11 +228,17 @@ KNOWN DEFECTS, each with the handle that exposed it. In rough value order -- (1)
     **FIXED at c4135** (see STATUS AT CYCLE 4135, above, for the two-part fix and the three
     false positives it took to get there) -- `header_window()` plus a `windows()` off-by-one
     that turned out to be entangled with this defect's own canonical example.
- 4. HISTORICAL GUARD GAPS. Missing "is gone", "had", "has since landed", "cut only their".
-    `devilscrapes` says "**no start fee at all** -- the $0.20 start fee published here from
-    the 2026-10-03 read is gone as of the 2026-12-04 re-read" and was flagged for the $0.20.
-    Fix: widen HISTORICAL, and let an explicit present-tense NO_START_FEE in the same window
-    BEAT a start-fee figure rather than lose to it (START_FEE is tried first today).
+ 4. HISTORICAL GUARD GAPS. `devilscrapes` says "**no start fee at all** -- the $0.20 start
+    fee published here from the 2026-10-03 read is gone as of the 2026-12-04 re-read" and
+    was flagged for the stale $0.20, because START_FEE was tried (and won) before
+    NO_START_FEE ever got a look. **FIXED at c4138**: `published()` now compares the text
+    POSITION of a NO_START_FEE match against the START_FEE match and lets whichever comes
+    first in the window win -- in this fleet's prose the stale figure always trails its own
+    "is gone"/"was"/etc. qualifier, so the present-tense claim is reliably the earlier one.
+    HISTORICAL itself was NOT widened -- the position fix alone clears `devilscrapes` with
+    zero new false positives (checked against every other NO_START_FEE match fleet-wide on
+    this README; all are each handle's own present-tense claim with no competing fee figure
+    in the same window).
  5. FORWARD-DATED ENTRY PROSE. Where the page names a superseded rate and then its
     now-in-effect successor, the parser takes the first. `emailemail67` ("$0 per row -- but a
     filed entry starting 2026-11-29 at **$0.008/result** ... has since landed exactly as
@@ -507,15 +534,27 @@ def published(window, forward=True):
     claim, text = {}, window
     #  Start fee first, and REMOVE its span, so "$0.05 to start plus $0.0195/result" cannot
     #  have its start fee re-read as a per-row rate by the flat pattern.
+    fee_match = None
     for rx in START_FEE:
         m = rx.search(text)
         if m:
-            claim["start_fee"] = float(m.group(1))
-            text = text[:m.start()] + " " + text[m.end():]
+            fee_match = m
             break
-    if "start_fee" not in claim and NO_START_FEE.search(text):
+    #  Defect (4): a present-tense NO_START_FEE claim BEATS a start-fee figure that sits
+    #  later in the same window -- `devilscrapes` writes "with no start fee at all -- the
+    #  $0.20 start fee published here ... is gone as of the ... re-read", and the stale
+    #  $0.20 used to win just because START_FEE is tried first. Whichever phrase comes first
+    #  in the text is the one actually describing THIS claim; the stale figure always trails
+    #  its own "is gone"/"was"/etc. qualifier in this fleet's prose.
+    no_fee_match = NO_START_FEE.search(text)
+    if no_fee_match and (fee_match is None or no_fee_match.start() < fee_match.start()):
         claim["start_fee"] = 0.0
         claim["start_fee_explicit_absent"] = True
+        if fee_match:
+            text = text[:fee_match.start()] + " " + text[fee_match.end():]
+    elif fee_match:
+        claim["start_fee"] = float(fee_match.group(1))
+        text = text[:fee_match.start()] + " " + text[fee_match.end():]
     #  Each rate candidate is scanned in turn rather than taken on first match: a guarded
     #  rejection must fall through to the NEXT candidate, not abandon the window. That is
     #  what lets `smilemask` reject the range figure and still find its own "a flat $0.0018"
