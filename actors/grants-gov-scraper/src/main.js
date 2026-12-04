@@ -264,7 +264,9 @@ const PAGE_SIZE = 1000; // No row cap was found (5000 verified in one call), but
 // The probe MUST pin oppStatuses to all four values (cycle 1532). The agencies facet is scoped to
 // the statuses being searched, and /search2's own default is "forecasted|posted" -- so a probe
 // that omits oppStatuses only ever sees agencies with a CURRENTLY OPEN opportunity. Measured live
-// 2026-10-10: that default probe returns 163 agency codes, all four statuses return 712. The 549
+// 2026-10-10: that default probe returns 163 agency codes, all four statuses return 712 (now 713
+// as of 2026-11-30, see README's Agency codes bullet -- this count drifts, re-verify live before
+// trusting either number). The 549
 // invisible codes included household names (ED = Department of Education, 1673 opportunities;
 // HHS-CDC 1728; USAID 763; SBA 253), and 15 of the 23 then-visible PARENT codes also under-expanded
 // (DOS resolved to 40 of its real 219 sub-agencies, USDA 9 of 84, DOD 28 of 75). Both bugs
