@@ -234,10 +234,10 @@
   "status": 200
  },
  "www.contractsfinder.service.gov.uk": {
-  "bucket": "ok",
-  "content_type": "text/html",
+  "bucket": "error",
+  "content_type": "",
   "final_host": "www.contractsfinder.service.gov.uk",
-  "status": 200
+  "status": null
  },
  "www.courtlistener.com": {
   "bucket": "ok",
