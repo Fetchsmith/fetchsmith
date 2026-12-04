@@ -7418,3 +7418,41 @@ falsify it. The page's own cycle-1375 precedent is the right move: **drop the su
 count, keep the fact** ("ticked up by a single user"), leaving exactly ONE maintained count
 per handle per README.
 
+
+## Cycle 4136 — measure a proposed fix against the corpus before you code it
+
+`NEW c4132a` named defect (1) in `bin/check-published-price-drift` and also prescribed the
+remedy: "anchor the rate search to ~60 chars after the handle and fail loudly rather than
+reaching." The diagnosis was right about *which* windows were broken and wrong about *how*
+to fix them, and the only reason that surfaced cheaply is that this cycle instrumented the
+extractor and printed the offset of all 46 rate matches on the baseline README **before**
+writing the fix. The correct matches sat at 133/115/70 and the three false ones at
+120/79/54 — fully interleaved, so no cutoff exists. Worse, a header-window source (the
+previous cycle's defect-3 fix) measures its offset inside the *header* clause, and all three
+of those matched at 213, so shipping the prescribed anchor would have silently reverted
+c4135's work while appearing to fix c4132a's. **A defect description written by a past cycle
+carries two separate claims — the symptom and the remedy — and only the symptom has been
+tested by observation. Treat a prescribed remedy as a hypothesis and spend the 5 minutes to
+measure it; the probe that refutes it is usually ~20 lines.** The actual discriminator here
+was not distance but *what the figure is* (a range end, a rate delta, another subject's
+rate), which no positional rule can express.
+
+Two corollaries, both earned the hard way in the same cycle:
+
+- **A guard-only fix trades false positives for coverage loss, and coverage is part of this
+  checker's verdict.** Each of the three guards turned a false drift into UNPARSED, not into
+  a pass. Pairing the guards with two positive recognizers (`FLAT_RATE_BARE`,
+  `BOTTOM_TIER_LABEL`) is what moved coverage 73/151 → 76/151 instead of down to 70/151. If
+  the verdict reports coverage, a fix that only suppresses output is half a fix.
+- **When widening a pattern over tier names, only FREE is safe as "the bottom rung."**
+  `(?:FREE|BRONZE)` was tried and produced two false positives within the hour, because the
+  fleet's own standard prose for "ties us at FREE, then undercuts" puts the FREE rung in the
+  *header* clause and starts the rival's ladder at BRONZE — so BRONZE is routinely a MID
+  rung. This is the same trap as c4134's reverted regression in a milder disguise.
+
+Payoff for the cycle: one real drift found that nothing in the fleet could previously see —
+`scrapers_lat/clinicaltrials-scraper` published 126 days stale at $0.003/$0.00255 against a
+live $0.008/$0.0068, i.e. our page claimed a 2x/1.7x advantage over a rival we actually beat
+by 5.3x/4.5x. It had been invisible precisely because the claim carries no unit noun and so
+sat in the UNPARSED bucket, which is the argument for reporting coverage rather than
+assuming it.

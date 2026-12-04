@@ -122,6 +122,56 @@ order as before: (1) UNANCHORED FALLBACK (now the largest remaining lever), (2) 
 ladders (`leadgenguy`), (4)/(5)/(6)/(8) one-off gaps. Definition of done (0 drifts,
 materially above 71/151) still NOT met.
 
+STATUS AT CYCLE 4136: defect (1) FIXED, and **the fix the queue item proposed was wrong** --
+worth reading before trusting any other proposed fix in this docstring. The item said
+"anchor the rate search to ~60 chars after the handle". c4136 MEASURED the offset of all 46
+rate matches on the baseline README first, and no cutoff works: the legitimate matches sit at
+133 (`pankajbhatia`), 115 (`copious_atoll`) and 70 (`j0401`) while the three false ones sit
+at 120 (`smilemask`), 79 (`rainminer`) and 54 (`davidcondrey`) -- interleaved, so any cut
+tight enough to drop the false ones costs more correct parses than it saves. Worse, a
+header-window source (defect 3) measures its offset INSIDE the header clause, and all three
+of c4135's fixes match at 213, so an offset cut would have silently undone the previous
+cycle's work. **Lesson: the diagnosis named the right windows and the wrong remedy; measure
+the proposed cut against the corpus before coding it.**
+What actually separates them is WHAT THE FIGURE IS, so the fix is three content guards on
+the text preceding a candidate rate (`rate_is_about_handle`): `RANGE_LHS` (the figure is the
+far end of a range -- `smilemask`'s "($0.002-$0.5/row)"), `DELTA_CTX` (it is a difference
+between two rates -- `rainminer`'s "its GOLD+ advantage is **$0.00001 per row**"), and
+`OTHER_SUBJ` (it is attributed to a different backticked subject -- `davidcondrey`'s "both
+`parsegrid` APIs at $0.05/row"). Guards apply to FORWARD windows only (`published(...,
+forward=False)` for header windows). `published()` now also iterates candidates instead of
+taking the first match, so a guarded rejection falls through to the next candidate rather
+than abandoning the window -- that is what keeps `smilemask` CHECKED rather than UNPARSED.
+Two recognizers were added so the cleared windows stay CHECKED instead of degrading to
+UNPARSED: `FLAT_RATE_BARE` ("a flat $N" with the unit noun carried by the paragraph) and
+`BOTTOM_TIER_LABEL`, which closes one of defect (2)'s open sub-cases **without** reopening
+c4134's regression -- a unit-noun-free tiered claim is readable iff its FIRST figure carries
+the ladder's bottom-rung label. **FREE only: `(?:FREE|BRONZE)` was tried and produced two
+new false positives within the hour** (`litezero`, `jpopendata` -- the fleet's standard
+"ties us at FREE, then undercuts" shape puts FREE in the header and starts the rival's own
+ladder at BRONZE, so BRONZE is routinely a MID rung). Also added `RETRACTION`, because the
+new recognizer surfaced a third false positive of a different kind: `cynix_dev` publishes
+"$0.005 (FREE) crossing under at $0.001 (GOLD+) -- **no longer true: ... raised every rung
+about tenfold, to $0.05 (FREE) ...**", and the ordinary HISTORICAL guard truncates AT the
+marker, keeping the stale figure and discarding the correction -- exactly backwards. For
+that marker alone the claim is the text AFTER it.
+**Net on the baseline README: 73/151 -> 76/151 checked, 6 historical -> 7, 72 UNPARSED ->
+68, 8 drifts -> 5, and ONE REAL DRIFT FOUND AND FIXED.** The real one is the second this
+script has caught and validates the premise again: `scrapers_lat/clinicaltrials-scraper` was
+published at a tiered $0.003 (FREE) down to $0.00255 (GOLD+) -- its 2026-07-10 entry, which
+its own pricing record shows was superseded on **2026-07-31**, so the page was **126 days
+stale** and claimed "2x our rate at FREE, 1.7x at the best tier" when live is $0.008/$0.0068,
+i.e. 5.3x/4.5x. That is the understates-our-own-advantage direction c4128 established nothing
+in this fleet could catch, and it was invisible until this cycle because the claim carried no
+unit noun and so sat in UNPARSED. README.md:155 corrected (never-delete convention, old
+figures retained with their supersession date) and pushed as build 0.1.120, `check-readme-pushed`
+27/27 identical. **All 5 survivors are already-named defects -- (4) `devilscrapes`, (6)
+`velvety_bedbug`, (8) `trusted_tech_spot`, (5) `emailemail67`, (2) `leadgenguy` -- i.e. zero
+new false positives survive.** Definition of done (0 drifts) still NOT met, so still NOT
+registered in `fleet_checks.json`. Next: (4) and (6) are now the cheapest two (both are
+guard-widening of the kind (7) was), (5) is `emailemail67`+`leadgenguy` together, (8) is the
+scope decision, and (2)'s multi-hop ladder is the only one needing real new parsing.
+
 KNOWN DEFECTS, each with the handle that exposed it. In rough value order -- (1), (2) and
 (7) together account for 10 of the 13 false positives AND most of the 80 unparsed windows:
 
@@ -130,8 +180,14 @@ KNOWN DEFECTS, each with the handle that exposed it. In rough value order -- (1)
     figure about something else entirely. `rainminer` published its ladder correctly and was
     flagged against "its GOLD+ advantage is **$0.00001 per row**" (a DELTA, not a rate);
     `smilemask` against "($0.002-$0.5/row)" (a RANGE over several rivals); `davidcondrey`
-    against a neighbouring handle's "$0.05/row". Fix: anchor the rate search to ~60 chars
-    after the handle and fail loudly rather than reaching.
+    against a neighbouring handle's "$0.05/row". **FIXED at c4136, but NOT by the ~60-char
+    anchor this line used to propose** -- that cut was measured against the corpus and
+    refuted (correct matches interleave with the false ones, 133/115/70 vs 120/79/54, and
+    every header window matches at 213, so an offset cut would also have undone c4135).
+    Fixed instead by three content guards on what PRECEDES the figure -- range / delta /
+    other-backticked-subject -- plus candidate iteration so a guarded rejection falls
+    through to the next candidate. See STATUS AT CYCLE 4136. All 3 handles clear, and
+    `smilemask`/`rainminer` are CHECKED CLEAN rather than merely silenced.
  2. TIERED FORM TOO NARROW. `TIERED_RATE` requires the literal "down to" AND a unit noun
     within 30 chars. The fleet's dominant tiered form satisfies neither: "charges
     $0.0016/trial on FREE ... falling to $0.0008 at GOLD+" (`hipersoft` -- "falling to"),
@@ -245,6 +301,75 @@ TIERED_RATE = re.compile(
     r"\$([\d.]+)[^.]{0,120}?(?:down to|falling to|dropping to|crossing under at|sliding to)"
     r"\s*\$([\d.]+)", re.I)
 
+#  Per-row rate, flat, with the unit noun carried by the PARAGRAPH rather than the figure:
+#  "with `smilemask/clinical-trials-search` at a flat $0.0018 — all dearer than us". The
+#  literal "flat" is what licenses reading this as a per-ROW rate with no unit noun beside
+#  it: in this fleet's prose "a flat $N" is never a total or a fee, it is always the rival's
+#  per-row price (a total is written "1,000 studies costs $1.50", a fee "a $0.05 start fee").
+#  Tried ONLY after FLAT_RATE, so a figure that does carry its own unit still wins.
+FLAT_RATE_BARE = re.compile(r"\b(?:a|at a|its|their|the same)\s+flat\s+\*{0,2}\$([\d.]+)", re.I)
+
+#  A tier label riding immediately on a figure -- "$0.00199 (FREE)". This is what makes a
+#  unit-noun-free tiered claim safe to read (defect 2's open sub-case) WITHOUT reopening the
+#  c4134 regression: the trap there was matching a MID-ladder pair out of 3+-step prose
+#  ("crosses under at $0.00145 (SILVER) down to $0.0014 (GOLD+)" read as if it were the
+#  FREE->top pair). Requiring the FIRST figure's own label to be the ladder's BOTTOM rung
+#  rejects exactly that shape -- SILVER is not a bottom rung -- while accepting the honest
+#  form ("tiers $0.00199 (FREE) down to $0.00149 (GOLD+)", `rainminer`). Do not widen this
+#  to any tier name; the bottom-rung requirement IS the guard.
+#
+#  FREE ONLY, and BRONZE specifically must stay out -- c4136 tried `(?:FREE|BRONZE)` and it
+#  immediately produced two false positives of exactly the c4134 kind, because the fleet's
+#  standard way of writing "ties us at FREE, then undercuts" puts the FREE rung in the
+#  HEADER clause and starts the rival's own ladder at BRONZE: "`litezero/...` at $0.00135
+#  (BRONZE) down to $0.00105 (GOLD+)" and "`jpopendata/...` ties us exactly at $0.0015
+#  (FREE) then crosses under at $0.00135 (BRONZE) down to $0.00105". In both, $0.00135 is a
+#  MID rung and the real cheapest tier is $0.0015, so reading BRONZE as the bottom reports a
+#  drift against a page that is correct. FREE is the only label that cannot be a mid rung.
+BOTTOM_TIER_LABEL = re.compile(r"\s*\(\s*FREE\b", re.I)
+
+#  An EXPLICIT retraction: the page names a figure and then, in the same window, says that
+#  figure is no longer true and gives the replacement. The ordinary HISTORICAL guard cannot
+#  handle this shape because it truncates AT the marker and so keeps the STALE figure and
+#  discards the correction -- precisely backwards. `cynix_dev/clinicaltrials-scraper` ("at
+#  $0.005 (FREE) crossing under at $0.001 (GOLD+) -- **no longer true: a pricing entry it
+#  filed on 2026-11-07 raised every rung about tenfold, to $0.05 (FREE) ...**") is the
+#  canonical case: a README that is doing the never-delete convention exactly right. So for
+#  this marker alone the claim text is the text AFTER it, not before.
+RETRACTION = re.compile(r"\bno longer (?:true|the case|accurate|correct)\b\s*:?", re.I)
+
+#  Defect (1) guards. The queue item proposed anchoring the rate search to ~60 chars after
+#  the handle; c4136 MEASURED the offsets of all 46 rate matches on the baseline README and
+#  that fix does not work -- legitimate matches sit at 133 (`pankajbhatia`), 115
+#  (`copious_atoll`) and 70 (`j0401`) while the three false ones sit at 120, 79 and 54, so
+#  no cutoff separates them and any cut tight enough to drop the false ones costs more
+#  correct parses than it saves. (Worse, a header-window source measures its offset inside
+#  the HEADER clause -- all three defect-3 fixes match at 213 -- so an offset cut would
+#  have silently undone c4135.) What actually separates them is WHAT THE FIGURE IS, so
+#  these are three content guards applied to the text immediately before a candidate rate:
+#
+#   RANGE_LHS  -- the figure is the right-hand end of a range, not a rate: `smilemask` was
+#                 flagged against "($0.002–$0.5/row)", a span over several rivals.
+#   DELTA_CTX  -- the figure is a difference between two rates, not a rate: `rainminer`
+#                 was flagged against "its GOLD+ advantage is **$0.00001 per row**".
+#   OTHER_SUBJ -- the figure is attributed to a different backticked subject: `davidcondrey`
+#                 was flagged against "both `parsegrid` APIs at $0.05/row". The `)`/`,`
+#                 exclusion is what keeps this from also rejecting a backticked ASIDE --
+#                 `pankajbhatia`'s own correct "(as with `entrepreneurial_lens_ehi`
+#                 above), at $0.0005/trial" closes its parenthetical before the rate, and
+#                 that punctuation is the difference between an aside and a new subject.
+RANGE_LHS = re.compile(r"\$[\d.]+\s*(?:–|—|--|-|\bto)\s*$")
+DELTA_CTX = re.compile(r"\b(?:advantage|margin|difference|delta|gap|saving|savings|premium|"
+                       r"cheaper by|dearer by|undercut by|more|less)\b[^$]{0,30}$", re.I)
+OTHER_SUBJ = re.compile(r"`[^`]+`[^$`,)]{0,18}$")
+
+
+def rate_is_about_handle(before):
+    """False when the text leading up to a candidate rate shows it is NOT this handle's own
+    per-row price. `before` is the window text preceding the match -- see the guards above."""
+    return not (RANGE_LHS.search(before) or DELTA_CTX.search(before) or OTHER_SUBJ.search(before))
+
+
 #  Start fee, present. Every form c4128 catalogued plus the two the fleet writes itself.
 START_FEE = [
     re.compile(r"\$([\d.]+)\s+to\s+start", re.I),
@@ -281,6 +406,12 @@ def strip_historical(window):
             return " "
         return inner
     window = re.sub(r"\([^)]*\)", _paren, window)
+    #  1b. An explicit retraction inverts the usual direction: the correction FOLLOWS the
+    #      marker, so the claim is the tail, not the head (see RETRACTION, above). Checked
+    #      before the truncation below, which would otherwise keep exactly the wrong half.
+    ret = RETRACTION.search(window)
+    if ret:
+        return window[ret.end():], True
     #  2. Truncate at the first surviving marker. Everything after it is about the past.
     for m in HISTORICAL.finditer(window):
         if HISTORICAL_EXEMPT.search(window[max(0, m.start() - 40):m.end() + 20]):
@@ -365,8 +496,14 @@ def header_window(text, start, window):
     return hdr
 
 
-def published(window):
-    """(claim_dict, leftover) for one window. claim_dict keys are only those actually found."""
+def published(window, forward=True):
+    """(claim_dict, leftover) for one window. claim_dict keys are only those actually found.
+
+    `forward` says this window is text read AFTER a handle, i.e. the shape the defect-(1)
+    guards were measured on. A header window (defect 3) is NOT forward: it is a list header
+    read backward, it carries its own three guards in `header_window()`, and its figure
+    legitimately sits far from the handle, so the guards here must not second-guess it.
+    """
     claim, text = {}, window
     #  Start fee first, and REMOVE its span, so "$0.05 to start plus $0.0195/result" cannot
     #  have its start fee re-read as a per-row rate by the flat pattern.
@@ -379,13 +516,32 @@ def published(window):
     if "start_fee" not in claim and NO_START_FEE.search(text):
         claim["start_fee"] = 0.0
         claim["start_fee_explicit_absent"] = True
-    m = TIERED_RATE.search(text)
-    if m and re.search(UNIT, text[m.start():m.end() + 30], re.I):
+    #  Each rate candidate is scanned in turn rather than taken on first match: a guarded
+    #  rejection must fall through to the NEXT candidate, not abandon the window. That is
+    #  what lets `smilemask` reject the range figure and still find its own "a flat $0.0018"
+    #  a hundred characters earlier, i.e. stay CHECKED instead of degrading to UNPARSED.
+    def _ok(m):
+        return not forward or rate_is_about_handle(text[:m.start()])
+
+    for m in TIERED_RATE.finditer(text):
+        unit_near = re.search(UNIT, text[m.start():m.end() + 30], re.I)
+        labelled = BOTTOM_TIER_LABEL.match(text, m.end(1))
+        if not (unit_near or labelled):
+            continue
+        if not _ok(m):
+            continue
         claim["tiered"] = (float(m.group(1)), float(m.group(2)))
-    else:
-        m = FLAT_RATE.search(text)
-        if m:
+        return claim, text
+    for m in FLAT_RATE.finditer(text):
+        if _ok(m):
             claim["flat"] = float(m.group(1))
+            return claim, text
+    for m in FLAT_RATE_BARE.finditer(text):
+        #  Bare-"flat" figures are the weakest signal here, so they are tried last and are
+        #  still subject to the defect-(1) guards.
+        if _ok(m) and not re.search(UNIT, text[m.start():m.end() + 30], re.I):
+            claim["flat"] = float(m.group(1))
+            return claim, text
     return claim, text
 
 
@@ -466,7 +622,7 @@ def check(slug, headers, verbose):
                 hdr = header_window(line, start, window)
                 if hdr:
                     hdr_present, hdr_dropped = strip_historical(hdr)
-                    hdr_claim, _ = published(hdr_present)
+                    hdr_claim, _ = published(hdr_present, forward=False)
                     if {"flat", "tiered", "start_fee"} & set(hdr_claim):
                         checked += 1
                         pairs.append((ln, handle, hdr_claim, line))
