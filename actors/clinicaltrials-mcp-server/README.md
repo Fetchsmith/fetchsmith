@@ -123,6 +123,7 @@ first time any named rival in this niche has beaten our per-call price at any ti
 1 lifetime user, 0 in the last 90 days, and bundles the trial-search tool inside 12 other
 openFDA/PubChem tools rather than offering it as a standalone product, so it is not yet a
 displacement risk — but it is tracked here rather than left for the next audit to rediscover.
+(Re-verified live 2026-12-04: both tiers and the 1-user count unchanged since the 2026-10-13 listing.)
 What this Actor is, that none of the other four are: **the registry lookup on its own, usually
 at a tenth of the price, with no start fee and no charge when the search finds nothing.** If
 your agent asks trial questions often, the per-call difference is the whole cost of the feature.

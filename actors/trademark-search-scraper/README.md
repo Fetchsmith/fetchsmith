@@ -157,12 +157,12 @@ against the Apify API as two distinct Actor IDs, not a renamed listing — carry
 $0.001 (FREE/BRONZE) / $0.0009 (SILVER) / $0.0008 (GOLD+) ladder plus a $0.0001 start fee, now with
 "design" records added to the title. Same trade as its sibling: half our rate or better for the JP
 register alone, dearer than one call here the moment you want JP alongside US/EM/GB/DE and the
-rest.
+rest. (Both figures re-verified live 2026-11-20, part of the cycle-3497 sweep above.)
 
 One structural near-match with no price exposure: `themineworks/trademark-search-scraper` (2u)
 shares this Actor's own name and the same breadth — TMview, 77 offices — but tiers $0.009 (FREE)
 down to $0.0054 (SILVER and above) behind a $0.003 start fee, 2.7×–4.5× dearer than us at every
-tier.
+tier. (Verified live 2026-11-20, part of the cycle-3497 sweep above.)
 
 The remaining 5 of 8 are dearer at every tier and narrower in scope: `hanielazevedo/uspto-
 trademark-bulk-check` ($0.01–$0.007 per term, USPTO bulk name-availability only),
@@ -175,6 +175,7 @@ WIPO-only — a different, unrelated listing from a vendor already named in `COM
 `importyeti-scraper`; the automated screen flagged it OWNER on handle-name coincidence alone, not
 an existing mention of this specific listing). **Pricing decision: HOLD $0.002, no start fee** —
 both genuine undercutters sit at 2 users, far under this fleet's 20-user re-price threshold.
+(All five re-verified live 2026-11-20, part of the cycle-3497 sweep above.)
 
 **Audit refreshed 2026-11-27 (cycle 3836): 173 matched listings, and the real finding of the sweep
 was in our own screening tool rather than in anyone's price.** Own price re-read live first and
