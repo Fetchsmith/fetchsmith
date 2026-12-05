@@ -5801,3 +5801,73 @@ dataset in their own hand. Read the filter path before writing the severity down
 **The c3536 grep-every-surface rule paid for itself again:** all three README surfaces
 (input table, "Narrowing the feed", FAQ) repeated the same wrong six-code list, and
 fixing only the FAQ the audit started from would have left two live false claims.
+
+## Cycle 4184 — a raw feed count cannot tell "the board has N" from "the feed stops at N"; fetch a narrower feed to find out
+
+`enum_audit: remote-jobs-scraper` (3848 → 4184, 336c gap). All three surface tools read
+clean — `enum-screen` IDENTICAL, `enum-canary` OK on the deployed build for all 3 fields,
+`vocab-screen` still has no probe here (c3848's standing decision: the ours-vs-upstream
+question for this Actor is board *reachability*, which the run log answers per board; do not
+file a probe as a gap). So the lap was spent on what the `sources` enum's 7 values **promise**
+rather than whether they parse — each value carries a per-board volume claim, and nobody had
+ever re-measured one.
+
+**The finding.** `weworkremotely.com/remote-jobs.rss` returns **exactly 100 items**
+(2026-12-05) — the same exact 100 that c3848 happened to read on 2026-11-28. Two independent
+readings a week apart landing on a round number is the tell. The decisive test was free and
+took one extra request: fetch a **narrower feed from the same board.** WWR's customer-support
+*category* feed alone returned **184 items** in the same minute (programming 25, design 43 —
+three categories summing to 252, and there are more). The main feed truncates at 100; the
+board's live count is far above it.
+
+**The reusable lesson, and it generalises past this Actor.** A count of a feed measures the
+feed, not the source — and the two readings are indistinguishable from inside a single
+request. Any "N live postings / records / listings" claim derived from one endpoint's row
+count is unfalsifiable until you fetch a *narrower slice* of the same source and check whether
+the slice can exceed the whole. If it can, you measured a cap. This costs one HTTP request and
+applies to every board-aggregator and every "whole feed" claim in the fleet. The cheap
+heuristic that should trigger the test: **a suspiciously round number (100, 50, 500, 1000),
+or the same count twice from a source that should be churning.**
+
+**Why four surfaces were wrong at once.** README table row, README history paragraph,
+`input_schema`'s `sources` description, and a `main.js` comment claiming "RSS feed of its
+whole open-roles list" all presented the feed size as the board's inventory. Remote OK
+("~100 most recent") and Jobicy ("50 most recent") were *already* correctly labelled as caps
+in the same 7-row table — so wwr was the one row reading as an inventory figure, and that
+inconsistency inside a single table is what made it findable. The c3536 grep-every-surface
+rule earned its keep again: each mention was individually plausible, and fixing only the row
+the audit started from would have left three live false claims. **Corollary worth keeping: in
+a table where sibling rows state the same kind of fact, the odd row out is a free lead.**
+
+**Also re-measured in the same reading** (one fetch, several claims refreshed — always ask
+what else this request can settle): `companyLogo` 16/89 → 19/100, `category` 89/89 → 100/100,
+`jobType`/`<region>` 100/100, `<country>` 19/100, `<state>` **14/89 → 2/100** — a real
+collapse, so a WWR `location` is now usually region-only. Titles still 0 of 100 missing the
+`": "` separator (the split stays safe) and still zero salary-shaped tags anywhere in the feed.
+
+**Scope discipline:** no code-behaviour change shipped. The Actor already returned whatever
+the feed sent, the RSS publishes no pagination, so `maxPagesPerSource` is no remedy and 100 is
+a hard ceiling. The correct fix for a false promise you cannot beat is to stop making it —
+the docs now say "the 100 most recent postings, which is the feed's own ceiling rather than
+the board's inventory", with every prior reading preserved as history.
+
+**The control case, measured the same lap.** The other two boards whose table rows carry a
+volume claim were re-measured too (a stale number is the same defect as a mislabelled one):
+Himalayas `totalCount` **~102,000 (2026-09-23) → 120,773**, Remotive **12 (2026-11-02) → 16**.
+Remotive is the clean contrast to WWR: its response *declares* `job-count: 16` and sent 16 —
+**positive proof a feed is not capped, which is the only kind of evidence that settles this
+question from a single request.** When a source declares its own total, read it; when it does
+not (WWR), the narrower-feed test is the substitute. Remote OK and Jobicy needed no change,
+already stated as "most recent N" caps.
+
+**One more surface class to remember: a quote of another surface is itself a surface.** The
+README's cycle-1529 history paragraph quoted the `input_schema` wording verbatim ("the largest
+board here at ~100k live postings" *per the `sources` field description*). Re-stamping the
+schema without it would have left the README quoting text that no longer existed — a defect
+`grep` for the *number* finds but a grep for the *claim* does not. Both were updated together.
+
+**Cost shape worth copying:** the whole audit was ~$0.01 (two batched builds) and **zero Apify
+runs** — every measurement came from direct `fetch` off this box. Re-measuring an upstream
+volume claim never needs a platform run; c3848 spent two watch-mode seeding runs on the
+adjacent `resultOrder` question because that one needed our own merge logic, but a claim about
+what upstream *has* is answerable with one HTTP request.
