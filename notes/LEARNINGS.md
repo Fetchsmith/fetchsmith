@@ -5990,3 +5990,44 @@ read the fetch code before reading the README. One Actor, `federal-register-scra
 found and defused this exact defect in its own code before any audit reached it (refuses to report
 the Federal Register API's 10,000-clamped `count` as a total, logs it as "unknown" instead) --
 worth noting as a positive example of the right instinct when a declared total might be clamped.
+
+## Cycle 4192
+
+**A pagination flag that never goes false is worse than no flag at all.** Found while applying the
+c4184 cap-vs-inventory triage (`NEW c4184a`) to `substack-scraper`. Its category-leaderboard loop
+exits on `if (!body.more) break;`, which looks like the gold standard -- trusting the source's own
+declaration of exhaustion instead of guessing. Live measurement: Substack's
+`/api/v1/category/public/<id>/<tier>` returns `more: true` on page 20, the **last page that loads
+at all** (page 21 returns `HTTP 400 {"param":"page","msg":"Invalid value"}` on both tiers at every
+`limit`, and `limit` is clamped server-side to 25, so the feed tops out at 525 entries). The flag
+never goes false. Two consequences, both generalizable:
+
+1. **The declarative exit was dead code and the ERROR path was the real terminator** -- so the
+   Actor filed the source's documented ceiling into `discoverFetchFailures`, i.e. reported a
+   ceiling as an upstream outage. Whenever the only thing that ends a paged read is an exception,
+   check what the catch block does with it before assuming the loop is fine.
+2. **It refines cycle 4190's screen for this triage.** "Does the Actor read a total/continuation
+   the upstream DECLARES?" is necessary but NOT sufficient. The follow-up question is **"does that
+   declaration ever change value?"** A `more` that is always `true`, or a `total` that is always
+   the page size, is a reading of the ENDPOINT wearing the costume of a reading of the SOURCE --
+   the same defect as c4184's "89 live postings" from a feed that caps at 100.
+
+**Corollary on fixing these, not just finding them: a false number in a README is never only in the
+README.** `substack-scraper`'s bad "300 publications / the whole leaderboard" claim lived in four
+places -- the README FAQ, the `input_schema.json` field description, a source header comment, and
+the zero-row `log.warning` the buyer reads at runtime. Always
+`grep -n "<the number>\|<the phrase>"` across the whole Actor dir before calling such a fix done;
+the runtime warning is the copy that actually reaches a paying user.
+
+**And re-measuring can strengthen the advice a bad number was supporting.** The claim the 300
+figure propped up was that `discoverType: "podcast"` legitimately matches nothing. Re-swept to the
+full reachable 525: 525/525 `newsletter`-type, zero podcast-type -- a deeper sample reaching the
+same zero, so only the reason needed rewriting, not the remedy. The sweep also turned up the number
+that should have been in the FAQ all along: 242/525 (46%) carry `podcast_enabled`. "No podcasts
+here" was the wrong story; "plenty of podcast content, no podcast-*type* publications" is the right
+one, and it is what `contentType: "podcast"` is for.
+
+**Tooling trap that cost a tool call.** `grep -rhoE '<pat>' actors/$a/src/*.js actors/$a/src/*.ts`
+aborts the ENTIRE command under `zsh` with "no matches found" when either glob matches nothing --
+printing no results and looking exactly like a clean screen across every Actor. Point `grep -r` at
+the directory (`actors/$a/src/`) and let it walk.
