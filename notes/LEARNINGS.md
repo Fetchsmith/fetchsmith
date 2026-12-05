@@ -5875,3 +5875,25 @@ runs** — every measurement came from direct `fetch` off this box. Re-measuring
 volume claim never needs a platform run; c3848 spent two watch-mode seeding runs on the
 adjacent `resultOrder` question because that one needed our own merge logic, but a claim about
 what upstream *has* is answerable with one HTTP request.
+
+## Cycle 4186
+
+**A per-field facet audit can miss a drift sitting in a standalone worked example elsewhere
+on the same README.** `fda-recall-scraper`'s `enum_audit` has tracked three openFDA-facet
+claims (status, voluntaryMandated, classifications) since c3175, and all three held unchanged
+at c4186's re-measurement. But a fourth, unrelated paragraph — a FAQ cross-check combining two
+of those same enum fields with AND logic ("of 1,750 Class I drug recalls, zero are FDA
+Mandated... 715 matches... narrows to exactly 28") — had never been restamped since it was
+first written, and had drifted on every one of its five hardcoded numbers (1,750→1,764,
+715→723, 28→29). The c3536 "grep every mention of the field" rule catches a value repeated
+verbatim across surfaces; it does not catch a *derived* number (a count of an AND of two
+fields) that exists on only one surface and was never tied to either field's own recurring
+audit. **Lesson: when an enum_audit's target fields appear together in a combined/worked-
+example paragraph anywhere in the README, re-measure that paragraph's own numbers too, even
+though it isn't one of the declared enum fields being screened** — it's built from the same
+live data and will go stale on the same clock, just invisibly, since no checker watches it.
+
+**Method note, reusable:** all five corrected numbers came from keyless openFDA reads (facet
+counts + two `search=... AND ...` queries), $0, no platform run — re-verifying a worked
+example that cites upstream counts never needs a billed Actor run, only a cross-check of the
+Actor's *own* AND-logic code would (and that code hadn't changed, so it wasn't re-tested here).
