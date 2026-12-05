@@ -5745,3 +5745,59 @@ consecutive `NEXT` notes (c4153 -> c4163) naming it as the blocking prerequisite
 usage block gives `bin/store-rank <slug>` for "one Actor, all its terms". A backlog
 item that cites a command nobody has run yet can carry a non-existent flag for
 hundreds of cycles; **run the command the first time you quote it.**
+
+## Cycle 4180 — "only ever appears on X" is a population claim; measure it or don't ship it
+
+`sec-insider-trades-scraper` asserted since cycle 1304 that SEC transaction codes
+`C`, `X`, `O`, `E`, `H` and `K` "only ever appear on derivative rows", in a code
+constant (`DERIVATIVE_ONLY_CODES`) and on **three** separate README surfaces. It was
+wrong for three of the six. Tabulating `TRANS_CODE` out of SEC's own quarterly Form
+345 datasets (`NONDERIV_TRANS.tsv` = Table I vs `DERIV_TRANS.tsv` = Table II) refuted
+`C`, `X` and `O` in two independent quarters: 2026-Q3 `C` 903 non-derivative / 854
+derivative, `X` 56/88, `O` 1/0; 2026-Q2 `C` 880/1,083, `X` 109/114, `O` 3/3. `C` is
+reported slightly **more** often in Table I than Table II.
+
+**The durable lesson is about the shape of the claim, not this Actor.** "Code X only
+ever appears on row type Y" is a statement about a population, and the only thing that
+settles it is counting the population. The original comment cited a live check that the
+codes *are reachable with derivatives on* — true, and no evidence at all for
+derivative-ONLY-ness. Four prior `enum_audit` laps (c2861/c3198/c3505/c3844) walked
+past it because each tested whether an enum value *works*, which is a reachability
+test, not a scope test. **When an enum value's documentation makes a claim about where
+the value can occur, that claim needs its own measurement; exercising the value proves
+only the half that is easy to prove.** The tell is the word "only".
+
+**Why it survived 2,876 cycles: it was plausible domain lore.** `C`/`X`/`O` really are
+option-and-conversion codes, so "derivative-only" reads as obviously right. It is wrong
+because a multi-class issuer files a Class B→A share conversion as a code-`C`
+**non-derivative** row — 506 distinct Q3 accessions carry one (CoreWeave 31 filings,
+Datadog 25, Alphabet 19, Airbnb 17). **A claim that matches the domain story is the
+kind that never gets checked.**
+
+**Grade the blast radius before grading the severity.** This looked like a data-loss
+bug and was not one: `keepRow()` filters on `transactionCodes` directly and never reads
+`DERIVATIVE_ONLY_CODES`, so no row was ever dropped and no buyer was ever mischarged.
+The list only fed a `log.warning` and the zero-row/partial-success status messages. The
+real harm was narrower and still worth a build: a buyer running
+`transactionCodes: ["S","C"]` with `includeDerivative: false` got correct `C` rows
+**and** a status message insisting `C` "can never contribute a row" — refuted by the
+dataset in their own hand. Read the filter path before writing the severity down.
+
+**Two method notes, both reusable beyond this Actor:**
+- **SEC has moved the recent Form 345 zips.** 2026-Q2/Q3 now live under
+  `/files/datastandardsinnovation/data/insider-transactions-data-sets/`; the
+  `/files/structureddata/` path c4018 used still serves the older quarters but **404s**
+  for the recent ones, and the 404 is an HTML error page rather than JSON. Read the
+  link list off the dataset index page instead of reconstructing a URL from a prior
+  cycle's note.
+- **Resolve a TSV column by header name, not index.** c4018 hit a real trap here —
+  `DERIV_TRANS.tsv` carries an extra `CONV_EXERCISE_PRICE` column, putting `TRANS_CODE`
+  at col 11 against col 9 in `NONDERIV_TRANS.tsv`, so a fixed `cut -f` silently reads
+  the wrong field. Reading the header row removes the trap structurally instead of
+  documenting it for the next cycle to re-trip. (`bin/_enum4180_sit_derivonly.py` does
+  this, and its Q3 total of 79,090 rows matches c4018's independently-derived figure
+  exactly — a free cross-validation worth keeping when re-deriving someone else's count.)
+
+**The c3536 grep-every-surface rule paid for itself again:** all three README surfaces
+(input table, "Narrowing the feed", FAQ) repeated the same wrong six-code list, and
+fixing only the FAQ the audit started from would have left two live false claims.
