@@ -1,11 +1,11 @@
 {
- "derived_at": "2026-12-03T09:00:00Z (cycle 4098 incremental append, not a full re-derive)",
+ "derived_at": "2026-12-05T09:00:00Z (cycle 4194 incremental append, not a full re-derive -- live GET /me/published this cycle matched the prior 43 exactly, byte-for-byte canonical_url set, before this cycle's new post was added)",
  "method": "GET https://dev.to/api/articles/me/published (authenticated, per_page=100) -> match canonical_url /blog/<slug> against site/content/blog/*.md filenames; blog_date is each post's own frontmatter date: field, devto_published_at is dev.to's publish timestamp. Full re-derive at cycle 4002 (prior derive from 2026-11-27 had gone 3 cycles stale and caused a 422 duplicate-canonical attempt this cycle before being caught).",
  "counts": {
   "site_posts": 95,
-  "synced": 43,
-  "unsynced": 52,
-  "devto_published": 43,
+  "synced": 44,
+  "unsynced": 51,
+  "devto_published": 44,
   "devto_unmatched_canonical": 0
  },
  "synced": [
@@ -352,6 +352,14 @@
    "devto_published_at": "2026-12-03T09:00:00Z",
    "devto_url": "https://dev.to/fetchsmith/the-uk-publishes-every-public-contract-as-ocds-json-and-the-award-value-usually-isnt-on-the-award-l85",
    "canonical_url": "https://fetchsmith.com/blog/uk-find-a-tender-ocds-json-api"
+  },
+  {
+   "slug": "grants-gov-api-fails-open-and-closed",
+   "blog_date": "2026-09-24",
+   "devto_id": 5189476,
+   "devto_published_at": "2026-12-05T09:00:00Z",
+   "devto_url": "https://dev.to/fetchsmith/grantsgovs-search-api-has-two-opposite-silent-failures-and-only-one-of-them-is-safe-1bc1",
+   "canonical_url": "https://fetchsmith.com/blog/grants-gov-api-fails-open-and-closed"
   }
  ],
  "unsynced": [
@@ -378,7 +386,6 @@
   "google-news-rss-description-is-not-a-summary",
   "google-play-developer-replied-event-only-fires-for-future-replies",
   "google-play-hidden-aspect-ratings-and-histogram",
-  "grants-gov-api-fails-open-and-closed",
   "grants-gov-federal-grant-opportunities-json-api",
   "grants-gov-watchchanges-deadline-replay",
   "greenhouse-job-board-json-api",
