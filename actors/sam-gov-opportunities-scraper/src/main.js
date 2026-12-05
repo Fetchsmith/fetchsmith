@@ -134,7 +134,8 @@ const SET_ASIDE_CODES = [
 // active rows -- same class as the legacy m/f/j/l notice types above, real historical rows that no
 // other filter can reach: SDB "Total Small Disadvantage Business" (464 rows, newest modified
 // 2019-06-27) and ESB "Emerging Small Business" (714 rows, newest 2020-01-20). The third, NONE, is
-// very much alive (38,997 rows, 3,349 of them active, newest modified the day of the audit) and is
+// very much alive (38,997 rows, 3,349 of them active on the 2026-10-10 audit; re-verified live
+// 2026-12-05 at 42,071 rows, 3,799 active, natural growth) and is
 // SAM.gov's explicit "no set-aside / unrestricted" marker -- it is NOT a synonym for leaving this
 // filter empty, because the ~4.2M unrestricted rows that carry no setAside object at all are not
 // in it. Before this, all three were treated as typos: still sent (fail-closed by design) and so
