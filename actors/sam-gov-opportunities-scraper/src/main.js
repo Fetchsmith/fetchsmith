@@ -372,6 +372,8 @@ const keyword = String(input.keyword ?? (isWd || isCfda || isExclusions ? '' : '
 // `pop_state=TX` widens 194 -> 16,110 (83x), dropping `set_aside=SBA` widens 3,405 -> 16,110 (4.7x).
 // Re-verified live cycle 3886 (2026-11-28): same shape, mechanism unchanged, numbers drifted --
 // naics 38 -> 15,587 (410x), pop_state 209 -> 15,587 (74.6x), set_aside 3,749 -> 15,587 (4.2x).
+// Re-verified live cycle 4222 (2026-12-05): same shape, mechanism unchanged --
+// naics 45 -> 17,610 (391x), pop_state 235 -> 17,610 (74.9x), set_aside 4,050 -> 17,610 (4.3x).
 // Nothing else in this file can see it. The cycle-748 canary (`assertFilterNamesApplied`) only
 // probes filter NAMES the run is actually about to use, and an emptied list is not one. The
 // unknown-set-aside warning at `canonSetAsides` cannot fire, because the blank never reaches it --
@@ -403,8 +405,8 @@ async function arrayFilterInput(name, normalise) {
             `Every one of the ${raw.length} value(s) you gave in \`${name}\` is empty or whitespace-only, so the `
             + `filter would have been dropped from the SAM.gov query entirely and this run would have searched `
             + `UNFILTERED by ${name} -- not zero rows, but the whole unnarrowed result set, every row of it pushed `
-            + `and charged (measured live 2026-11-28, re-verified: an opportunities search narrowed by one NAICS `
-            + `code returns ~38 matches, the same search with the naics filter missing returns ~15,587). Stopping `
+            + `and charged (measured live 2026-12-05, re-verified: an opportunities search narrowed by one NAICS `
+            + `code returns ~45 matches, the same search with the naics filter missing returns ~17,610). Stopping `
             + `before any unfiltered row is `
             + `delivered or charged. Put real values in \`${name}\`, or remove the field to search without it `
             + `deliberately.`,
@@ -1064,6 +1066,18 @@ function buildSearchUrl(page, size) {
 // rows would be pushed and CHARGED as a real match.
 // Re-verified live cycle 3886 (2026-11-28): mechanism unchanged, `naics=541511` -> 508, `naic=541511`
 // -> 43,563 (86x, same ratio).
+// Re-verified live cycle 4222 (2026-12-05): mechanism unchanged (real name still fails closed to a
+// small subset, dropped name still returns the ~5.67M full index), but the real-name count jumped
+// far more than the usual cycle-to-cycle drift: `naics=541511` -> 26,948 (vs 508 seven days earlier,
+// ~53x), `naic=541511` -> 5,673,844 (210x ratio, up from 86x). Checked this wasn't a fluke: two
+// unrelated NAICS codes (`333923`, `611310`) also now return thousands bare where single/low-hundreds
+// was typical, and the OR math still holds exactly (`541511` 26,948 + `541512` 19,248 = `541511,541512`
+// 46,196), so this reads as a real upstream change in how broadly `naics` now matches on this index
+// (SAM.gov's side, not ours), not a request bug. The unfiltered full-index count itself barely moved
+// (5,673,844 vs ~5.67M historically), so the index did not simply grow -- the per-code match rate did.
+// Does not affect correctness here: the canary only needs "dropped name returns much more than a kept
+// name", which is still true by two orders of magnitude. Worth a fleet-wide watch if other Actors
+// filtering on a hierarchical code (NAICS/PSC) see the same jump next lap.
 // The `_links.self.href` echo cannot detect this: it echoes the REQUEST verbatim, so a dropped
 // param still appears in it (verified -- `naic=541511` is echoed back unchanged). That is the
 // difference from grants-gov's `data.searchParams`, which echoes only the PARSED params and so
@@ -1074,6 +1088,10 @@ function buildSearchUrl(page, size) {
 // -> 35,206 rows, `classificatio=...` (one letter short) -> 168,689 = the full index, INCLUDING all
 // 133,483 `Individual` person rows with their home city/state/zip. The cycle 708 note above only
 // established that a bad VALUE fails closed; the dropped-NAME case was never checked until now.
+// Re-verified live cycle 4222 (2026-12-05): gate still live and load-bearing, numbers drifted with
+// ordinary growth, not the anomalous jump seen above on `naics` -- real gate value -> 35,252 rows,
+// typo'd name -> 169,156 = full index, INCLUDING all 133,904 `Individual` rows (169,156 - 35,252,
+// confirmed by querying `classification=Individual` directly -> 133,904, exact match).
 // The guard below sends each filter name we are about to use with a value that cannot match
 // anything: a recognised name fails closed -> 0 matches, a dropped name returns the full index -> >0.
 // Deterministic and false-positive-free (it never depends on the user's real filter values), and it

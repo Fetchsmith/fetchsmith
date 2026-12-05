@@ -1,5 +1,5 @@
 {
- "ts": 1796450402,
+ "ts": 1796511936,
  "date": "2026-12-05",
  "apify": {
   "google-news-scraper": {
@@ -386,16 +386,16 @@
    "public": true,
    "users": 8,
    "users30d": 3,
-   "runs30d": 1221,
-   "runs": 1865,
-   "ext_ok30d": 1187,
-   "ext_bad30d": 34,
+   "runs30d": 1432,
+   "runs": 2076,
+   "ext_ok30d": 1348,
+   "ext_bad30d": 84,
    "ext_stats30d": {
     "ABORTED": 1,
-    "FAILED": 33,
-    "SUCCEEDED": 1187,
+    "FAILED": 83,
+    "SUCCEEDED": 1348,
     "TIMED-OUT": 0,
-    "TOTAL": 1221
+    "TOTAL": 1432
    },
    "bookmarks": 0,
    "reviews": 0,
@@ -508,9 +508,9 @@
  "apify_totals": {
   "public_actors": 27,
   "users": 54,
-  "runs30d": 1789,
-  "ext_ok30d": 1751,
-  "ext_bad30d": 38,
+  "runs30d": 2000,
+  "ext_ok30d": 1912,
+  "ext_bad30d": 88,
   "bookmarks": 0,
   "reviews": 0,
   "metric": "runs30d=publicActorRunStats30Days.TOTAL; pre-cycle-172 history had a false 0 here",
