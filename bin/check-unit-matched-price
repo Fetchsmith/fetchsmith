@@ -84,33 +84,48 @@ def price_of(event):
     return (tiers.get("FREE") or {}).get("tieredEventPriceUsd")
 
 
-def headline_price(act_data, now):
-    """Same reduction check-price-superiority uses -- good enough for OUR OWN price,
-    since every one of our Actors' billed-per-row event is either the only event or
-    already flagged isPrimaryEvent in our own meta.json."""
+def our_prices(act_data, now):
+    """(prices, err) -- prices is a list of (price, name) for EVERY non-one-time event in
+    our own live pricing record, or (None, reason) if nothing is resolvable at all.
+
+    Replaces the old single-number `headline_price` reduction (NEW c4176a, filed at c4176
+    serving grants-gov-scraper's `NEW c4172a`). That reduction picked only the flagged
+    isPrimaryEvent, so an Actor selling more than one non-one-time delivered-row event at
+    different depths -- grants-gov-scraper (`result` $0.0015 / `opportunity-thin` $0.0007),
+    shopify-products-scraper (`result` / `productDetail`), substack-scraper (`result` /
+    `post-metadata` / `leaderboard-row` / `comment`) -- compared a rival's matched event
+    only against our DEAREST row. A rival whose matched event is really the depth-match for
+    one of our CHEAPER secondary rows then read as "undercutting" us, when tier for tier we
+    were cheaper on both: measured live on `stefano_seggio/australia-grantconnect-monitor`'s
+    $0.001 `result-summary`, which flagged as cheaper than our $0.0015 `result` while really
+    matching our $0.0007 `opportunity-thin` summary row, where we are the cheaper side. The
+    fix is to compare against the CHEAPEST of our own events instead of just the primary one
+    -- for a single-event Actor the cheapest of one event is that event, so this changes
+    nothing there, the same one-number path as before."""
     pricing_infos = act_data.get("pricingInfos")
     cur = effective(pricing_infos, now)
     if cur is None:
         if not pricing_infos:
-            return 0.0, "no pricing record -- free to run"
+            return [(0.0, "no pricing record -- free to run")], None
         return None, "no pricing in effect"
     model = cur.get("pricingModel")
     if model == "FREE":
-        return 0.0, "FREE pricing model"
+        return [(0.0, "FREE pricing model")], None
     if model != "PAY_PER_EVENT":
         return None, f"pricingModel={model}, not comparable"
     events = cur.get("pricingPerEvent", {}).get("actorChargeEvents", {}) or {}
     if not events:
         return None, "no charge events"
-    primary = [n for n, e in events.items() if e.get("isPrimaryEvent")]
-    if primary:
-        name = primary[0]
-    else:
-        non_onetime = [n for n, e in events.items() if not e.get("isOneTimeEvent")]
-        pool = non_onetime or list(events.keys())
-        name = min(pool, key=lambda n: (price_of(events[n]) if price_of(events[n]) is not None else float("inf")))
-    p = price_of(events[name])
-    return (p, name) if p is not None else (None, f"{name} has no resolvable price")
+    out = []
+    for name, e in events.items():
+        if e.get("isOneTimeEvent"):
+            continue
+        p = price_of(e)
+        if p is not None:
+            out.append((p, name))
+    if not out:
+        return None, "no resolvable non-one-time event"
+    return out, None
 
 
 def unit_matched_price(act_data, now, synonyms):
@@ -220,10 +235,12 @@ def main():
         if our is None:
             print(f"SKIP {slug}: our own Actor not readable live")
             continue
-        our_price, our_label = headline_price(our, now)
-        if our_price is None:
-            print(f"SKIP {slug}: our own headline price not resolvable ({our_label})")
+        our_all, our_err = our_prices(our, now)
+        if our_all is None:
+            print(f"SKIP {slug}: our own price not resolvable ({our_err})")
             continue
+        our_price, our_label = min(our_all)
+        our_ladder = ", ".join(f"${p:g}/{n}" for p, n in sorted(our_all))
 
         text = open(path).read()
         paragraphs = text.split("\n\n")
@@ -254,8 +271,9 @@ def main():
                     flagged += 1
                     print(f"UNDISCLOSED {slug}/README.md:{lineno}  {ident} charges "
                           f"${rival_price:g}/{rival_label} (unit-matched, live) vs our "
-                          f"${our_price:g}/{our_label} -- cheaper on OUR unit, named, but no "
-                          f"paragraph in this file discloses it")
+                          f"cheapest ${our_price:g}/{our_label} [our full ladder: "
+                          f"{our_ladder}] -- cheaper on OUR unit, named, but no paragraph in "
+                          f"this file discloses it")
 
     print(f"check-unit-matched-price: {checked} Actors in scope, {multi_event} unit-matched "
           f"multi-event rival comparisons, {cheaper_found} cheaper than us, {flagged} "

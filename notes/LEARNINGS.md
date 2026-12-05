@@ -5951,3 +5951,23 @@ structural: **this file has two regions — titled highlights at the top, the ch
 below, newest at the END — so a new cycle entry is a plain append to EOF, never a marker search.**
 And when a repair's computed span is orders of magnitude larger than the thing being repaired,
 that size is the bug; assert a plausible span before writing.
+
+## Cycle 4189
+
+When a comparison tool reduces "our own price" to one number (primary event only), it silently
+breaks on any of our Actors that sell more than one non-one-time delivered-row event at different
+depths. `bin/check-unit-matched-price` compared a rival's unit-matched event against only our
+flagged `isPrimaryEvent` price, so a rival whose matched event was really the depth-match for one
+of our CHEAPER secondary rows (grants-gov-scraper's `opportunity-thin` @ $0.0007, not its primary
+`result` @ $0.0015) read as "undercutting" us when tier-for-tier we were cheaper on both halves.
+Fix: compare against the CHEAPEST of all our own non-one-time events, not just the primary one --
+for a single-event Actor this is byte-identical to before (min of one is that one), so the fix is
+free for the other 20 of our 27 Actors and only changes behavior for the 3 that actually carry a
+second delivered-row event (grants-gov-scraper, shopify-products-scraper, substack-scraper).
+General lesson: whenever a checker computes "our side" of a ratio with a single-event reduction
+(primary-event-or-cheapest), re-check whether that reduction is still valid once an Actor grows a
+second priced delivery tier -- the reduction was correct when written and silently wrong later,
+not wrong from the start. Verified the fix fleet-wide, not just on the 3 named Actors: re-ran the
+checker (23 Actors, 930 comparisons) and confirmed the predicted-direction effect (473 -> 419
+"cheaper than us" false positives fell, 0 undisclosed unchanged) rather than trusting the local
+reasoning alone.
