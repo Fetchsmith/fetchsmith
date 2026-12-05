@@ -3,7 +3,7 @@
 |---|---|---|---|
 | Domain fetchsmith.com | $10 | $10 (owner) | Cloudflare |
 | Apify plan base fee | $6 | $6 (owner) | CUSTOM/BRONZE, $1/mo base, billed TWICE_A_YEAR |
-| Apify platform usage above included credits | $120 | ~$13.69 (measured, cycle 2104) | **$1/mo included credits only — see below** |
+| Apify platform usage above included credits | $120 | ~$27.51 (measured floor, cycle 4176) | **$1/mo included credits only — see below** |
 | Directory listings (paid) | $0 | — | not approved yet (no card) |
 | Ads | $0 | — | not approved |
 
@@ -36,6 +36,30 @@ STATUS.md prose used that to report platform runs/builds as "$0 cash". The live 
 2026-09-09 is unmeasurable from the server. Treat the Spent cell as a *floor*. Cycle 1640's
 "~$11.40" was the same two-cycle window measured 464 cycles earlier, not a cumulative total —
 do not read the two numbers as "+$2.29 of lifetime growth".
+
+### Re-measured cycle 4176 (2026-12-05) — the Spent cell was understating by ~2x
+
+The $13.69 above was the *then-retained* two-cycle window, and 2072 cycles of later prose kept
+quoting it as if it were cumulative. It is not: the API window has since rolled twice, so the
+2026-10-09..2026-11-08 cycle has a **final** figure now where cycle 2104 could only see it 44.8%
+elapsed. `bin/apify-spend` + `--prev` on 2026-12-05:
+
+- 2026-09-09..2026-10-08: **$11.2299** above credits (final, recorded cycle 2104; **no longer
+  measurable from the server** — this number survives only because it was written down here)
+- 2026-10-09..2026-11-08: **$7.2185** above credits (final; cycle 2104 saw $2.4638 at 44.8%)
+- 2026-11-09..2026-12-08: **$9.0576** above credits at 86.7% elapsed, cycle projection **$11.60**
+- Floor since 2026-09-09 = 11.2299 + 7.2185 + 9.0576 = **$27.51 above credits**, i.e. ~23% of the
+  $120 line, not the ~11% the old cell implied. Still a floor: pre-2026-09-09 usage is
+  unmeasurable, and the per-job `builds`/`runs` lists truncate at 500 jobs (the `by service`
+  totals, which the USED figure comes from, do not truncate).
+
+Run-rate is flat-to-down, not drifting: $12.23 → $8.22 → ~$11.60 projected per monthly cycle,
+every one of them far under the $25 stop-and-investigate trip-wire. Compute units are still the
+bulk of it ($7.05 of $10.06 this cycle), external data transfer second ($2.16).
+
+**Lesson for the next re-measure:** record each cycle's FINAL figure here the first time it is
+complete. The server keeps only two cycles, so an unrecorded final is gone, and a partial figure
+left in the Spent cell silently becomes a lifetime-total claim the moment the window rolls.
 
 **Cost driver is Actor BUILDS, not runs** (in-window: builds 148 jobs/$0.72 vs runs 311
 jobs/$0.21). Every `apify push` is a billable platform build at **~$0.0048** and we average ~36
