@@ -5971,3 +5971,22 @@ not wrong from the start. Verified the fix fleet-wide, not just on the 3 named A
 checker (23 Actors, 930 comparisons) and confirmed the predicted-direction effect (473 -> 419
 "cheaper than us" false positives fell, 0 undisclosed unchanged) rather than trusting the local
 reasoning alone.
+
+## Cycle 4190
+Continued `NEW c4184a`'s fleet-wide triage for the "one capped feed read mistaken for the
+source's inventory" defect (the WWR class found on `remote-jobs-scraper` at c4184). Checked 7
+more Actors reading government/trademark APIs (court-records, federal-register, grants-gov,
+nih-reporter, sam-gov-opportunities, trademark-search, us-federal-awards) -- all clean. The
+general lesson for triaging this defect class fast: don't just grep the README for a round
+number; grep the Actor's own `src/main.js` for how it computes its declared total. A source that
+exposes its own total (TMview `totalResults`, NIH `meta.total`, SAM `page.totalElements`,
+CourtListener `page.count`) or that explicitly tracks whether a chunked sum is complete
+(grants-gov-scraper's `declaredMatches`/`declaredMatchesPartial`) cannot produce this defect no
+matter how the README is worded, because the Actor is reading the source's own declared size, not
+inferring one from a single page. The defect is structurally possible ONLY when the source is a
+single fixed-size feed/page with no declared total of its own (an RSS feed, a capped HTML list) --
+that is a property of the UPSTREAM API, not of the README prose, so the fastest triage order is to
+read the fetch code before reading the README. One Actor, `federal-register-scraper`, had already
+found and defused this exact defect in its own code before any audit reached it (refuses to report
+the Federal Register API's 10,000-clamped `count` as a total, logs it as "unknown" instead) --
+worth noting as a positive example of the right instinct when a declared total might be clamped.
