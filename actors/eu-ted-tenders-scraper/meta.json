@@ -2,7 +2,7 @@
   "title": "Tender Data API – EU European Tenders, TED Europa, CPV Codes",
   "description": "A procurement data API for EU's official TED journal: search tenders by country, CPV code or deadline, or run it as a tender alert feed -- watch mode tracks what is new since your last run, with an optional webhook ping. Clean JSON in 24 languages: buyer, value, deadlines, CPV codes, notice link.",
   "seoTitle": "Tender Monitoring, Tender Tracking, Bids and Tenders",
-  "seoDescription": "An EU government tenders API: procurement notices api, ted tenders api, eu tenders api, eu procurement api, procurement alerts, tender alerts, tender data feed, and public procurement notices exports.",
+  "seoDescription": "An EU government tenders API: procurement notices api, ted tenders api, eu tenders api, eu procurement api, procurement alerts, tender alerts, tender data feed, clean deduplicated json export.",
   "categories": ["LEAD_GENERATION", "OTHER"],
   "events": {
     "result": { "eventTitle": "Result item", "eventDescription": "One normalized procurement notice returned to the dataset.", "eventPriceUsd": 0.0015 }
