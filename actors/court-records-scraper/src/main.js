@@ -4,16 +4,19 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 // courtId -> human-readable jurisdiction label ("Federal District", "State Supreme", ...).
-// Harvested from CourtListener's own /courts/ (both in_use=true, 472 courts, and in_use=false,
-// 2887 more — e.g. ptab, bpai, ag — 3359 total at harvest) with the code->label table taken
-// from the OPTIONS endpoint's jurisdiction choices, so all of it is the API's own values
-// rather than hand-written. Cycle 3170 (2026-11-14, commit ab0621ec) re-pulled the live list
-// and found 4 new CourtListener court ids, growing this map to 3363 entries — the number live
-// today (confirmed via GET /api/rest/v4/courts/, 2026-12-03: count 3363, in_use=true 481,
-// in_use=false 2882). 3363 is CourtListener's own current full declared court count, which is
-// what makes `knownCourt()` below an exhaustive existence test rather than a guess. A court
-// with a blank jurisdiction upstream (ohctapp1) is present with a null value rather than
-// omitted, so a real court can never read as an unknown id.
+// Harvested from CourtListener's own /courts/ (both in_use=true and in_use=false) with the
+// code->label table taken from the OPTIONS endpoint's jurisdiction choices, so all of it is
+// the API's own values rather than hand-written. Cycle 4177 (2026-12-05) rebuilt the
+// in_use=true half live (481 courts, up from 472 at the 2026-09-19 harvest -- 9 California
+// Court of Appeal district ids flipped in_use=false -> true since then) and re-merged it with
+// the unchanged in_use=false harvest: total stayed exactly 3363, and every id's jurisdiction
+// code came out byte-identical to the prior build, so this was a provenance-only fix, not a
+// content change (bin/vocab-screen's c4167 drift signal was about the stale in_use=true COUNT
+// in court-jurisdictions.json's own _source string, not a wrong jurisdiction mapping). 3363 is
+// CourtListener's own current full declared court count, which is what makes `knownCourt()`
+// below an exhaustive existence test rather than a guess. A court with a blank jurisdiction
+// upstream (ohctapp1) is present with a null value rather than omitted, so a real court can
+// never read as an unknown id.
 // readFileSync + import.meta.url rather than an import attribute: the apify/actor-node:20
 // image's exact patch level isn't guaranteed >= 20.10.
 const JURISDICTIONS = JSON.parse(readFileSync(new URL('./court-jurisdictions.json', import.meta.url), 'utf8'));
