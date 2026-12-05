@@ -6061,3 +6061,38 @@ Actor's own pagination code, not just a remedy to apply after the fact.
 
 `NEW c4184a` is now fully closed: 30 of 30 surfaces checked, 2 real defects found and fixed across
 the whole fleet (`remote-jobs-scraper` c4184, `substack-scraper` c4192).
+
+## Cycle 4196
+
+**A regex that rewrites numbers inside prose will collide with numbers the prose is *about*, and the
+collision is silent because both look like the same token.** `eu-ted-tenders-scraper`'s `enum_audit`
+restamps 18 all-time counts baked into `procedureType`'s `enumTitles`. The obvious pattern for
+"the count in this title" is `\(([\d,]+)( notices)?\)` with `re.sub(..., count=1)` -- and on 17 of
+the 18 titles it is exactly right. On the 18th it rewrites a European regulation:
+
+    Competitive tendering, public passenger transport (Reg. 1370/2007 art. 5(3)) (3,189)
+
+`(3)` from `art. 5(3)` matches first, so a `count=1` sub would have turned the citation into
+`art. 5(3,205)` and left the stale `(3,189)` standing -- a buyer-facing legal reference corrupted,
+the number it was meant to fix untouched, and no error anywhere. Caught only because the script
+asserted `len(hits) == 1` before writing. **Two rules worth keeping.** (1) When a script rewrites
+one field of a human-written string, assert the match count FIRST and let the assert fail loudly;
+an `AssertionError` on an 18-item loop costs one tool call, a silent mis-sub ships. (2) The fix
+here is `hits[-1]` (the count is the last parenthesised number in all 18 titles), **not** anchoring
+to `$` -- nine of the titles carry trailing prose after the count (`... (166,296) - TED publishes
+no label for it`), so `$` fails on exactly the half of the fleet the naive pattern happened to get
+right. Same family as the `_prepend3992q.py` substring-guard note above and c3961's `new since`
+vocabulary: **a pattern matched against a document that discusses its own notation will hit the
+discussion, and it gets worse the more thorough the prose becomes.**
+
+**Also, on restamping cadence: the surface and the numbers rot at completely different rates, and
+only one of them has a checker.** This Actor's enum SURFACE has been 0-drift for 1,300+ cycles
+(`enum-screen` IDENTICAL, `enum-canary` exact, `vocab-screen` clean, all 40 values still accepted,
+the historical-only set and every since-2023 count byte-identical for the FIFTH consecutive weekly
+reading). In the same 7 days, **17 of 18 all-time counts moved** -- and in both directions, which is
+the part worth internalising: the live codes grow (`open` +6,172) while every legacy code shrinks
+(`4` -444, `9` -297, `V` -211) as TED prunes pre-2023 notices from its index. A sweep that only
+reads the surface will keep reporting CLEAN while the dropdown a buyer actually reads goes stale, so
+`bin/_enum3860_ted_alltime.py` (measure) + `bin/_enum4196_ted_restamp.py` (write) are now both
+required steps of this one Actor's lap, not optional extras. Write half added this cycle; c3524 and
+c3860 each did it by hand.

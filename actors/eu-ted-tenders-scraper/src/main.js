@@ -158,7 +158,7 @@ function buildQuery() {
 // same directions as c3524 found (live up, legacy down) — 17 of 18 restamped, `8` exact at 854.
 const HISTORICAL_ONLY_NOTICE_TYPES = new Set(['corr', 'subco']);
 const HISTORICAL_ONLY_PROCEDURE_TYPES = new Set(['4', '9', 'V', 'E', 'Z', '6', 'A', 'F', '8']);
-const HISTORICAL_ONLY_MEASURED = '2026-11-28';
+const HISTORICAL_ONLY_MEASURED = '2026-12-05';
 // An OR-group whose EVERY value is historical-only pins the whole query to pre-cutover notices,
 // because the groups are AND-ed together (see buildQuery) — one live value in the group is
 // enough to make the group reachable, so a mixed selection is not a trap.
