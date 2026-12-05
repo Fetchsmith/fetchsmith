@@ -40,7 +40,7 @@
     "discoverType": {
       "title": "Discovery: newsletters or podcasts",
       "type": "string",
-      "description": "Filter discovered publications by type. Only applies to discoverCategories. Note: Substack's category leaderboards are almost entirely `newsletter` publications — a live sweep of the whole technology leaderboard (300 publications) found zero podcast-type ones — so \"Podcasts only\" usually returns nothing outside the `podcast` category. If you want podcast *episodes*, use contentType=podcast instead: newsletter-type publications do publish podcast posts.",
+      "description": "Filter discovered publications by type. Only applies to discoverCategories. Note: Substack's category leaderboards are almost entirely `newsletter` publications — a live sweep to the technology leaderboard's full reachable depth (525 publications, re-measured 2026-12-05) found zero podcast-type ones — so \"Podcasts only\" usually returns nothing outside the `podcast` category. If you want podcast *episodes*, use contentType=podcast instead: newsletter-type publications do publish podcast posts.",
       "editor": "select",
       "default": "all",
       "prefill": "all",

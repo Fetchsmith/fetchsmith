@@ -704,12 +704,27 @@ async function resolveCategoryIds(wanted) {
 // Substack ranks publications in 3 separate lists per category (overall/free/paid) at
 // category/public/<id>/<tier> — same publication object shape as the homepage's window._preloads
 // (verified live), so a leaderboard hit is also a complete, free includePublicationInfo profile.
-// Substack's category leaderboards are overwhelmingly `newsletter` publications — a live sweep of
-// the whole technology leaderboard (300 publications, 12 pages, both the `all` and `paid` tiers)
-// found zero `podcast`-type ones, and even the dedicated `podcast` category is only ~3% podcast.
+// Substack's category leaderboards are overwhelmingly `newsletter` publications — a live sweep to
+// the technology leaderboard's full REACHABLE depth (525 of 525 publications, both the `all` and
+// `paid` tiers, re-measured 2026-12-05) found zero `podcast`-type ones, and even the dedicated
+// `podcast` category is only ~3% podcast.
+// That 525 is Substack's ceiling, not the leaderboard's size: `page` is rejected above 20 with
+// HTTP 400 {"param":"page","msg":"Invalid value"} and `limit` is clamped server-side to 25 (a
+// limit=50 request still returns 25 rows), so 21 pages x 25 = 525 is all this endpoint will serve
+// and what lies past rank 525 is unknown rather than absent. An earlier sweep stopped at 300 and
+// recorded that as the leaderboard's total (cycle 4192 corrected it) -- the c4184 defect shape:
+// a count from one bounded read is a measurement of the READ, never of the source.
+// Two consequences for the loop below: (1) `body.more` is NOT an exhaustion signal -- it is still
+// true on page 20, the last page that loads, so the 400 is the only end-of-feed marker; (2) that
+// 400 is therefore the source's declared ceiling, not a fetch failure, and must not be filed as
+// one. maxPublicationsPerCategory maxes out at 100 (page 3), so no real run reaches page 21 today;
+// the guard exists so that raising the input cap later cannot turn the ceiling into a false error.
 // So discoverType:'podcast' legitimately returns nothing for most categories; count what the filter
 // dropped so the zero-row remedy can name it instead of pointing at maxPublicationsPerCategory.
 let discoverTypeSkipped = 0;
+// Highest `page` the category leaderboard endpoint accepts (verified live 2026-12-05: page 20 OK,
+// page 21 -> HTTP 400, on both tiers and at every `limit`).
+const LEADERBOARD_MAX_PAGE = 20;
 // requirePodcast/requirePaymentsEnabled read the same leaderboard publication object discoverType
 // already reads (podcast_enabled/payments_state, verified live cycle 2418 to be present on every
 // leaderboard entry, same shape as the homepage preload) — zero extra requests, same "count what
@@ -792,6 +807,12 @@ async function discoverPublications(cat) {
     try {
       body = await getJson(url);
     } catch (e) {
+      // page > 20 is Substack's own hard ceiling (rank 525), not a broken request -- say so, and
+      // never file it as a fetch failure, or a ceiling would read as an upstream outage.
+      if (page > LEADERBOARD_MAX_PAGE) {
+        log.info(`Category "${cat.slug}" (${leaderboardTier}): reached Substack's leaderboard ceiling — this endpoint serves at most ${(LEADERBOARD_MAX_PAGE + 1) * pageSize} publications (ranks 1-${(LEADERBOARD_MAX_PAGE + 1) * pageSize}) per category and tier, and rejects any page past ${LEADERBOARD_MAX_PAGE}. Returning the ${found.length} found; anything ranked below that is not reachable from this feed.`);
+        break;
+      }
       log.warning(`Category "${cat.slug}" page ${page} failed: ${e.message}`);
       if (!found.length) discoverFetchFailures.push(`${cat.slug} page ${page}: ${e.message}`);
       break;
@@ -814,7 +835,7 @@ async function discoverPublications(cat) {
   log.info(`Category "${cat.slug}" (${leaderboardTier}): discovered ${found.length} publication(s)${found.length ? ` — ${found.slice(0, 5).map((f) => f.pubName).join(', ')}${found.length > 5 ? ', …' : ''}` : ''}`);
   discoverTypeSkipped += skippedByType;
   if (skippedByType && !found.length) {
-    log.warning(`Category "${cat.slug}" (${leaderboardTier}): every one of the ${skippedByType} publication(s) on the leaderboard was dropped by discoverType="${discoverType}" — Substack's category leaderboards are almost entirely "newsletter" publications, so discoverType="podcast" usually matches nothing outside the "podcast" category. Raising maxPublicationsPerCategory will not help (the whole leaderboard was already read); set discoverType="all" instead, and use contentType="podcast" if what you want is podcast *episodes* rather than podcast-type publications.`);
+    log.warning(`Category "${cat.slug}" (${leaderboardTier}): every one of the ${skippedByType} publication(s) on the leaderboard was dropped by discoverType="${discoverType}" — Substack's category leaderboards are almost entirely "newsletter" publications, so discoverType="podcast" usually matches nothing outside the "podcast" category. Raising maxPublicationsPerCategory will not help — its own maximum is 100, and a sweep to this endpoint's full reachable depth (525 of 525 technology publications, measured 2026-12-05) found zero podcast-type ones. Set discoverType="all" instead, and use contentType="podcast" if what you want is podcast *episodes* rather than podcast-type publications.`);
   } else if (skippedByType) {
     log.info(`Category "${cat.slug}": ${skippedByType} publication(s) skipped by discoverType="${discoverType}".`);
   }
