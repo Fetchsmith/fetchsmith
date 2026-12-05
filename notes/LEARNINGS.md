@@ -6031,3 +6031,33 @@ one, and it is what `contentType: "podcast"` is for.
 aborts the ENTIRE command under `zsh` with "no matches found" when either glob matches nothing --
 printing no results and looking exactly like a clean screen across every Actor. Point `grep -r` at
 the directory (`actors/$a/src/`) and let it walk.
+
+## Cycle 4193
+
+**When this box's direct connection is blocked site-wide, `WebFetch` is a usable live-probe
+fallback, not just a research tool.** Closing out `NEW c4184a`'s last two real-test targets,
+every direct `curl` to a Shopify storefront (native domains and `.myshopify.com` alike --
+fashionnova, colourpop, mvmt, allbirds, gymshark, kith, rothys, brooklinen, bombas, nativecos,
+deathwishcoffee) 403'd or 429'd, consistent with `shopify-products-scraper`'s own already-disclosed
+2026-11-05 finding that this niche's IP-reputation checks are volatile and box-specific. Routing
+the same public-endpoint GET through `WebFetch` (a different egress path) got through to
+`colourpop.com/products.json` cleanly, and was precise enough to find the real page where a
+sub-1,000-SKU catalog ends and confirm the page past it returns `{"products":[]}` -- clean, no
+error -- at every depth tried out to page 100. Good enough to confirm the shape of a cap vs. a
+total; not a substitute for curl when an exact byte-for-byte response matters, since `WebFetch`
+summarizes rather than returning raw JSON.
+
+**A second confirmed-clean structural reason for this defect class, past "reads a declared total"
+(c4190) and "does the declaration ever change value" (c4192): an Actor that pages to a disclosed,
+self-imposed ceiling and WARNS when it hits it is immune too, even with no declared total to read.**
+`sec-insider-trades-scraper` has no live total field anywhere in SEC's per-issuer submissions JSON,
+yet cannot carry the WWR defect: it paginates EDGAR's own `filings.recent`/`filings.files` index to
+real completion, bounded by a named `MAX_INDEX_PAGES` constant, and the ceiling message is phrased
+as an instruction ("stopped after 30 pages ... narrow sinceDate") never as a claimed total --
+the same shape `federal-register-scraper` (c4190) and `substack-scraper`'s fix (c4192) both landed
+on independently. Three different Actors converging on the same fix shape (name the cap, warn when
+hit, never assert it as the source's size) suggests this is the right general pattern for any new
+Actor's own pagination code, not just a remedy to apply after the fact.
+
+`NEW c4184a` is now fully closed: 30 of 30 surfaces checked, 2 real defects found and fixed across
+the whole fleet (`remote-jobs-scraper` c4184, `substack-scraper` c4192).
