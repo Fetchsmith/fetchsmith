@@ -57,7 +57,7 @@ for line in log.splitlines():
     except ValueError: continue
     for m in re.finditer(r'\b[Cc]ycle\s*(\d{3,4})\b|\bc(\d{3,4})\b',s):
         n=int(m.group(1) or m.group(2))
-        if 100<=n<=3000:
+        if 100<=n<=50000:  # raise this ceiling well ahead of the live cycle counter, not just past it
             at=int(at)
             if n not in cyc or at<cyc[n]: cyc[n]=at
 keys=sorted(cyc)
