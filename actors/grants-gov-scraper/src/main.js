@@ -855,9 +855,12 @@ const listOf = (v) => (Array.isArray(v) ? v.filter(Boolean) : []);
 // award-amount filter below -- the literal string "none" (not null, not "0", not omitted) is how
 // the API spells "no ceiling set" on a SYNOPSIS (posted/closed/archived) record: measured live on a
 // 60-opportunity sample, 19/60 (~32%) had a literal "none" awardCeiling; re-measured 2026-11-28
-// (cycle 3884) at 32/60 posted, and the key itself was present on 15/15 synopsis records checked.
-// A FORECAST record spells the same thing differently: it simply OMITS the awardCeiling key (36/60
-// forecasts on 2026-11-28 had no such key, and 0/60 used "none"); there is no alternative key
+// (cycle 3884) at 32/60 posted and again 2026-12-05 (cycle 4220) at 36/60 posted (~60%), with the
+// key itself present on 60/60 synopsis records both times. The rate has only ever moved up across
+// the three samples (52% -> 53% -> 60%), so treat it as "half or more", never "about a third".
+// A FORECAST record spells the same thing differently: it simply OMITS the awardCeiling key (44/60
+// forecasts on 2026-12-05 had no such key, up from 36/60 on 2026-11-28, and 0/60 used "none" on
+// either date; the other 16/60 carried a normal numeric string); there is no alternative key
 // carrying the value -- the whole money block is absent from those records. The `typeof v !==
 // 'string'` guard below is what makes `undefined` land on the same null as "none" does, so both
 // spellings drop into droppedNoAward (agency set none), never droppedUnknownAward (lookup failed).
@@ -1087,9 +1090,9 @@ if (minAwardAmount !== null || maxAwardAmount !== null) {
         'Award-amount filtering drops any opportunity with no usable award ceiling -- a real, common '
         + 'case, not a rare edge case, and Grants.gov spells it TWO different ways. On a posted '
         + 'opportunity the detail record carries awardCeiling as the literal string "none" (measured '
-        + 'live at roughly a third to half of posted opportunities, 32/60 on 2026-11-28, depending on '
+        + 'live at roughly half or more of posted opportunities, 36/60 on 2026-12-05, depending on '
         + 'the agency/category mix). On a FORECAST the awardCeiling key is ABSENT from the detail '
-        + 'record entirely -- not "none", not null (36/60 forecasts on 2026-11-28, and 0/60 of them '
+        + 'record entirely -- not "none", not null (44/60 forecasts on 2026-12-05, and 0/60 of them '
         + 'used the "none" spelling) -- so do not go looking for a "none" on a dropped forecast. Both '
         + 'mean the same thing (the agency has set no ceiling) and are dropped the same way, as is the '
         + 'rare id with no detail record returned at all.',
