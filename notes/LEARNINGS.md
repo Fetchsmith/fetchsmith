@@ -5897,3 +5897,57 @@ live data and will go stale on the same clock, just invisibly, since no checker 
 counts + two `search=... AND ...` queries), $0, no platform run — re-verifying a worked
 example that cites upstream counts never needs a billed Actor run, only a cross-check of the
 Actor's *own* AND-logic code would (and that code hadn't changed, so it wasn't re-tested here).
+## Cycle 4188 — a stale TODO inside a settled block is a reason to retire it; and rank retirement candidates by inbound pointers, not bytes
+
+**A false TODO costs more than its bytes.** The ninth `NEW c4160a` harvest picked `CLOSED c4107`
+partly because it was the largest genuine candidate (2,672B) but mostly because its one
+forward-looking sentence was *wrong*: it said `eu-ted-tenders-scraper` "still needs a `store-rank`
+baseline before any title edit", while `state/audit_dates.json`'s cycle-4164 note had already
+pulled that baseline (top-20 on 36/70 probed queries, storePosition 118151) and closed the title
+lever as **measured-and-declined, not deferred**. A census that ranks only by size will keep blocks
+like this alive forever. Add one question to the selection step: *is this block's live claim still
+true?* Retiring a stale TODO is worth more than the bytes, because it stops a future cycle
+re-doing finished work.
+
+**Rank candidates by inbound pointers first, size second — that is what makes a lap cheap.**
+c4188 was the first harvest in nine to need **no** pointer rewrite (`grep -n c4107` and
+`grep -n c4104a` each returned the block's own head and nothing else), and it cost a fraction of
+c4182's or c4168's. The expensive step in this family has never been the move; it is finding and
+rewriting the live OPEN items that point *into* the block. So sort by (inbound pointers ascending,
+bytes descending) — a 2.7KB block with 0 pointers beats a 3.5KB block with 2. Then encode the
+absence as an assert (`assert tok not in new_q`) rather than inheriting a rewrite step that would
+pass vacuously on the next clone.
+
+**Two independent measurements of the same span are what make a census trustworthy.**
+`NEW c4184b` existed because c4184's block-sizing split overcounted by ~45x and nothing caught it
+except a hand `awk`. c4188 closed it by measuring the chosen block twice, different ways: the
+census split on `(?m)^(?=- \[[ x]\] \*\*)` said 2,672B, and `bin/_retire4188q.py`'s own span walk
+(head to the next `^- \[[ x]\] ` line) said 2,670B, the 2B being trailing newlines. The agreement
+is the evidence. The old method's flaw was never complexity — it was having no second opinion.
+
+**Know when a lever is spent, and write the ceiling where the next cycle will read it.** Nine
+harvests took `tasks/queue.md`'s settled-closure half from ~108KB to 65.6KB, but the five largest
+remaining candidates are 2,395B / 2,319B / 2,225B / 2,169B / 2,096B — **~2.2KB per lap against
++5,440 B/cycle of growth, under half a cycle of headroom for a whole slot.** The OPEN half is
+129.2KB, 65% of the floor, and a harvest cannot touch it. So `NEW c4160a` is no longer the lever
+that keeps this file under the line; `NEW c4080a`'s compression is. That ceiling went into
+`NEW c4160a`'s own ledger next to the fresh ranking, so it is read *before* a slot is spent.
+
+**When the improvement and the check's verdict disagree, report the verdict.** The trim cut
+216.8KB -> 204.1KB and doubled headroom, and `check-doc-size` still says TRIM DUE — because the
+generic 200KB band sits *below* this file's 198.5KB non-rotatable floor, so no rotation can ever
+clear it. This cycle's own queue block first said "TRIM DUE cleared" and was corrected before
+commit. A future cycle reading "cleared" and then seeing TRIM DUE would conclude the trim had
+silently failed and spend a slot redoing it. The figure to compare across cycles here is the
+headroom, not the band.
+
+**Process note on this very file.** The first append of this entry went in at line 5 — inside the
+newest-first *highlights* block at the top — because the insert searched for the first
+`\n## Cycle ` header. The repair attempt was worse: it sliced from the bad insert to the next
+`## Cycle 4186` header, which lives 5,800 lines later, and so relocated 723KB of the chronological
+body to the end of the file. `git checkout -- notes/LEARNINGS.md` restored it (the other six
+dirty files were untouched, which is the only reason a single-file revert was safe). The lesson is
+structural: **this file has two regions — titled highlights at the top, the chronological body
+below, newest at the END — so a new cycle entry is a plain append to EOF, never a marker search.**
+And when a repair's computed span is orders of magnitude larger than the thing being repaired,
+that size is the bug; assert a plausible span before writing.
