@@ -214,13 +214,29 @@ if (includeHoldings && (transactionCodes.length || minTransactionValue > 0)) {
     + 'rows carry neither a transaction code nor a value, so those filters exclude all of them.');
 }
 
-// Codes that SEC's Form 4/5 instructions only ever report in Table II (the derivative table):
-// conversions, option exercises in/out of the money, derivative expirations and equity swaps.
-// With includeDerivative off, the derivativeTransaction selector is never added, so selecting
-// one of these alone yields a silently empty dataset -- the same trap the includeHoldings
-// warning above covers. Verified live (cycle 1304): the enum values themselves are reachable
-// with includeDerivative on (an M and an A both came back on derivative rows).
-const DERIVATIVE_ONLY_CODES = ['C', 'X', 'O', 'E', 'H', 'K'];
+// Codes that cannot produce a row while includeDerivative is off, so selecting one of these
+// alone yields a silently empty dataset -- the same trap the includeHoldings warning above
+// covers. Verified live (cycle 1304): the enum values themselves are reachable with
+// includeDerivative on (an M and an A both came back on derivative rows).
+//
+// CORRECTED cycle 4180 -- this list used to read ['C', 'X', 'O', 'E', 'H', 'K'] on the theory
+// that SEC's Form 4/5 instructions "only ever report" those codes in Table II (the derivative
+// table). MEASURED against SEC's own quarterly Form 345 structured datasets (TRANS_CODE
+// tabulated from NONDERIV_TRANS.tsv = Table I vs DERIV_TRANS.tsv = Table II, by header name;
+// see bin/_enum4180_sit_derivonly.py), C, X and O all appear on NON-derivative rows in volume,
+// in two independent quarters:
+//     2026-Q3 (79,090 rows):  C 903 nonderiv / 854 deriv   X 56 / 88    O 1 / 0
+//     2026-Q2 (108,698 rows): C 880 / 1,083                X 109 / 114  O 3 / 3
+// C is actually reported slightly MORE often in Table I than Table II, and O appeared only in
+// Table I in Q3. So naming them here made the Actor tell a buyer their live, working filter
+// "can never contribute a row" on a run whose dataset contained exactly those rows.
+// E and H held at 0 nonderivative rows in both quarters (E 47/86 deriv, H 1/20 deriv) and are
+// genuinely Table-II-only. K stays because it is unreachable for a different, already-measured
+// reason -- 0 rows in EITHER table across 8 checked quarters (see the K/V README FAQ, c4018) --
+// so "selecting it alone returns nothing" is still true of it; only the stated reason differs.
+// Do NOT re-add C/X/O here without re-measuring those two files: the claim is falsifiable and
+// was false, and all three README surfaces that repeated it were corrected in the same cycle.
+const DERIVATIVE_ONLY_CODES = ['E', 'H', 'K'];
 // Set when every selected transactionCode is structurally unreachable with includeDerivative
 // off -- the zero-row remedy below must not blame maxFilingsPerIssuer/sinceDate in that case,
 // since no amount of widening either one can ever produce a match (verified live, cycle 1637).
