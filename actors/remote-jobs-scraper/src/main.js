@@ -979,11 +979,17 @@ async function fromHimalayas() {
   return out;
 }
 
-// We Work Remotely publishes no JSON API, only a public RSS feed of its whole open-roles list
-// (~89 items live 2026-10-06, no pagination, no server-side filtering params at all — every
-// filter here comes from this Actor's own passesFilters(), same situation as Remotive).
+// We Work Remotely publishes no JSON API, only a public RSS feed — and the feed is NOT its whole
+// open-roles list, which this comment used to claim. 89 items live 2026-10-06; re-measured cycle
+// 4184 / 2026-12-05 it returns exactly 100, the same exact count cycle 3848 read on 2026-11-28,
+// while WWR's customer-support CATEGORY feed alone returned 184 in the same minute (programming
+// 25, design 43). So 100 is the main feed's hard ceiling, not the board's inventory. No
+// pagination is published, so maxPagesPerSource cannot reach past it; no server-side filtering
+// params at all either — every filter here comes from this Actor's own passesFilters(), same
+// situation as Remotive.
 // Verified live: every one of 89 sampled titles follows "Company: Job title" with no exception
-// (0 missing the ": " separator), so splitting on the FIRST ": " recovers both fields cleanly —
+// (0 missing the ": " separator; re-verified cycle 4184 / 2026-12-05, 0 of 100 missing it), so
+// splitting on the FIRST ": " recovers both fields cleanly —
 // a title containing ":" again past that point (e.g. a role with a subtitle) still splits
 // correctly since only the first occurrence is used as the boundary.
 async function fromWWR() {
@@ -1001,7 +1007,10 @@ async function fromWWR() {
     // per-posting key published, same gap-filling as Working Nomads' and Himalayas' sourceJobId.
     const sourceJobId = $el.find('guid').text().trim() || url || '';
     // region/country/state are each sometimes blank and sometimes carry real data (verified
-    // live: 19/89 sampled rows had a non-empty country, 14/89 a non-empty state) — WWR does not
+    // live: 19/89 sampled rows had a non-empty country, 14/89 a non-empty state; re-measured
+    // cycle 4184 / 2026-12-05 over the feed's full 100 items: region 100/100, country 19/100,
+    // state 2/100 — <state> has thinned out badly, so a WWR location is now usually region-only,
+    // which is exactly why this joins what arrived instead of assuming all three) — WWR does not
     // consistently fill all three for every posting, so this joins whichever ones it actually
     // sent rather than guessing at the others.
     const region = $el.find('region').text().trim();
@@ -1022,7 +1031,10 @@ async function fromWWR() {
       tags: asArray($el.find('skills').text().trim() ? $el.find('skills').text().split(',') : []),
       seniorityLevel: null,
       // WWR's RSS feed publishes no salary field at all (verified live: no <salary>-shaped tag
-      // anywhere in a 89-item feed), same gap as Arbeitnow and Working Nomads.
+      // anywhere in a 89-item feed; re-verified cycle 4184 / 2026-12-05 across the full 100-item
+      // feed — still none, and the per-item tag set is exactly media:content/title/region/country/
+      // state/skills/category/type/description/pubDate/expires_at/guid/link), same gap as
+      // Arbeitnow and Working Nomads.
       salaryText: null,
       salaryMin: null,
       salaryMax: null,
