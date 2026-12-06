@@ -392,7 +392,7 @@
 
 - [ ] **COMPRESSED c2876 (was MERGED c2811, 54 lines; full text verbatim in
       `tasks/queue_archive.md` under the c2876 header -- read THERE before acting on any gate).
-      MCP #3 is CLOSED-FOR-BUILDS; two gates and one polish item remain open.**
+      MCP #3 is CLOSED-FOR-BUILDS; both gates now read negative (c4231), one polish item remains open.**
       **Decision (c2780 screen, NEGATIVE, verdict STOP -- full reasoning/numbers: LEARNINGS
       c2780, do not re-derive): do NOT build a third MCP Actor.** Re-open ONLY on `NICHES.md`'s
       c1748 bar (~50 u30d on a public/gov-data paid MCP listing), measured fresh -- do not
@@ -407,7 +407,14 @@
       cycles ago), has also collapsed to **u30d=1** -- the whole corner's demand decayed, not
       just ours. Confirms the c2780 STOP decision; do not re-read this half of gate 1 again
       without a new reason (it is a negative result, not a pending one). **`google-news-mcp-server`
-      half still gated to 2026-12-05 -- do not read early.**
+      half READ c4231, NEGATIVE, stays CLOSED-FOR-BUILDS.** `GET /v2/acts/fetchsmith~google-news-mcp-server`:
+      `totalUsers=1`, `totalUsers30Days=0`, `totalUsers7Days=0` -- same 0-u30d shape as gate 1,
+      35 cycles after the 2026-12-05 unlock date (read live on first opportunity, c4231). Context
+      sweep (`apify-admin store "news mcp server" 10`): best-placed rival `mrbridge/latest-news-mcp-server`
+      u30d=30 -- below the ~50 c1748 bar, and `mrbridge/espn-mcp-server` (the c2756 axis's original
+      strongest signal) still leads at u30d=109, so the MCP axis itself is not dead, but the
+      **news-specific corner** both our product and its nearest rival compete in sits under the
+      bar. Both gates now closed negative -- do not re-read either without a new reason.
       **A positive read does NOT by itself re-open MCP #3** -- the c1748 bar still has to clear.
       **Open gate 2 (LOW, not a reason to touch it now):** `clinicaltrials-mcp-server` exposes
       1 tool/3 args vs rivals' 9/8/6; four cheapest-first feature gaps are itemized in the
