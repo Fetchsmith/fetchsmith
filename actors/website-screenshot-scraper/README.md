@@ -192,7 +192,7 @@ via each Actor's own listing, not delisted). Two newly-visible rivals, both chec
 out, neither a price or feature threat. `qualifyops/url-screenshot-pro` (89 users as of 2026-11-26) has real
 overlap — CSS element capture plus mobile/desktop viewports — but charges a flat $0.01/result
 plus a one-time per-GB start fee, 5x our price, with no raw-HTML input, OG-card preset or diff
-mode. `power_on/screenshot-url-pdf` (26 users as of 2026-11-26) is the closest feature match of the two — device
+mode. `power_on/screenshot-url-pdf` (grew 26 -> 29 users by a live re-read 2026-12-06) is the closest feature match of the two — device
 presets, a CSS selector and dark-mode emulation, like us — but its PAY_PER_EVENT ladder runs
 $0.01/result down to $0.007 at GOLD and above, 3.5x–5x our flat $0.002, with no OG-card preset or
 diff mode. All other previously-named rivals re-verified live this sweep (counts updated above);
