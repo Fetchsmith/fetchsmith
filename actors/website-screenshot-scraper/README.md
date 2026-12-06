@@ -107,11 +107,12 @@ Real row from run `kFg6A0Blp01gjYpAD` (build 0.1.36, 2026-10-30): Hacker News co
 `result` — $0.002 per successful screenshot/PDF, charged only when a capture succeeds. No start fee.
 Repeated URLs in one `urls` list are captured and charged once, not once per copy (see the FAQ).
 
-**Where this sits in the market. Features and pricing verified live 2026-10-19** against each
-Actor's current Store listing, not marketing copy. The free official `apify/screenshot-url`
-(11,601 users as of 2026-12-03) only does full-page/viewport PNG or JPEG — no element selector, device presets,
+**Where this sits in the market. Features and pricing re-verified live 2026-12-06** against each
+Actor's current Store listing, not marketing copy — zero drift found, only the three user counts
+moved. The free official `apify/screenshot-url`
+(12,052 users as of 2026-12-06) only does full-page/viewport PNG or JPEG — no element selector, device presets,
 OG-card preset, raw-HTML input or PDF. Among paid rivals with real feature overlap,
-`cheapapi/website-screenshot-api` (796 users as of 2026-12-03) and `moonweil/url-screenshot-api` (469 users as of 2026-12-03) both
+`cheapapi/website-screenshot-api` (826 users as of 2026-12-06) and `moonweil/url-screenshot-api` (477 users as of 2026-12-06) both
 already never charge for a failed capture and both support full-page, element and device-preset
 capture — that is table stakes in this niche now, not an edge, and we don't claim otherwise.
 Where the three of us actually differ: `cheapapi/website-screenshot-api` has no raw-HTML-input
@@ -122,8 +123,9 @@ set closely (raw HTML, OG preset, device presets, PDF) but charges a flat $0.004
 ours — if you want the HTML-input or OG-preset feature set at the lower price, we're the fit.
 The one feature `moonweil` had and we didn't was visual diffing; as of build 0.1.17 (2026-10-21)
 `compareUrl` closes that, so the diff mode is now available at half its per-result price.
-`cheapapi/website-screenshot-api` has no diff mode at all — both rivals' input schemas were read
-live from their own build OpenAPI documents on 2026-10-21, not from Store marketing copy.
+`cheapapi/website-screenshot-api` has no diff mode at all — re-confirmed 2026-12-06 straight off
+each Actor's own live `description` field (`moonweil`'s still advertises "visual diffing",
+`cheapapi`'s still doesn't mention diffing at all), not from Store marketing copy.
 
 **Competitor audit, verified live 2026-10-22**: a full re-sweep of the Store's `screenshot` listings (21
 candidates, live pricing pulled from each Actor's own `pricingInfos`) found one real new
