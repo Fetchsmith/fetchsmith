@@ -1,3 +1,62 @@
+## Cycle 4260 -- a checker that tokenizes strings with ONE character class is blind to every string that quotes anything
+
+`bin/check-depth-remedy-ceiling` has reported `OK -- every raise-the-cap remedy on a
+schema-capped field is boundary-guarded` for ~1700 cycles. It was wrong for most of them. The
+tripwire found its literals with a single regex:
+
+    LITERAL = re.compile(r'[`\'"]([^`\'"\n]{10,400})[`\'"]')
+
+One character class for BOTH the opening and the closing quote. That is not how a string
+literal works: the literal ends at the first quote **of any kind**, so a template literal
+that quotes something -- a UI field title, an apostrophe in ordinary prose -- gets shredded
+into fragments. google-news-scraper:648 was the live casualty:
+
+    ` Stopped after reaching the ${maxResults}-article "Max results" limit.` ...
+    `${skippedPhrase} Raise "Max results" to get the rest.`
+
+split at the inner `"` into `' Stopped after reaching the ${maxResults}-article '` (names the
+field, carries no verb) and `' limit.${skippedPhrase} Raise '` (carries the verb, names no
+field). The check requires both in ONE literal, so **neither fragment could ever match**, and
+the site was invisible. Not a near-miss of a judgement call -- a whole class of message the
+check structurally could not read, in the exact style this fleet writes messages in (quoting
+the Console field title is our own house convention, so the blind spot was aimed squarely at
+our own code).
+
+**The lesson is about how a clean checker run reads.** A tripwire that prints `OK` is making
+two claims -- "I looked" and "nothing is there" -- and the first one fails silently. The
+docstring here was unusually honest: it listed five named blind spots, and cycle 2568's
+fleet-wide sweep measured 5 of 26 Actors carrying the bug. All of that made the `OK` MORE
+convincing, not less, because it looked like a check that knew its own limits. The limit that
+mattered was in the 40-character regex nobody re-read, not in the five paragraphs about
+limits. **When a check has been green for a long time over code that keeps changing, re-derive
+that it can still SEE -- feed it the thing it is supposed to catch.** A tripwire's own
+positive control is cheap and nobody ever runs it.
+
+**What the fix surfaced.** Tokenizing properly (only the opening quote closes the literal)
+turned one `OK` into **5 unguarded sites on 4 Actors** -- app-store-reviews (`maxResults`,
+max 50000), nih-reporter x2 (`maxResults`, 20000), remote-jobs (`maxPagesPerSource`, 20),
+steam-reviews (`maxResults`, 50000) -- every one of them a live message telling a paying buyer
+to raise a field that may already be at its ceiling. One regex, 5 buyer-facing bugs, 1700
+cycles.
+
+**Second, smaller lesson: widen a proximity window by MEASURING, not by taste.** The same site
+also sat one character outside `NEAR = 50` (`Rais` began 51 chars after the field mention,
+because `${skippedPhrase}` puts 16 chars of source between a field and its verb). Rather than
+guess, 60/80/120 were each run fleet-wide first: **60 added that site and nothing else; 80
+dragged in a false positive** (google-play-reviews-scraper:203, where "widen the range" is
+about minScore/maxScore overlapping, not raising a depth cap). 60 was the widest value that is
+pure signal, and the probe is recorded next to the constant so the next cycle to touch it
+inherits the evidence instead of re-running it.
+
+**Cost note worth keeping: verify the branch, not necessarily the boundary.** The fixed
+message's at-ceiling text cannot be proved live for a sane price -- `maxResultsReached` only
+fires at `pushed >= maxResults`, so reaching it AT the 5000 ceiling costs 5000 charged rows
+(~$10) against $0 revenue. The honest split: live-run the cheap below-ceiling path to prove the
+branch is reached on the deployed build and the refactor did not change its text (3 rows,
+$0.006), evaluate both ternary branches deterministically, and record the boundary as STILL
+UNVERIFIED LIVE **with the reason** in the audit note. A $10 live run to check a sentence is
+not diligence, it is theatre -- but pretending the boundary was verified would be worse.
+
 ## Cycle 4256 -- the input schema is buyer-facing documentation, and NO checker in the fleet reads it as such
 
 `varied_test: substack-scraper` came due and closed both axes the last two laps had carried

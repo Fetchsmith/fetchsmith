@@ -42,7 +42,23 @@ is invisible. (4) PRONOUN remedies escape it: shopify-products-scraper:894 says 
 falls outside NEAR -- deliberately not loosened, because NEAR is what keeps sec-insider's
 "Raise the run timeout, or ... lower maxFilingsPerIssuer" from flagging. Known live MISS, queued.
 (5) It says nothing about whether the remedy is *useful* below the ceiling -- only whether it is
-reachable AT it.
+reachable AT it. (6) Literal scanning is single-line and comment-aware only at the LINE level, so
+a code line with a trailing comment containing two apostrophes can yield one bogus literal; that
+risks a visible false positive, never a silent miss.
+
+Cycle 4260: blind spot (6) used to be far worse. Literals were found with ONE character class,
+`[`'"]([^`'"\n]{10,400})[`'"]`, which ends a literal at the first quote of ANY kind -- so a
+template literal that quotes a UI field title, or contains an apostrophe, was shredded into
+fragments. google-news-scraper:648,
+
+    ` Stopped after reaching the ${maxResults}-article "Max results" limit.` ...
+    `${skippedPhrase} Raise "Max results" to get the rest.`
+
+split into ' Stopped after reaching the ${maxResults}-article ' (field, no verb) and
+' limit.${skippedPhrase} Raise ' (verb, no field), so no fragment carried both and the site was
+invisible -- a REAL unguarded miss (maxResults is capped at 5000 by the schema AND re-clamped to
+5000 in code) that this check reported as OK for ~1700 cycles. Now tokenized respecting the
+OPENING quote, which is what a JS parser does.
 
 Exit 0 = no unguarded sites, 1 = at least one MISS, 2 = a scan error.
 """
@@ -66,12 +82,48 @@ GUARD = re.compile(
 # "Raise the run timeout, or narrow the request (fewer issuers, lower maxFilingsPerIssuer)" raises
 # one thing and LOWERS the capped field. Require the verb to sit near the field mention, and not be
 # a lower/reduce instruction about it.
-NEAR = 50
+# Cycle 4260: 50 -> 60. google-news-scraper:648 put "Rais|e" exactly 51 chars after the
+# `${maxResults}` mention (`}-article "Max results" limit.${skippedPhrase} Raise`), i.e. ONE
+# character outside the old window, on a site independently proved real. Probed 60/80/120
+# fleet-wide before picking: 60 adds that site and NOTHING else; 80 also drags in
+# google-play-reviews-scraper:203, a false positive ("widen the range" is about minScore/maxScore
+# overlapping, not raising a depth cap); 120 adds more still. So 60 is the widest value that is
+# pure signal today. Interpolations are why real remedies sit this far apart -- `${skippedPhrase}`
+# alone is 16 chars of source between the field and its verb.
+NEAR = 60
 LOWER_VERB = re.compile(r'\b(lower|reduce|drop|decreas|fewer)\w*\s+\S{0,20}$', re.I)
+WINDOW = 250
 # Template and quoted string literals, single-line (every real remedy string in the fleet is
 # built by concatenating single-line pieces, so this does not need to span newlines).
-LITERAL = re.compile(r'[`\'"]([^`\'"\n]{10,400})[`\'"]')
-WINDOW = 250
+QUOTES = '\'"`'
+LIT_MIN, LIT_MAX = 10, 400
+
+
+def literals(src):
+    """Yield (quote_pos, text) for every single-line JS string/template literal.
+
+    Only the OPENING quote character can close the literal, so `"Max results"` inside a
+    template literal, and an apostrophe inside a "..." string, no longer split it in two.
+    See blind spot (6) and the cycle-4260 note in the module docstring for what that cost.
+    """
+    pos, n = 0, len(src)
+    while pos < n:
+        q = src[pos]
+        if q not in QUOTES:
+            pos += 1
+            continue
+        i = pos + 1
+        while i < n and src[i] != q and src[i] != '\n':
+            i += 2 if src[i] == '\\' else 1
+        if i < n and src[i] == q:
+            if LIT_MIN <= i - (pos + 1) <= LIT_MAX:
+                yield pos, src[pos + 1:i]
+            pos = i + 1
+        else:
+            # Unterminated on this line: not a literal we can read (usually an apostrophe in
+            # prose). Step past the quote only -- never past the rest of the line, which could
+            # hide a real remedy string sitting after it.
+            pos += 1
 
 
 def comment_line(src, pos):
@@ -98,11 +150,10 @@ def scan_actor(slug):
     with open(main_path) as fh:
         src = fh.read()
     misses = []
-    for match in LITERAL.finditer(src):
-        text = match.group(1)
+    for lit_pos, text in literals(src):
         if not RAISE_VERB.search(text):
             continue
-        if comment_line(src, match.start()):
+        if comment_line(src, lit_pos):
             continue
         for field, maximum in capped.items():
             # EVERY mention, not just the first: one literal commonly interpolates the field's
@@ -115,13 +166,13 @@ def scan_actor(slug):
                 for at in (m.start() for m in re.finditer(re.escape(field), text))
             ):
                 continue
-            window = src[max(0, match.start() - WINDOW):match.end() + WINDOW]
+            window = src[max(0, lit_pos - WINDOW):lit_pos + len(text) + 2 + WINDOW]
             if GUARD.search(window):
                 continue
             misses.append({
                 'field': field,
                 'maximum': maximum,
-                'line': src.count('\n', 0, match.start()) + 1,
+                'line': src.count('\n', 0, lit_pos) + 1,
                 'text': text.strip()[:160],
             })
     return capped, misses

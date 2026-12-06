@@ -274,7 +274,13 @@ const hl = input.language || 'en-US';
 const gl = (input.country || 'US').toUpperCase();
 const ceid = `${gl}:${hl.split('-')[0]}`;
 const perQuery = Math.min(Number(input.maxItemsPerQuery ?? 100), 100);
-const maxResults = Math.min(Number(input.maxResults ?? 500), 5000);
+// Single source of truth for the cap's ceiling: `.actor/input_schema.json` declares
+// `maxResults.maximum` = 5000 and this clamp re-applies it, so a buyer who sets the highest value
+// the schema allows is ALREADY at the ceiling -- which is exactly what the shortfall message at
+// `capNote` below must not tell them to raise (cycle 4260). Keeping the number in one named
+// constant is what stops the clamp and that message from drifting apart.
+const MAX_RESULTS_CEILING = 5000;
+const maxResults = Math.min(Number(input.maxResults ?? 500), MAX_RESULTS_CEILING);
 const fetchBody = input.fetchArticleBody === true;
 const extractTickers = input.extractTickers === true;
 const decode = input.decodeUrls !== false || fetchBody; // the body lives on the publisher's page, so it needs the real URL
@@ -644,8 +650,19 @@ const timeBudgetNote = timeBudgetExceeded
   ? ` Stopped before finishing all queries because the run was approaching its time limit — the ${pushed} article(s) already found are complete and charged normally; re-run with fewer queries, a lower "Max articles per query", or "Extract full article text" off to cover the rest.`
   : '';
 const skippedPhrase = feedsSkipped ? ` ${feedsSkipped} of your ${feeds.length} total querie(s)/feed(s) were not attempted at all.` : '';
+// The remedy has to survive the boundary: at maxResults=5000 (the schema maximum, re-clamped at
+// MAX_RESULTS_CEILING) there is no higher value to set, so the old unconditional 'Raise "Max
+// results"' sent a buyer who had already done the obvious thing back to re-run at the same cap,
+// pay again and read the same line. Each run carries its own cap, so splitting the queries across
+// runs is the remedy that actually works there. Same bug family as the fda-recall /
+// sec-insider-trades `*AtCeiling` guards; found by bin/check-depth-remedy-ceiling once cycle 4260
+// fixed its literal tokenizer (the inner `"Max results"` quotes had been splitting this very
+// string into fragments that each carried only half the pattern).
+const maxResultsAtCeiling = maxResults >= MAX_RESULTS_CEILING;
 const capNote = maxResultsReached
-  ? ` Stopped after reaching the ${maxResults}-article "Max results" limit.${skippedPhrase} Raise "Max results" to get the rest.`
+  ? ` Stopped after reaching the ${maxResults}-article "Max results" limit.${skippedPhrase}${maxResultsAtCeiling
+    ? ` "Max results" is already at this Actor's maximum of ${MAX_RESULTS_CEILING}, so raising it is not an option -- split your queries/RSS URLs across several runs (each run gets its own ${MAX_RESULTS_CEILING}-article cap), or narrow the date window and re-run per period.`
+    : ' Raise "Max results" to get the rest.'}`
   : '';
 const chargeNote = chargeLimitReached
   ? ` Stopped because the run's pay-per-result charge/budget limit was reached.${skippedPhrase} Raise the run's max charge limit to get the rest.`
