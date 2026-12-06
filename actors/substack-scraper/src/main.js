@@ -277,7 +277,16 @@ function parsePlans(plans) {
 function mapPublicationInfo(pub) {
   // freeSubscriberCount arrives as a display string ("156,000"); keep a numeric form too.
   const rawCount = pub.freeSubscriberCount ?? null;
-  const numericCount = rawCount ? Number(String(rawCount).replace(/[^0-9]/g, '')) || null : null;
+  // Leaderboard entries come from api/v1/category/public/<id>/<tier>, which NEVER carries
+  // freeSubscriberCount -- measured live cycle 4244 across 150 entries (3 categories x both tiers):
+  // 0/150 had it, while the banded label rankingDetailFreeSubscriberCount was present on 134/150.
+  // Without this fallback publicationSubscriberCount was structurally null on every leaderboard row,
+  // even though the leaderboard-row charge event's own description sells "subscriber counts".
+  // Parse the first comma-grouped number out of whichever string we are actually showing as the
+  // label, so the numeric and the label can never disagree about the same publication.
+  const numericSource = rawCount ?? pub.rankingDetailFreeSubscriberCount ?? null;
+  const numericMatch = numericSource ? String(numericSource).match(/[\d,]*\d/) : null;
+  const numericCount = numericMatch ? Number(numericMatch[0].replace(/,/g, '')) || null : null;
   return {
     publicationSubscriberCount: numericCount,
     publicationSubscriberCountLabel: pub.rankingDetailFreeSubscriberCount ?? rawCount ?? null,

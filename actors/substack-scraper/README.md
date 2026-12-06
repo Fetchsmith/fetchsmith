@@ -164,9 +164,9 @@ Only when `includePublicationInfo: true` (values below from a real run on `bigte
 | `rank` | `1` — position on that category's leaderboard |
 | `category`, `leaderboardTier` | `technology`, `paid` |
 | `name`, `publicationUrl`, `handle`, `customDomain` | `SemiAnalysis`, `https://newsletter.semianalysis.com`, `semianalysis`, `newsletter.semianalysis.com` |
-| `publicationSubscriberCount`, `publicationSubscriberCountLabel` | `316000`, `Over 316,000 subscribers` |
-| `publicationPaidSubscribersLabel` | `Thousands of paid subscribers` |
-| `publicationBestsellerTier` | `1000` |
+| `publicationSubscriberCount`, `publicationSubscriberCountLabel` | `340000`, `Over 340,000 subscribers` — on leaderboard rows Substack publishes only the banded label, so the number is parsed back out of it and is a **floor** ("over N"), not an exact count. Both are `null` for the minority of publications that hide the band: 134 of 150 leaderboard entries carried it when measured live on 2026-12-06 (3 categories x both tiers), i.e. about 11% come back `null` |
+| `publicationPaidSubscribersLabel` | `Tens of thousands of paid subscribers` (a band, never an exact paid number) |
+| `publicationBestsellerTier` | `10000` |
 | `publicationAuthorName`, `publicationAuthorHandle`, `publicationAuthorBio` | `Dylan Patel`, `semianalysis`, `Bridging the gap between business and the world's most important industry.` |
 | `publicationPlans` | `[{"interval":"month","amount":50,"currency":"USD","name":"$50 a month"}, {"interval":"year","amount":500,"currency":"USD","name":"$500 a year"}]` |
 | `publicationType`, `publicationLanguage`, `publicationFirstPostDate` | `newsletter`, `en`, `2020-05-22T21:26:00.000Z` |
@@ -181,8 +181,9 @@ Only when `includePublicationInfo: true` (values below from a real run on `bigte
   "leaderboardTier": "paid",
   "name": "SemiAnalysis",
   "publicationUrl": "https://newsletter.semianalysis.com",
-  "publicationSubscriberCount": 316000,
-  "publicationPaidSubscribersLabel": "Thousands of paid subscribers",
+  "publicationSubscriberCount": 340000,
+  "publicationSubscriberCountLabel": "Over 340,000 subscribers",
+  "publicationPaidSubscribersLabel": "Tens of thousands of paid subscribers",
   "publicationAuthorName": "Dylan Patel",
   "publicationPlans": [
     {"interval": "month", "amount": 50, "currency": "USD", "name": "$50 a month"},
