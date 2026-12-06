@@ -1126,9 +1126,12 @@ function warnIfWindowBelowFeedReach(src, rows, keptCount) {
   if (!dated.length) return;
   const oldest = new Date(dated[0]);
   if (!(oldest > postedAfter)) return;
-  const deeper = PAGINATED_SOURCES.includes(src) && maxPagesPerSource < 20
-    ? ` Raising "maxPagesPerSource" (currently ${maxPagesPerSource}, max 20) reads further back on this board.`
-    : '';
+  const pagesAtCeiling = maxPagesPerSource >= 20;
+  const deeper = !PAGINATED_SOURCES.includes(src)
+    ? ''
+    : pagesAtCeiling
+      ? ` "maxPagesPerSource" is already at this Actor's maximum of 20, so raising it is not an option -- narrow postedAfter instead, or treat this board as reaching back only this far.`
+      : ` Raising "maxPagesPerSource" (currently ${maxPagesPerSource}, max 20) reads further back on this board.`;
   const consequence = keptCount === 0
     ? 'so the zero result here is a feed-depth limit, not an empty search'
     : `the ${keptCount} row(s) matched above are only the reachable part of your window, and `
