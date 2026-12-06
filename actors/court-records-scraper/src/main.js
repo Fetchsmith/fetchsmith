@@ -51,6 +51,37 @@ function timeBudgetOk() {
 }
 const input = (await Actor.getInput()) ?? {};
 
+const STATUS_MESSAGE_MAX = 500;
+// Apify silently truncates `statusMessage` at 500 chars (fleet-wide, found cycle 1760) -- and
+// `Actor.fail()`'s message sets that same field. Measured on this Actor's `Actor.fail()` call
+// below (cycle 2437): up to 805 chars, since two walkers (docket + opinion) can both fail in the
+// same run, doubling the upstream-error text `incompleteDetail` carries. `suffix` is RESERVED out
+// of the budget rather than appended after clamping (the clamp-reservation sweep's fleet
+// convention, cf. fec-campaign-finance-scraper cycle 2433): the "no partial baseline was saved /
+// nothing was charged" disclosure and the branch-specific remediation are billing-relevant and
+// must never be the part a long upstream error message pushes off the end -- `incompleteDetail`
+// is the part that may be, since its full text already reached RUN_SUMMARY.incompleteDetail and
+// (because `seeding` only becomes true inside the `watchMode` branch above, so `seedFailure`
+// always implies `watchMode`) the unclamped `log.warning` a few lines above this function always
+// fires first.
+// c3928: captured here, the one place every `setStatusMessage` call site already routes
+// through, so the webhook payload can carry the run's last status text without touching
+// any call site. Hoisted above input validation (c4271) so the early bare-input-check throws
+// below can route through it too, instead of leaving `statusMessage` null on a FAILED run.
+let lastStatusMessage = null;
+const clampStatusMessage = (msg, suffix = '') => {
+    const budget = Math.max(STATUS_MESSAGE_MAX - suffix.length, 0);
+    const result = msg.length <= budget
+        ? msg + suffix
+        : (() => {
+            const cut = msg.slice(0, Math.max(budget - 4, 0));
+            const lastSpace = cut.lastIndexOf(' ');
+            return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+        })();
+    lastStatusMessage = result;
+    return result;
+};
+
 // CourtListener (Free Law Project) publishes a public REST API. The *search index* endpoint
 // used here needed NO API token, NO registration and NO cookies through cycle 392 — but
 // CourtListener changed policy sometime before cycle 2357, confirmed live with a bare curl
@@ -277,7 +308,7 @@ if (startUrlRaw) {
     let parsedUrl = null;
     try { parsedUrl = new URL(startUrlRaw); } catch { /* parsedUrl stays null */ }
     if (!parsedUrl || !/(^|\.)courtlistener\.com$/.test(parsedUrl.hostname)) {
-        throw new Error(`startUrl must be a courtlistener.com search or API URL; got "${startUrlRaw}".`);
+        await Actor.fail(clampStatusMessage(`startUrl must be a courtlistener.com search or API URL; got "${startUrlRaw}".`));
     }
     const qp = parsedUrl.searchParams;
     const ignored = [];
@@ -438,20 +469,20 @@ if (docketNumber && !docketNumberHasOffice) {
 const docketOnlyFilters = [partyName && 'partyName', attorneyName && 'attorneyName'].filter(Boolean);
 const opinionOnlyFilters = [judge && 'judge'].filter(Boolean);
 if (docketOnlyFilters.length && opinionOnlyFilters.length) {
-    throw new Error(
+    await Actor.fail(clampStatusMessage(
         `Cannot combine ${docketOnlyFilters.join('/')} (RECAP dockets only — the opinion index has no party or `
         + `attorney data) with ${opinionOnlyFilters.join('/')} (opinions only — the docket index has no authoring `
         + 'judge). No single CourtListener index carries both, so this combination can never match anything. '
         + 'Run it as two separate runs, or drop one of the two filters.',
-    );
+    ));
 }
 if (docketOnlyFilters.length && recordTypes.includes('opinions')) {
     if (recordTypes.length === 1) {
-        throw new Error(
+        await Actor.fail(clampStatusMessage(
             `${docketOnlyFilters.join('/')} searches RECAP dockets, but recordType is "opinions" — CourtListener's `
             + 'opinion index carries no party or attorney data and would silently ignore the filter (returning the '
             + 'entire opinion corpus). Set recordType to "dockets" or "both".',
-        );
+        ));
     }
     recordTypes = recordTypes.filter((t) => t !== 'opinions');
     log.warning(
@@ -462,11 +493,11 @@ if (docketOnlyFilters.length && recordTypes.includes('opinions')) {
 }
 if (opinionOnlyFilters.length && recordTypes.includes('dockets')) {
     if (recordTypes.length === 1) {
-        throw new Error(
+        await Actor.fail(clampStatusMessage(
             `${opinionOnlyFilters.join('/')} searches the opinion index, but recordType is "dockets" — the RECAP `
             + 'docket index has no authoring-judge field and would silently ignore the filter (returning the entire '
             + 'docket corpus). Set recordType to "opinions" or "both".',
-        );
+        ));
     }
     recordTypes = recordTypes.filter((t) => t !== 'dockets');
     log.warning(
@@ -970,36 +1001,6 @@ function unknownCourtsNote() {
     return ` NOTE: ${unknownCourts.length} of the "courts" id(s) you requested are not ones CourtListener publishes `
         + `and contributed nothing: ${unknownCourts.join(', ')}. See RUN_SUMMARY.unknownCourts.`;
 }
-
-const STATUS_MESSAGE_MAX = 500;
-// Apify silently truncates `statusMessage` at 500 chars (fleet-wide, found cycle 1760) -- and
-// `Actor.fail()`'s message sets that same field. Measured on this Actor's `Actor.fail()` call
-// below (cycle 2437): up to 805 chars, since two walkers (docket + opinion) can both fail in the
-// same run, doubling the upstream-error text `incompleteDetail` carries. `suffix` is RESERVED out
-// of the budget rather than appended after clamping (the clamp-reservation sweep's fleet
-// convention, cf. fec-campaign-finance-scraper cycle 2433): the "no partial baseline was saved /
-// nothing was charged" disclosure and the branch-specific remediation are billing-relevant and
-// must never be the part a long upstream error message pushes off the end -- `incompleteDetail`
-// is the part that may be, since its full text already reached RUN_SUMMARY.incompleteDetail and
-// (because `seeding` only becomes true inside the `watchMode` branch above, so `seedFailure`
-// always implies `watchMode`) the unclamped `log.warning` a few lines above this function always
-// fires first.
-// c3928: captured here, the one place every `setStatusMessage` call site already routes
-// through, so the webhook payload can carry the run's last status text without touching
-// any call site.
-let lastStatusMessage = null;
-const clampStatusMessage = (msg, suffix = '') => {
-    const budget = Math.max(STATUS_MESSAGE_MAX - suffix.length, 0);
-    const result = msg.length <= budget
-        ? msg + suffix
-        : (() => {
-            const cut = msg.slice(0, Math.max(budget - 4, 0));
-            const lastSpace = cut.lastIndexOf(' ');
-            return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
-        })();
-    lastStatusMessage = result;
-    return result;
-};
 
 let pushed = 0;
 let chargeLimitReached = false;
