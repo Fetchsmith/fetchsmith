@@ -264,9 +264,13 @@ const PAGE_SIZE = 1000; // No row cap was found (5000 verified in one call), but
 // The probe MUST pin oppStatuses to all four values (cycle 1532). The agencies facet is scoped to
 // the statuses being searched, and /search2's own default is "forecasted|posted" -- so a probe
 // that omits oppStatuses only ever sees agencies with a CURRENTLY OPEN opportunity. Measured live
-// 2026-10-10: that default probe returns 163 agency codes, all four statuses return 712 (now 713
-// as of 2026-11-30, see README's Agency codes bullet -- this count drifts, re-verify live before
-// trusting either number). The 549
+// 2026-10-10 (the bug): the default probe returned 163 agency codes against 712 across all four
+// statuses. Re-verified live 2026-12-06: 46 parents -> 713 codes / 83,754 opportunities. The
+// RATIO is the load-bearing fact and it is stable; the absolute total is CHURN -- Grants.gov adds
+// and retires sub-agency codes continuously (712 -> 713 between 2026-10-10 and 2026-11-30 alone),
+// so never assert it by equality. bin/vocab-screen checks it against a 10% band plus a hard floor
+// of 400, which is what actually distinguishes churn from the status-scoping regression above;
+// exact-pinning it instead cost cycles 4263 and 4264 a slot each on a false STALE. The 549
 // invisible codes included household names (ED = Department of Education, 1673 opportunities;
 // HHS-CDC 1728; USAID 763; SBA 253), and 15 of the 23 then-visible PARENT codes also under-expanded
 // (DOS resolved to 40 of its real 219 sub-agencies, USDA 9 of 84, DOD 28 of 75). Both bugs

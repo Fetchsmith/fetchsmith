@@ -23,7 +23,17 @@ tmdn.org -- still no Actor run/PPE event, just an HTTP CONNECT.  It is a VALUE-L
 test, not a schema diff -- run it alongside enum-screen, not instead of it.
 
 Exit status is 0 when every probe is clean, 1 when any vocabulary value no longer
-resolves upstream (i.e. a buyer-facing filter value has gone stale).
+resolves upstream (i.e. a buyer-facing filter value has gone stale), 3 when a probe never
+reached upstream at all (INCONCLUSIVE, cycle 3868).
+
+A probe may also return the string "DRIFT" (cycle 4264): every documented value still
+resolves, but OUR copy's numbers about the vocabulary have gone stale -- a pinned count in
+the probe, a README/schema figure, a comment justifying still-correct code.  That is
+reported under its own PROSE DRIFT banner and **exits 0 on purpose**: it affects no run,
+and the STALE remedy ("fix the copy or drop the value") must never be applied to it.  It
+exists because grants-gov-scraper's agency count moving 712 -> 713 -- churn its own source
+comment predicts in writing -- printed as STALE and cost cycles 4263 and 4264 a slot each.
+Report a DRIFT, fix the copy when you are in the file anyway, never let it gate a release.
 """
 import datetime as dt, json, os, re, subprocess, sys, time, urllib.request, urllib.error, urllib.parse
 
@@ -801,9 +811,9 @@ def p_grants_gov_agencies():
     left the audit date unbumped.
 
     Shape: self-validating like substack/eu-ted (the Actor rebuilds its whole index from
-    the live /search2 agency facet on EVERY run, loadAgencyIndex() src/main.js:262, and
+    the live /search2 agency facet on EVERY run, loadAgencyIndex() src/main.js:282, and
     drops an unrecognised code with a warning -- refusing to run if ALL are unrecognised,
-    main.js:310), so the vocabulary itself cannot go stale.  What CAN go stale is the
+    main.js:330), so the vocabulary itself cannot go stale.  What CAN go stale is the
     three live measurements main.js's own comments hardcode as load-bearing, each of which
     silently un-filters a run if upstream changes:
 
@@ -833,7 +843,7 @@ def p_grants_gov_agencies():
     if not isinstance(lst, list) or not lst:
         out.append("  FACET GONE: /search2 no longer returns data.agencies -- loadAgencyIndex() "
                    "would return an empty Map, so EVERY supplied code becomes 'unrecognised' and "
-                   "main.js:310 fails every agency-filtered run. Fix the Actor before shipping.")
+                   "main.js:330 fails every agency-filtered run. Fix the Actor before shipping.")
         return False, out
 
     # Rebuild the index exactly the way the Actor does: sub-agencies first, parents last.
@@ -850,13 +860,39 @@ def p_grants_gov_agencies():
     out.append(f"  facet (all 4 statuses): {len(lst)} parents -> {len(index)} resolvable codes, "
                f"{total_all} opportunities; {len(self_subs)} parent(s) listed as a sub-agency of "
                f"themselves (two-pass build still required)")
-    # main.js's comments pin these as measured live 2026-10-10; drift here means its prose lies.
-    PINNED = {"codes": 712, "self_subs": 15, "USDA": 84, "DOS": 219, "DOD": 75}
-    drift = []
-    if len(index) != PINNED["codes"]:
-        drift.append(f"code count {len(index)} != main.js's {PINNED['codes']}")
-    if len(self_subs) != PINNED["self_subs"]:
-        drift.append(f"self-sub parents {len(self_subs)} != main.js's {PINNED['self_subs']}")
+    # Reference measurements, re-anchored live 2026-12-06 (c4264).  These were EXACT-EQUALITY
+    # pins until c4264, which was the wrong test and cost two cycles: grants.gov adds and
+    # retires sub-agency codes continuously, main.js's own comment says so in as many words
+    # ("this count drifts, re-verify live before trusting either number"), and 712 -> 713 was
+    # enough to make the probe print STALE under a banner that reads "a documented filter value
+    # that resolves to nothing upstream" -- whose remedy is to DROP the value.  A check that
+    # fires on normal upstream churn, in the voice of a buyer-facing outage, trains the reader
+    # to ignore it.  What is actually load-bearing is the SHAPE, so that is what is asserted:
+    #   * FLOOR -- the c1532 bug (probe scoped to /search2's default forecasted|posted) collapses
+    #     the facet to ~163 codes and silently under-filters every historical search.  Anything
+    #     near that is a real regression, not churn, so it fails for real.
+    #   * BAND -- a move of more than TOL outside the floor is still not a dead value, but our
+    #     prose numbers have gone stale enough to mislead; that is reported as DRIFT, which
+    #     c4264 made a verdict of its own rather than a flavour of STALE.
+    #   * self-sub parents -- only ">= 1" is load-bearing (it is what justifies the two-pass
+    #     build); the exact 15 is churn.
+    REF = {"codes": 713, "USDA": 84, "DOS": 219, "DOD": 75}  # live 2026-12-06
+    CODE_FLOOR = 400          # >> the 163 the default-status probe returns; << the ~713 real one
+    TOL = 0.10                # fraction a reference count may move before the prose is "stale"
+    drift, broken = [], []
+    if len(index) < CODE_FLOOR:
+        broken.append(f"only {len(index)} resolvable codes (floor {CODE_FLOOR}) -- the facet probe "
+                      f"looks scoped to a status subset again (cycle 1532); loadAgencyIndex() would "
+                      f"drop real codes and main.js:324-334 un-filters the run when ALL are dropped")
+    else:
+        for key, ref in REF.items():
+            live_n = len(index) if key == "codes" else len(index.get(key, []))
+            if abs(live_n - ref) > max(1, round(ref * TOL)):
+                drift.append(f"{key} {live_n} vs reference {ref} (>{int(TOL * 100)}%)")
+    if not self_subs:
+        drift.append("NO parent is listed as a sub-agency of itself any more -- the two-pass "
+                     "build in loadAgencyIndex() is no longer load-bearing, so main.js:287-305's "
+                     "justification for it is stale (harmless to keep, but the comment lies)")
 
     # Documented examples from our own schema copy must each resolve AND actually filter.
     named = ["NSF", "ED", "HHS-CDC", "USDA-NIFA"]  # schema description's own e.g. list
@@ -877,12 +913,15 @@ def p_grants_gov_agencies():
     # Parent expansion must still be load-bearing: bare parent << expanded parent.
     expansion = []
     for parent in ("USDA", "DOD"):
+        if parent not in index:
+            broken.append(f"parent code {parent} is gone from the facet entirely")
+            continue
         bare = search(parent).get("data", {}).get("hitCount", 0)
         full = search("|".join(index[parent])).get("data", {}).get("hitCount", 0)
         out.append(f"  parent {parent}: bare -> {bare}, expanded to {len(index[parent])} "
                    f"codes -> {full}")
-        if len(index[parent]) != PINNED[parent]:
-            drift.append(f"{parent} expands to {len(index[parent])} != main.js's {PINNED[parent]}")
+        # The expansion SIZE is already banded against REF above -- what matters here is only
+        # whether expanding still changes the answer.
         if not (full > bare * 5):
             expansion.append(parent)
 
@@ -895,10 +934,13 @@ def p_grants_gov_agencies():
                f"NSF|FAKEAGENCY -> {mixed} vs NSF alone {nsf_only}")
     fail_open = bogus != 0 or mixed != nsf_only
 
+    if broken:
+        out.append(f"  FACET BROKEN: {'; '.join(broken)}")
     if drift:
-        out.append(f"  PROSE DRIFT (not buyer-facing breakage, but main.js's comments and the "
-                   f"schema's '712 codes' claim are now wrong): {'; '.join(drift)} -- update the "
-                   "comments at src/main.js:244-262 and the schema description.")
+        out.append(f"  PROSE DRIFT (no buyer-facing breakage -- every documented value still "
+                   f"resolves; only our own numbers are stale): {'; '.join(drift)} -- re-anchor "
+                   "this probe's REF and the matching counts in src/main.js's loadAgencyIndex() "
+                   "comment, the README's 'Agency codes' bullet and the schema description.")
     if missing_from_copy:
         out.append(f"  PROBE STALE: {missing_from_copy} no longer appear in the schema description "
                    "-- re-sync this probe's `named` list with our copy.")
@@ -912,14 +954,22 @@ def p_grants_gov_agencies():
     if expansion:
         out.append(f"  EXPANSION NO LONGER LOAD-BEARING for {expansion}: a bare parent code now "
                    "matches about as much as the full sub-agency tree. Harmless to buyers, but "
-                   "main.js:244-249's justification for loadAgencyIndex()'s complexity is stale.")
+                   "main.js:258-262's justification for loadAgencyIndex()'s complexity is stale.")
     if fail_open:
         out.append(f"  FAIL-OPEN: /search2 now ignores an unknown agency code instead of matching "
                    "0 -- if main.js ever stops dropping unknowns client-side, a typo would silently "
-                   "return EVERY agency's rows. Keep main.js:292-316 exactly as it is.")
+                   "return EVERY agency's rows. Keep main.js:308-334 exactly as it is.")
 
-    ok = not (drift or missing_from_copy or unresolved or zero or expansion or fail_open) and bool(diverge)
-    return ok, out
+    # Three outcomes, not two (c4264).  STALE is reserved for the things the top-level STALE
+    # banner actually claims -- a documented value that no longer resolves, or a filter we can
+    # no longer prove is being applied.  Everything whose own remedy line says "harmless to
+    # buyers" / "our comment lies" is DRIFT: worth fixing, never worth dropping a live value
+    # over, and it must not make the run exit 1.
+    if broken or unresolved or zero or fail_open or not diverge:
+        return False, out
+    if drift or missing_from_copy or expansion:
+        return "DRIFT", out
+    return True, out
 
 
 def p_clinicaltrials_enums():
@@ -1781,6 +1831,7 @@ print(f"vocab-screen -- live liveness proof of closed stringList vocabularies "
       f"({len(targets)} Actor(s))\n")
 failed = []
 errored = []
+drifted = []
 for slug in targets:
     fname, fn = PROBES[slug]
     print(f"{slug}.{fname}")
@@ -1791,9 +1842,16 @@ for slug in targets:
     # buyer-facing filter values.  INCONCLUSIVE is its own outcome: re-run it, change
     # nothing.  (Found by the c3868 enum_audit, whose google-news topics limb 429ed and
     # was clean on a paced re-run: 20/20 codes live, 0 dead.)
+    # c4264 added a THIRD outcome for the same reason c3868 added INCONCLUSIVE: a verdict has
+    # to describe what was actually tested.  A probe may return the string "DRIFT" to mean
+    # "every documented value still resolves, but our own copy's numbers/claims about this
+    # vocabulary have gone stale".  Folding that into STALE put cosmetic churn under a banner
+    # whose remedy is "fix the copy or drop the value" and exited 1 -- c4263 and c4264 both
+    # spent a slot on grants-gov's 712 -> 713.  DRIFT is reported, listed, and exits 0.
     try:
         ok, lines = fn()
-        verdict = "CLEAN" if ok else "STALE"
+        verdict = "DRIFT (documented values all live; our own numbers are stale)" \
+            if ok == "DRIFT" else "CLEAN" if ok else "STALE"
     except Exception as e:
         ok, lines = None, [f"  PROBE ERROR: {type(e).__name__}: {e}"]
         verdict = "INCONCLUSIVE (probe failed to reach upstream -- NOT a stale value)"
@@ -1802,6 +1860,8 @@ for slug in targets:
     print(f"  => {verdict}\n")
     if ok is None:
         errored.append(slug)
+    elif ok == "DRIFT":
+        drifted.append(slug)
     elif not ok:
         failed.append(slug)
 
@@ -1809,6 +1869,12 @@ if failed:
     print(f"STALE VOCABULARY in {len(failed)} Actor(s): {', '.join(failed)}")
     print("A documented filter value that resolves to nothing upstream hands the buyer an")
     print("empty dataset with no explanation -- fix the copy or drop the value.")
+if drifted:
+    print(f"PROSE DRIFT in {len(drifted)} Actor(s): {', '.join(drifted)}")
+    print("Every documented value in these vocabularies still resolves upstream -- what is")
+    print("stale is OUR copy (a pinned count in the probe, a README/schema number, a comment")
+    print("justifying code that is still correct). Fix the copy. Do NOT drop a value, and do")
+    print("NOT treat this as a buyer-facing outage: it does not affect any run.")
 if errored:
     print(f"INCONCLUSIVE in {len(errored)} Actor(s): {', '.join(errored)}")
     print("These probes never got an answer from upstream (rate limit, outage, DNS), so")
@@ -1818,4 +1884,9 @@ if failed:
     sys.exit(1)
 if errored:
     sys.exit(3)          # distinct from 1 (real staleness) and 2 (bad usage)
+if drifted:
+    # Still exit 0 (see the module docstring), but do not claim a clean sheet: the sentence
+    # "ALL CLEAN" above a PROSE DRIFT banner is exactly the kind of two-surfaces-disagree
+    # output this backlog keeps filing against the Actors' own READMEs.
+    sys.exit(0)
 print("ALL CLEAN -- every documented vocabulary value still resolves upstream.")

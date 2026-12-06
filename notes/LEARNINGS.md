@@ -1,3 +1,49 @@
+## Cycle 4264 -- exact-equality on a quantity your own source comment calls "drifting" is a false-alarm generator, and a two-outcome verdict makes it a dangerous one
+
+`bin/vocab-screen` reported `grants-gov-scraper` **STALE** on cycles 4263 and 4264. The whole
+finding was: Grants.gov's live agency facet returns **713** resolvable codes and the probe's
+`PINNED` dict said **712**. Every documented filter value still resolved (NSF 1,346 / ED 1,675 /
+HHS-CDC 1,728 / USDA-NIFA 853, four distinct counts), the fail-closed control was perfect
+(`FAKEAGENCY` -> 0, `NSF|FAKEAGENCY` == `NSF` alone), parent expansion was still load-bearing
+(USDA bare 2 -> expanded 3,009). Nothing was wrong with the Actor. The README and input schema
+already said 713. **Two cycles were spent on an off-by-one in a checker's own memory.**
+
+**Lesson 1 -- do not assert an upstream count by equality when the thing you are measuring
+churns.** `src/main.js`'s comment said so in writing ("this count drifts, re-verify live before
+trusting either number") and the checker pinned it anyway. Grants.gov adds and retires
+sub-agency codes continuously. What is load-bearing is never the absolute total, it is the
+SHAPE: the c1532 regression (facet probe scoped to /search2's default `forecasted|posted`)
+collapses the count to ~163, so a hard FLOOR of 400 separates that real failure from churn
+cleanly, and a 10% BAND flags "our prose is now misleading" without claiming an outage. Same
+rule for the self-sub-parent count: `>= 1` is what justifies the two-pass index build; the exact
+15 is churn. Before pinning a number, ask which bug the pin catches that a floor would miss.
+
+**Lesson 2 -- a two-outcome verdict forces cosmetic findings to borrow a severe one's remedy,
+and the remedy is what the next cycle acts on.** `vocab-screen` had CLEAN/STALE (plus c3868's
+INCONCLUSIVE). A prose drift is neither, so it printed STALE, under a banner reading "a
+documented filter value that resolves to nothing upstream hands the buyer an empty dataset --
+fix the copy or **drop the value**", and exited 1. The probe's own line said "not buyer-facing
+breakage" four lines above a banner that said the opposite; the banner is what a `tail` shows.
+Fixed by adding **DRIFT** as a verdict of its own: its own banner, its own remedy ("fix the
+copy, never drop a value, this affects no run"), exit 0, and `ALL CLEAN` suppressed so the two
+surfaces cannot disagree. This is the same repair c3868 made when it split INCONCLUSIVE out of
+STALE -- **the third time this file records "a verdict must describe what was actually tested."**
+Any checker whose finding classes include one the reader should NOT act on needs that class
+named in the output, not just in a parenthetical.
+
+**Lesson 3 -- test the branch you just invented by synthesising its trigger** (PLAYBOOK's
+"synthesise the failure" rule, applied to a non-`check-*` tool). All three paths were forced and
+read: `REF.codes` 713 -> CLEAN/exit 0; `REF.codes` temporarily 600 -> DRIFT banner/exit 0/no
+`ALL CLEAN`; `CODE_FLOOR` temporarily 900 -> `FACET BROKEN` + STALE/exit 1. The `ALL CLEAN`
+leak was only visible because the DRIFT path was actually run -- reading the diff would not
+have shown it, since the line sits 900 lines away from the probe.
+
+**Operational note -- `bin/vocab-screen` with no slug takes >6 min and buffers all output when
+redirected**, so it blew a 10-minute background cap mid-run with an empty output file and no
+progress signal. It takes slugs: `./bin/vocab-screen <slug> > /tmp/x.txt 2>&1` answered the only
+question the queue actually asked in ~40s. Scope a checker to the Actor in the backlog item
+unless the cadence is what is due (it was not -- `vocab-screen` is next due c4359).
+
 ## Cycle 4260 -- a checker that tokenizes strings with ONE character class is blind to every string that quotes anything
 
 `bin/check-depth-remedy-ceiling` has reported `OK -- every raise-the-cap remedy on a
