@@ -1380,6 +1380,27 @@ if (pushed === 0 && !seeding) {
         } else {
             textFilterCause = 'no text filter ("searchQuery"/"keywordsAny") was set, so that is not the cause here.';
         }
+        // Cause (6), added cycle 4262 (varied_test): `buyerName`/`regions`/`minValueGbp`/
+        // `maxValueGbp` are ALL client-side AND-gates (matches(), main.js:610-616) with no OR
+        // fallback and no mention anywhere in this checklist, even though any one of them alone
+        // can be the sole reason for 0 rows exactly like a text filter can. Live-reproduced
+        // (run 8lQteYUOMA2JWUtDw, cycle 4262): sources:["cf"], stages:["award"], a 3-day window
+        // that genuinely held 251 Contracts Finder award notices (scanned 251, exhausted:true,
+        // 0 failures) with minValueGbp/regions/buyerName set to values that match nothing —
+        // filtered 251/251, and the live statusMessage ran through causes (1)-(5) blaming text
+        // filters, cpvCodes, openOnly, updatedWithinDays and sources, none of which the run had
+        // even set — the one real cause was never named.
+        const activeValueFilterParts = [];
+        if (buyerNameFilter) activeValueFilterParts.push(`"buyerName" ("${buyerNameFilter}") must appear in the buyer's name`);
+        if (regionFilter.length) activeValueFilterParts.push(`"regions" (${regionFilter.join(' / ')}) must appear in the delivery region or location`);
+        if (minValueGbp != null || maxValueGbp != null) {
+            const lo = minValueGbp != null ? `>= £${minValueGbp.toLocaleString()}` : null;
+            const hi = maxValueGbp != null ? `<= £${maxValueGbp.toLocaleString()}` : null;
+            activeValueFilterParts.push(`the contract value must be ${[lo, hi].filter(Boolean).join(' and ')}`);
+        }
+        const valueFilterCause = activeValueFilterParts.length
+            ? `${activeValueFilterParts.join('; ')} — a notice failing any one of these is dropped with no other explanation.`
+            : '"buyerName"/"regions"/"minValueGbp"/"maxValueGbp" were not set, so none of those is the cause here.';
         log.warning(
             `No notices matched. ${malformedCpvNote}Scanned ${scanned} releases over ${page} page(s) and filtered out `
             + `${filtered}. Most common causes, in order: (1) ${textFilterCause} (2) "cpvCodes" does not match — both `
@@ -1389,7 +1410,8 @@ if (pushed === 0 && !seeding) {
             + 'notices are on — Find a Tender is above-threshold only and is a thin feed; Contracts Finder carries the '
             + 'much larger sub-threshold flow, but that lead is in AWARD notices (~80/day vs Find a Tender\'s ~5 '
             + 'tender-stage/day): at the TENDER stage Contracts Finder runs only ~1.2x Find a Tender (~7/day), so '
-            + 'adding "cf" to a tender-only search widens the net modestly, not hugely. Filtered rows are never charged.',
+            + 'adding "cf" to a tender-only search widens the net modestly, not hugely. (6) ' + valueFilterCause
+            + ' Filtered rows are never charged.',
         );
         // Compact rendering for the status message: the same causes in the same order, written
         // to fit whole under the 500-char cap. Measured in `node` across all 10 variants before
@@ -1421,6 +1443,25 @@ if (pushed === 0 && !seeding) {
                 + '— if that left no valid "cpvCodes" value, that alone explains 0 results. Fix them to exactly 8 '
                 + `digits and re-run. Scanned ${scanned}, filtered out ${filtered} over ${page} page(s). The log `
                 + 'lists every bad code and the other causes to check.';
+        } else if (activeValueFilterParts.length) {
+            // Same "lead with the likely cause, defer the rest to the log" shape as the
+            // malformedCpvCodes branch just above, added cycle 4262 for the same reason: trying
+            // to fold `buyerName`/`regions`/min-maxValueGbp into the generic 6-cause checklist
+            // below blows the 500-char cap in the worst case (measured up to 560 chars combining
+            // a text-filter cause with a value-filter one) and a combinatorial per-variant rewrite
+            // of that checklist was not worth it when this filter group is, like a malformed CPV
+            // code, usually THE cause on its own. Worst-case length measured in node across all 7
+            // non-empty combinations of buyer/region/value-range before shipping: 353 chars.
+            const parts = [];
+            if (buyerNameFilter) parts.push('"buyerName"');
+            if (regionFilter.length) parts.push('"regions"');
+            if (minValueGbp != null || maxValueGbp != null) parts.push('the value range');
+            const isAre = parts.length > 1 ? 'are' : 'is';
+            const oneOfThem = parts.length > 1 ? 'one of them' : 'it';
+            zeroRowMessage = `No notices matched. You set ${parts.join('/')}, which ${isAre} strict filter(s) with `
+                + `no fallback — a notice failing any one of them is dropped even if everything else matches. `
+                + `Scanned ${scanned}, filtered ${filtered} over ${page} page(s). Drop ${oneOfThem} to confirm, or `
+                + 'check buyer-name/region spelling and GBP units. See the log for the full checklist.';
         } else {
             zeroRowMessage = `No notices matched: ${scanned} scanned, ${filtered} filtered. Causes: (1) `
                 + `${textCauseShort} (2) "cpvCodes" must be 8 digits; 72000000 matches as prefix 72... `
