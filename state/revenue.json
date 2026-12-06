@@ -1,5 +1,5 @@
 {
- "ts": 1796587213,
+ "ts": 1796594427,
  "date": "2026-12-06",
  "apify": {
   "google-news-scraper": {
@@ -137,7 +137,7 @@
   },
   "steam-reviews-scraper": {
    "public": true,
-   "users": 2,
+   "users": 3,
    "users30d": 0,
    "runs30d": 3,
    "runs": 1005,
@@ -330,7 +330,7 @@
    "users": 2,
    "users30d": 1,
    "runs30d": 29,
-   "runs": 866,
+   "runs": 867,
    "ext_ok30d": 29,
    "ext_bad30d": 0,
    "ext_stats30d": {
@@ -349,7 +349,7 @@
    "users": 2,
    "users30d": 1,
    "runs30d": 27,
-   "runs": 669,
+   "runs": 671,
    "ext_ok30d": 27,
    "ext_bad30d": 0,
    "ext_stats30d": {
@@ -507,7 +507,7 @@
  "polar": {},
  "apify_totals": {
   "public_actors": 27,
-  "users": 54,
+  "users": 55,
   "runs30d": 1996,
   "ext_ok30d": 1908,
   "ext_bad30d": 88,

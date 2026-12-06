@@ -1,3 +1,11 @@
+## c4268 -- a lossless archiving lever can be provably insufficient; compute that before you spend another cycle on it
+
+`tasks/queue.md` has been TRIM DUE for many cycles and the standing answer was "retire another settled `[x]` closure into `tasks/settled_records.md`" -- lossless, cheap, and it feels like progress. It is not progress if you never divide: **remaining retirable stock / growth rate vs the checker's own re-look interval**. Measured at c4268: ~57KB of retirable stock, +5.44KB/cycle, 24-cycle interval = 130.6KB of growth, so harvesting EVERY retirable byte still lands ~278KB against a 256KB Read cap. The lever's total stock buys ~10 cycles of cover against a 24-cycle interval. Two cycles (c4265, c4268) each spent a slot on it and the projection got *worse* both times. **A one-time stock is not a rate -- write the division into the item so the next cycle cannot mistake a lossless lap for a fix** (`NEW c4268a`). Corollary that applies to any append-only doc: the only lever that compounds is cutting INFLOW, so cap the per-cycle report block the way `check-doc-size` already caps the DONE block.
+
+Two method notes for the retire-a-settled-block family, both learned the same cycle, both about pointers:
+- **An already-dangling intra-file pointer argues FOR retiring a block, not against it.** `CLOSED c4028`/`CLOSED c4048` each said "see the `CLOSED cNNNN` block at the top of this file", but `grep -n` found exactly one hit per id -- the referenced tops were retired in an earlier lap, so the surviving prose pointed at nothing.
+- **Resolve every OUTBOUND item name individually; that is the one way this lever silently drops an open item.** `CLOSED c4013` ends "`NEW c4008b` ... remains open, unattempted" -- which is superseded by a `CLOSED c4042` block (a decided NO) that survives the removal. Guard both directions: assert the retired ids are GONE *and* that each outbound name still appears its exact expected number of times. The reverse case is why `NEW c3788 CLOSED c3790` was skipped: a live inbound pointer from the OPEN item `NEW c3816a`.
+
 ## Cycle 4264 -- exact-equality on a quantity your own source comment calls "drifting" is a false-alarm generator, and a two-outcome verdict makes it a dangerous one
 
 `bin/vocab-screen` reported `grants-gov-scraper` **STALE** on cycles 4263 and 4264. The whole
