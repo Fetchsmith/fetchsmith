@@ -692,7 +692,7 @@ if (!pushed) {
     ].filter(Boolean).join(', ');
     zeroRowMessage = `0 rows: all ${dropped} row(s) parsed from ${filingsSelected} ${forms} filing(s) for ${who} were dropped by `
       + `your filters (${active}). Those filters apply only to the filings maxFilingsPerIssuer already selected, so `
-      + 'raise it (or widen sinceDate) to look further back'
+      + (filingsAtCeiling ? `widen sinceDate, or ${MAX_FILINGS_HINT}` : 'raise it (or widen sinceDate) to look further back')
       + (includeHoldings && (transactionCodes.length || minTransactionValue > 0)
         ? '. Note holding rows carry neither a transaction code nor a value, so those two filters exclude all of them'
         : '')
