@@ -94,13 +94,13 @@
     "searchQuery": {
       "title": "Search within the publication",
       "type": "string",
-      "description": "Only return posts matching this keyword inside each publication's archive. Leave empty to get the newest posts.",
+      "description": "Only return posts matching this keyword inside each publication's archive. Leave empty to get the newest posts. Substack returns search matches in RELEVANCE order, not newest-first, so maxPostsPerPublication (a scan depth) will not give you the newest N matches -- raise it well above the number of rows you want.",
       "editor": "textfield"
     },
     "includeBodyText": {
       "title": "Include full article text",
       "type": "boolean",
-      "description": "Fetch each post's full body and return it as clean plain text. Costs one extra request per post; free posts return the whole article, paywalled posts return the public preview.",
+      "description": "Fetch each post's full body and return it as clean plain text. Costs one extra request per post; free posts return the whole article, paywalled posts return the public preview -- or no body at all where the publication serves no preview, in which case bodyText is null and bodyTruncated is true.",
       "default": true,
       "prefill": true
     },
