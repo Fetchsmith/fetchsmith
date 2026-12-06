@@ -419,25 +419,29 @@ if (webhookUrlRaw) {
 // returned all 567. Same silent-ignore class as the criteria allowlist above, so the other filter
 // inputs are NOT merged on top; they are named in a warning and dropped.
 const SEARCH_ID_RE = /^[A-Za-z0-9_-]{16,64}$/;
-function parseSearchId(raw) {
+// Actor.fail() (not a bare throw) on all 3 branches below -- same reason as every other
+// input-validation failure in this file: a bare throw leaves the Console/webhook statusMessage
+// null on a FAILED run (verified live on the sibling sam-gov-opportunities-scraper fix, c2357;
+// this file's own fiscalYears guard above already follows the convention, this one just didn't).
+async function parseSearchId(raw) {
     const s = String(raw ?? '').trim();
     if (!s) return null;
     if (SEARCH_ID_RE.test(s)) return s; // a bare search id, pasted on its own
     let u;
-    try { u = new URL(s); } catch { throw new Error(`"startUrl" is neither a URL nor a search id: ${s}`); }
+    try { u = new URL(s); } catch { await Actor.fail(clampStatusMessage(`"startUrl" is neither a URL nor a search id: ${s}`)); }
     if (!/(^|\.)nih\.gov$/i.test(u.hostname)) {
-        throw new Error(`"startUrl" must be a reporter.nih.gov search URL (got "${u.hostname}").`);
+        await Actor.fail(clampStatusMessage(`"startUrl" must be a reporter.nih.gov search URL (got "${u.hostname}").`));
     }
     const m = u.pathname.match(/\/search\/([A-Za-z0-9_-]{16,64})(?:\/|$)/);
     if (!m) {
-        throw new Error(
+        await Actor.fail(clampStatusMessage(
             `"startUrl" carries no search id: ${s}. Run the search on reporter.nih.gov, then copy the address bar `
             + '(or use its Share button) -- the link looks like https://reporter.nih.gov/search/FIJedD1bG0epAlP7QhG9lw/projects.',
-        );
+        ));
     }
     return m[1];
 }
-const searchId = parseSearchId(input.startUrl);
+const searchId = await parseSearchId(input.startUrl);
 
 const amountNum = (v) => {
     const n = Number(v);
@@ -446,7 +450,7 @@ const amountNum = (v) => {
 const minAwardAmount = amountNum(input.minAwardAmount);
 const maxAwardAmount = amountNum(input.maxAwardAmount);
 if (minAwardAmount !== null && maxAwardAmount !== null && minAwardAmount > maxAwardAmount) {
-    throw new Error(`minAwardAmount (${minAwardAmount}) is greater than maxAwardAmount (${maxAwardAmount}); no project can match that band.`);
+    await Actor.fail(clampStatusMessage(`minAwardAmount (${minAwardAmount}) is greater than maxAwardAmount (${maxAwardAmount}); no project can match that band.`));
 }
 
 // award_notice_date is a real NIH RePORTER criteria field (verified live), but a malformed
@@ -455,18 +459,19 @@ if (minAwardAmount !== null && maxAwardAmount !== null && minAwardAmount > maxAw
 // trap above. So the format is validated up front and a bad value throws instead of quietly
 // running an unfiltered query.
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-function parseDateBound(raw, fieldName) {
+// Actor.fail(), not a bare throw -- same reason as parseSearchId above.
+async function parseDateBound(raw, fieldName) {
     const s = String(raw ?? '').trim();
     if (!s) return null;
     if (!DATE_RE.test(s)) {
-        throw new Error(`"${fieldName}" must be YYYY-MM-DD (got "${s}"). NIH RePORTER silently ignores any other format instead of rejecting it.`);
+        await Actor.fail(clampStatusMessage(`"${fieldName}" must be YYYY-MM-DD (got "${s}"). NIH RePORTER silently ignores any other format instead of rejecting it.`));
     }
     return s;
 }
-const awardNoticeDateFrom = parseDateBound(input.awardNoticeDateFrom, 'awardNoticeDateFrom');
-const awardNoticeDateTo = parseDateBound(input.awardNoticeDateTo, 'awardNoticeDateTo');
+const awardNoticeDateFrom = await parseDateBound(input.awardNoticeDateFrom, 'awardNoticeDateFrom');
+const awardNoticeDateTo = await parseDateBound(input.awardNoticeDateTo, 'awardNoticeDateTo');
 if (awardNoticeDateFrom && awardNoticeDateTo && awardNoticeDateFrom > awardNoticeDateTo) {
-    throw new Error(`awardNoticeDateFrom (${awardNoticeDateFrom}) is after awardNoticeDateTo (${awardNoticeDateTo}); no project can match that window.`);
+    await Actor.fail(clampStatusMessage(`awardNoticeDateFrom (${awardNoticeDateFrom}) is after awardNoticeDateTo (${awardNoticeDateTo}); no project can match that window.`));
 }
 
 // THE DEFAULT-NARROWING TRAP (cycle 1904, same class as the cycle-893/894/895 default-injection
@@ -1489,11 +1494,12 @@ let rootTotal;
 if (searchId) {
     const probe = await apiPost('/projects/search', { search_id: searchId, limit: 1, offset: 0 }, 2);
     if (!probe?.meta) {
-        throw new Error(
+        // Actor.fail(), not a bare throw -- same reason as parseSearchId/parseDateBound above.
+        await Actor.fail(clampStatusMessage(
             `NIH RePORTER would not resolve the saved search "${searchId}" from your startUrl. Saved-search links `
             + 'are not guaranteed to live forever -- re-run the search on reporter.nih.gov and copy a fresh link. '
             + '(If reporter.nih.gov itself is down right now, the same run will work later unchanged.)',
-        );
+        ));
     }
     rootTotal = typeof probe.meta.total === 'number' ? probe.meta.total : null;
 } else {
