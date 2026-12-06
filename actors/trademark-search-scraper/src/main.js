@@ -767,6 +767,20 @@ async function fetchPage(page) {
         // sits at page TMVIEW_MAX_PAGE (200) regardless of corpus size -- see that constant's comment.
         if (res.statusCode === 400 && /max page number/i.test(bodyStr)) {
           err.pageDepthLimit = true;
+          throw err;
+        }
+        // Cycle 4233: TMview's own search-engine backend throws a transient HTTP 5xx ("Error while
+        // retrieving search results from search service") that clears on a bare re-request --
+        // reproduced live (run 1bqerGy3vBY24ZsPc, 2026-12-06): 1 of 3 immediate retries of the exact
+        // same body failed this way and the other 2 succeeded. Before this fix EVERY non-200
+        // (including this one) skipped the whole proxy-rotation/round ladder below and threw on the
+        // FIRST attempt, with ~100% of the run's time budget unused -- this is what actually drove
+        // the real 2026-12-05/06 ext_bad30d spike (28 -> 84 of 1432 external runs), not proxy
+        // flakiness. A 5xx is TMview's own backend failing, same shape as a flaky exit node, so route
+        // it into the same retry ladder as a transport error instead of throwing immediately.
+        if (res.statusCode >= 500) {
+          lastErr = err;
+          continue;
         }
         throw err;
       }
