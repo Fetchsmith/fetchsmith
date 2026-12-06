@@ -491,6 +491,10 @@ const sortBy = Object.hasOwn(SORTS, input.sortBy) ? input.sortBy : 'awardAmount'
 const order = input.order === 'asc' ? 'asc' : 'desc';
 const maxResults = Math.min(Math.max(Number(input.maxResults ?? 100), 1), 10000);
 const maxPagesPerCategory = Math.min(Math.max(Number(input.maxPagesPerCategory ?? 50), 1), 200);
+// Both schema ceilings -- a "raise X" remedy is unreachable advice once the buyer is already here
+// (same defect class fixed on google-play-reviews-scraper c4243 / google-news-scraper c4241).
+const maxResultsAtCeiling = maxResults === 10000;
+const maxPagesAtCeiling = maxPagesPerCategory === 200;
 const watchLabel = String(input.watchLabel ?? '').trim();
 const watchChanges = Boolean(input.watchChanges);
 
@@ -1174,8 +1178,11 @@ for (const category of categories) {
             log.warning(
                 `${category}: stopped after ${pageCap} page(s) because of your "maxPagesPerCategory" `
                 + `cap (${maxPagesPerCategory}) -- USAspending reports MORE matching ${isSubaward ? 'sub-awards' : 'awards'} `
-                + 'beyond this point that were never scanned. Raise "maxPagesPerCategory" (max 200, 100 per page) '
-                + 'or narrow the filters so the matches you want fall inside the first pages '
+                + 'beyond this point that were never scanned. '
+                + (maxPagesAtCeiling
+                    ? '"maxPagesPerCategory" is already at this Actor\'s maximum of 200, so there is no higher value to raise it to; narrow the filters instead '
+                    : 'Raise "maxPagesPerCategory" (max 200, 100 per page) or narrow the filters ')
+                + 'so the matches you want fall inside the first pages '
                 + `(your current sort is "${sortBy}" ${order}).`,
             );
         }
@@ -1266,7 +1273,9 @@ if (pushed === 0 && !watchMode) {
             ? `READ THIS FIRST: the scan was cut short by your own "maxPagesPerCategory" cap (${maxPagesPerCategory}) `
                 + `in: ${pageCapTruncated.join(', ')} — USAspending reports more matching rows past that depth which `
                 + 'were never looked at, so "no match" here does NOT mean your filters match nothing. '
-                + 'Raise "maxPagesPerCategory" (max 200) and re-run before changing any filter. '
+                + (maxPagesAtCeiling
+                    ? '"maxPagesPerCategory" is already at this Actor\'s maximum of 200, so there is no higher value to raise it to; narrow the filters instead and re-run. '
+                    : 'Raise "maxPagesPerCategory" (max 200) and re-run before changing any filter. ')
             : '')
         + 'Most common causes, in order: '
         + '(1) the filters are ANDed — a keyword plus a state plus a minimum amount over a short date window '
@@ -1300,7 +1309,10 @@ if (!watchMode) {
         // false, and it points the buyer at their filters instead of the one knob that would work.
         await Actor.setStatusMessage(clampStatusMessage(
             (pageCapTruncated.length
-                ? `0 rows, but your filters were NOT proven empty: the scan stopped at your "maxPagesPerCategory" cap (${maxPagesPerCategory}) in ${pageCapTruncated.join(', ')} and more matching awards exist past that depth. Raise it (max 200) before changing any filter.`
+                ? `0 rows, but your filters were NOT proven empty: the scan stopped at your "maxPagesPerCategory" cap (${maxPagesPerCategory}) in ${pageCapTruncated.join(', ')} and more matching awards exist past that depth. `
+                    + (maxPagesAtCeiling
+                        ? '"maxPagesPerCategory" is already at this Actor\'s maximum of 200, so there is no higher value to raise it to; narrow the filters instead.'
+                        : 'Raise it (max 200) before changing any filter.')
                 : 'No awards matched your filters.')
             + (erroredCategories.length
                 ? ` Also, the USAspending API kept failing for: ${erroredCategories.join(', ')} -- those categories were skipped, not just empty.`
@@ -1312,10 +1324,10 @@ if (!watchMode) {
         const causes = [];
         if (erroredCategories.length) causes.push(`the USAspending API kept failing for: ${erroredCategories.join(', ')} -- those categories' results may be incomplete`);
         if (timeBudgetExceeded) causes.push('ran out of run-timeout budget before finishing every category/page -- narrow the filters or raise the timeout to see the rest');
-        if (pushed >= maxResults) causes.push(`hit your "maxResults" cap (${maxResults}) -- more matches may exist; raise it or narrow the filters to confirm`);
+        if (pushed >= maxResults) causes.push(`hit your "maxResults" cap (${maxResults}) -- more matches may exist; ${maxResultsAtCeiling ? '"maxResults" is already at this Actor\'s maximum of 10000, so there is no higher value to raise it to; narrow the filters instead' : 'raise it or narrow the filters to confirm'}`);
         // Was the one depth cap with no disclosure at all: a run that stopped on pages rather than on
         // maxResults delivered fewer rows than asked for and set NO status message whatsoever.
-        if (pageCapTruncated.length) causes.push(`hit your "maxPagesPerCategory" cap (${maxPagesPerCategory}) in ${pageCapTruncated.join(', ')} -- more matching awards exist past that scan depth; raise it (max 200) or re-sort so the ones you want come first`);
+        if (pageCapTruncated.length) causes.push(`hit your "maxPagesPerCategory" cap (${maxPagesPerCategory}) in ${pageCapTruncated.join(', ')} -- more matching awards exist past that scan depth; ${maxPagesAtCeiling ? '"maxPagesPerCategory" is already at this Actor\'s maximum of 200, so there is no higher value to raise it to; re-sort instead so the ones you want come first' : 'raise it (max 200) or re-sort so the ones you want come first'}`);
         if (causes.length) {
             await Actor.setStatusMessage(clampStatusMessage(`Pushed ${pushed} row(s). NOTE -- this result may be incomplete: ${causes.join('. Also, ')}.`));
         }
