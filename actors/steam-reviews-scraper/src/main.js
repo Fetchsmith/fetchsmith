@@ -1413,10 +1413,16 @@ if (timeBudgetExceeded && pushed === 0 && watchMode && seeding) {
       : idsAttempted.size > 0
         ? (chargeLimitReached
           ? "the run's pay-per-event charge limit was reached before any review could be returned — raise the limit"
-          : 'the run stopped before any review could be returned; see the log and RUN_SUMMARY for the stopping reason')
+          // upstreamDegraded/fetchFailed checked ahead of the fully-generic fallback: without this,
+          // a run where every app hit an upstream Steam fault (the exact case runError/Actor.fail
+          // already names specifically, above) read as a vague "see the log" line in both the
+          // Console status and the webhook payload, even though the real cause was known and named.
+          : (upstreamDegraded.length || fetchFailed.length)
+            ? 'an upstream Steam fault, not a problem with your input — see below'
+            : 'the run stopped before any review could be returned; see the log and RUN_SUMMARY for the stopping reason')
         : 'no valid Steam App IDs could be parsed from your input';
   await Actor.setStatusMessage(clampStatusMessage(
-    `No results — ${why}.${timeBudgetExceeded ? timeoutSuffix : ' See the log for details.'}${ignoredSuffix}`,
+    `No results — ${why}.${timeBudgetExceeded ? timeoutSuffix : ' See the log for details.'}${degradedSuffix}${ignoredSuffix}`,
   ));
 } else if (upstreamDegraded.length || fetchFailed.length || depthCapped.length || allFilteredIds.length
   || emptyIds.length || emptySearches.length || unparsedApps.length) {

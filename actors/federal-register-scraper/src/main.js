@@ -116,10 +116,10 @@ const cfrTitleRaw = input.cfrTitle;
 const cfrTitle = cfrTitleRaw == null || cfrTitleRaw === '' ? null : Number(cfrTitleRaw);
 const cfrPart = String(input.cfrPart ?? '').trim() || null;
 if (cfrTitle != null && (!Number.isInteger(cfrTitle) || cfrTitle < 1 || cfrTitle > 50)) {
-    throw new Error(`cfrTitle must be an integer from 1 to 50 (got ${cfrTitleRaw}).`);
+    await Actor.fail(clampStatusMessage(`cfrTitle must be an integer from 1 to 50 (got ${cfrTitleRaw}).`));
 }
 if (cfrPart && cfrTitle == null) {
-    throw new Error('cfrPart requires cfrTitle to also be set — the CFR API has no title-less part lookup.');
+    await Actor.fail(clampStatusMessage('cfrPart requires cfrTitle to also be set — the CFR API has no title-less part lookup.'));
 }
 
 // Verified live against the full 1994-2026 archive (both conditions alone, and together): a
@@ -129,20 +129,20 @@ if (cfrPart && cfrTitle == null) {
 // PRESDOCU with any other type still returns whatever the other type(s) match.
 const presdocuOnly = documentTypes.length > 0 && documentTypes.every((t) => t === 'PRESDOCU');
 if (!publicInspection && presdocuOnly && commentsOpenOnly) {
-    throw new Error(
+    await Actor.fail(clampStatusMessage(
         'commentsOpenOnly can never match when documentTypes is limited to PRESDOCU (Presidential Documents) — '
         + 'executive orders, proclamations and memoranda are never opened for public comment (verified live: 0 '
         + "matches across the Federal Register's entire 1994-2026 history). Drop commentsOpenOnly, or include "
         + 'RULE, PRORULE or NOTICE in documentTypes.',
-    );
+    ));
 }
 if (!publicInspection && presdocuOnly && significantOnly) {
-    throw new Error(
+    await Actor.fail(clampStatusMessage(
         'significantOnly can never match when documentTypes is limited to PRESDOCU (Presidential Documents) — '
         + 'the EO 12866 significance flag is never assigned to presidential documents (verified live: 0 matches '
         + "across the Federal Register's entire 1994-2026 history). Drop significantOnly, or include RULE, "
         + 'PRORULE or NOTICE in documentTypes.',
-    );
+    ));
 }
 // Verified live: conditions[presidential_document_type] only ever matches rows of type Presidential
 // Document, regardless of what else is in conditions[type] — a documentTypes list that does NOT
@@ -152,13 +152,13 @@ if (!publicInspection && presdocuOnly && significantOnly) {
 // and leaving documentTypes unset (all types) also works, so the only unreachable shape is an
 // EXPLICIT non-empty documentTypes that excludes PRESDOCU.
 if (!publicInspection && presidentialDocumentTypes.length && documentTypes.length && !documentTypes.includes('PRESDOCU')) {
-    throw new Error(
+    await Actor.fail(clampStatusMessage(
         'presidentialDocumentTypes can never match when documentTypes is set and does not include PRESDOCU — '
         + 'the presidential-document-type filter only ever matches Presidential Documents, and every other type '
         + "has no such field at all (verified live: identical window, RULE alone returns real matches, RULE plus "
         + 'presidentialDocumentTypes returns 0). Include PRESDOCU in documentTypes (alone or mixed with others), '
         + 'leave documentTypes unset, or drop presidentialDocumentTypes.',
-    );
+    ));
 }
 
 const today = new Date();
@@ -182,23 +182,23 @@ const isValidYmd = (y, m, d) => {
     const dt = new Date(Date.UTC(y, m - 1, d));
     return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
 };
-const normDate = (v, fallback, field) => {
+const normDate = async (v, fallback, field) => {
     if (v == null || v === '') return fallback;
     const digits = String(v).replace(/[^0-9]/g, '');
     const valid = digits.length === 8
         && isValidYmd(Number(digits.slice(0, 4)), Number(digits.slice(4, 6)), Number(digits.slice(6, 8)));
     if (!valid) {
-        throw new Error(`"${field}" is not a real calendar date: ${JSON.stringify(v)}. Use YYYY-MM-DD, e.g. 2026-08-01.`);
+        await Actor.fail(clampStatusMessage(`"${field}" is not a real calendar date: ${JSON.stringify(v)}. Use YYYY-MM-DD, e.g. 2026-08-01.`));
     }
     return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}`;
 };
 // Unlike the TED/USAspending archives, this feed is read as "what has just been published",
 // so the default window is the last 90 days rather than all history. The archive reaches back
 // to 1994-01-03 (verified with order=oldest) if the user widens it.
-const dateFrom = normDate(input.publicationDateFrom, etDay(new Date(today.getTime() - 90 * 86400_000)), 'publicationDateFrom');
-const dateTo = normDate(input.publicationDateTo, etDay(today), 'publicationDateTo');
+const dateFrom = await normDate(input.publicationDateFrom, etDay(new Date(today.getTime() - 90 * 86400_000)), 'publicationDateFrom');
+const dateTo = await normDate(input.publicationDateTo, etDay(today), 'publicationDateTo');
 if (dateFrom > dateTo) {
-    throw new Error(`"publicationDateFrom" (${dateFrom}) is after "publicationDateTo" (${dateTo}) — the window is empty. Swap them.`);
+    await Actor.fail(clampStatusMessage(`"publicationDateFrom" (${dateFrom}) is after "publicationDateTo" (${dateTo}) — the window is empty. Swap them.`));
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
