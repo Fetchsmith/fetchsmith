@@ -309,7 +309,7 @@ the capped sample — not comparable to the 7th resweep's uncapped 385), so this
 the top of the index, not a fresh full-tail resweep** — treat the "22 matching" figure as a floor,
 not a count. **Five listings in that sample are not named anywhere in this README or
 `COMPETITORS.md`, all live-priced from raw `pricingInfos`, none undercut us:**
-`wulfcare/app-store-scraper` (286 users, by far the largest unnamed listing found) charges a flat
+`wulfcare/app-store-scraper` (286 -> 321 users, re-read live 2026-12-06; still by far the largest unnamed listing found) charges a flat
 **$0.0001/review** — ties our Free tier exactly but does not tier down with plan the way ours does,
 so we are cheaper from Bronze up — plus two unrelated paid events (`app-details` $0.0005,
 `app-list-item` $0.0002) that a reviews-only run never touches; the same owner's second, much
