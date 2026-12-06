@@ -510,12 +510,14 @@ if (minAwardAmount !== null || maxAwardAmount !== null) {
     );
 }
 
-// THIRD-ORDER FORM OF THE SAME TRAP (verified live, cycle 969): unlike every other criteria pair,
+// THIRD-ORDER FORM OF THE SAME TRAP (verified live, cycle 969; re-verified cycle 4238, same
+// shape still holds, counts drift as projects start/end): unlike every other criteria pair,
 // `include_active_projects` does NOT intersect with `fiscal_years` -- it UNIONS with it. Measured
 // on a narrow agency (agencies:[NIA]) to make the arithmetic checkable: fiscal_years:[2025] alone
-// -> 5987; include_active_projects:true alone -> 7586; BOTH together -> 12107, i.e. close to the
-// SUM (13573) minus a small overlap, not the AND-of-both subset (<=5987) a buyer would reasonably
-// expect from "active projects from fiscal year 2025." The combined result genuinely contains
+// -> 5987 (unchanged, historical FY record); include_active_projects:true alone -> 7519 (was 7586);
+// BOTH together -> 12070 (was 12107), i.e. close to the SUM (13506) minus a small overlap, not the
+// AND-of-both subset (<=5987) a buyer would reasonably expect from "active projects from fiscal
+// year 2025." The combined result genuinely contains
 // fiscal_year:2025 rows with is_active:false AND fiscal_year:2026+ rows with is_active:true --
 // confirmed on both the raw API and a live run of this Actor. `newly_added_projects_only` does not
 // share this bug (measured the same way: it correctly ANDs with fiscal_years, going to 0 matches
