@@ -80,6 +80,7 @@ def main(argv):
     wanted = set(argv[1:])
     drift = 0
     checked = 0
+    skipped = 0
 
     actors_dir = os.path.join(ROOT, "actors")
     for slug in sorted(os.listdir(actors_dir)):
@@ -89,6 +90,14 @@ def main(argv):
             continue
         adir = os.path.join(actors_dir, slug)
         if not os.path.isdir(adir):
+            continue
+        # A dir with no Actor source at all (no src/, no .actor/) was never built --
+        # meta.json absence there is expected, not a drift. Counted and printed, never
+        # a silent skip (cycle 2112's rule), so it can't hide a real missing-meta.json
+        # on an Actor that DOES have source.
+        if not os.path.isdir(os.path.join(adir, "src")) and not os.path.isdir(os.path.join(adir, ".actor")):
+            print(f"SKIP {slug}: not an Actor (no src/ or .actor/) -- meta.json absence is expected")
+            skipped += 1
             continue
         # "cannot tell if priced" is a failure, never a silent skip (cycle 2112).
         try:
@@ -142,8 +151,8 @@ def main(argv):
                 drift += 1
 
     if drift == 0:
-        print(f"check-charges: {checked} priced Actors checked, 0 missing "
-              f"Actor.charge(), 0 event-name drift")
+        print(f"check-charges: {checked} priced Actors checked, {skipped} non-Actor "
+              f"dir(s) skipped, 0 missing Actor.charge(), 0 event-name drift")
     return 1 if drift else 0
 
 
