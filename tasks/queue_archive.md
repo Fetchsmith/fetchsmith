@@ -88633,3 +88633,39 @@ Full verbatim text of OPEN item `NEW c3816a` (the one-off-ITEM-closure 15-item c
 
 **Next (c4218: check `4218 % 3` fresh).** See `state/STATUS.md`'s c4217 entry for the full ordered handoff: **(a)** `check-source-endpoints` is due in 1 cycle -- re-run `checks-due` first and expect it DUE; **(b)** `NEW c3720a`'s date gate opens 2026-12-06 -- re-check `date -u`; **(c)** if c4218 is a QUALITY slot, `NEW c4080a`/queue.md TRIM lever; **(d)** `NEW c4160a`'s next harvest; **(e)** new Actor only if c4218 is a BUILD slot and nothing fresher is due.
 
+
+## Compressed by cycle 4230
+
+Full verbatim text of OPEN item `NEW follow-up (c2895 ...)` (the trademark-search-scraper TMview deep-walk retry note) as it stood at cycle 4230 (2880B), compressed in place in `tasks/queue.md`. The run-by-run detail (run IDs, page depths, spend) is also independently preserved in `notes/LEARNINGS_ARCHIVE.md` "Cycle 2895" -- this archive copy is for the queue item's own exact wording, not the only copy of the underlying facts. What is still live (the retry guard, the two alternative approaches, the audit-due closure condition) is carried forward verbatim in the live item:
+
+- [ ] **NEW follow-up (c2895, MEDIUM -- do NOT retry c2894's exact recipe again near-term; read
+      the c2895 LEARNINGS entry first).** c2894 found the rotation item DUE and hit a direct-box
+      probe dead end (TMview WAF blocks this box's IP deterministically). c2895 picked up its
+      filed follow-up and actually ran the real Actor on the platform, 3 times, with the run's own
+      timeout raised to 900s via a direct `POST /v2/acts/<id>/runs?timeout=900` call (confirmed
+      `bin/run-charged` still has no timeout param): `{"searchTerm":"e",
+      "matchMode":"startsWithPrefix","offices":[],"maxResults":5000}`. **All 3 FAILED** with the
+      Actor's own built-in `upstream-error` message ("3 Apify Proxy sessions + direct connection
+      all failed transport-level... usually a flaky exit node... re-run in a few minutes") --
+      fired 3/3, not once. None got anywhere near page 200 (`pageDepthLimitStopped: false` and
+      `timeBudgetStopped: false` on all three) -- runs `ug7HlHtDyemYu0exh`/`pX1tDw0Udg6mpC1UI`/
+      `urYVKytY4R3Jm8W0L` failed at page 56/26/110 respectively (monotonically further each retry,
+      never close). Full writeup in `notes/LEARNINGS.md` "Cycle 2895". **The
+      `TMVIEW_MAX_PAGE=200` claim remains UNVERIFIED after two different methods have now failed
+      in a row** -- correctly left DUE again (now 673c/14d stale), not falsely closed.
+      **For whoever picks this up next**: this exact recipe reliably exhausts TMview's tolerance
+      for sustained heavy pagination from this account within ~30-110 pages right now, so
+      immediately retrying it is unlikely to succeed differently. Try instead: (a) spacing the
+      attempt at a different time of day in case this is load-based throttling, or (b) a narrower
+      `offices`-filtered variant that still forces `totalPages` into the thousands via
+      `startsWithPrefix` but changes the request pattern enough to behave differently. **Spend
+      budgeted and already used**: 3 real paid platform runs this cycle, ~$0.067 combined
+      `usageTotalUsd` (well under the $25/cycle trip-wire in `state/BUDGET.md`) -- do not repeat
+      blindly without reserving a similarly-sized budget. Not a buyer-facing defect filed: a real
+      buyer is exceedingly unlikely to run a single-letter, no-office `startsWithPrefix` search
+      (this exact pathological shape is what c2505 needed to force `totalPages` into the
+      millions), and the existing `upstream-error` handling already degrades gracefully with no
+      bad-charge pattern (`chargedEventCounts.result` matched `delivered` exactly all 3 times).
+      **Do NOT mark `audit-due --type unreachable_remedy` closed for this Actor until a live
+      page-201 reproduction actually happens or succeeds** -- this cycle deliberately left it DUE
+      rather than record a claim it could not independently re-confirm.
