@@ -51,11 +51,22 @@
 # NEVER FIRED.  This check no-op'd four consecutive runs -- c2020 (655 loose/22MiB),
 # c2068 (1341/45), c2116 (1905/71), c2164 (2527/100) -- each printing "OK, nothing to
 # do" while loose data grew monotonically past the size of the ENTIRE 2630-commit
-# pack (87 MiB).  Measured growth is ~620 objects / ~29 MiB per 48c day, so 4000
-# objects is not reached until loose hits ~161 MiB (~cycle 2277) and git's own
-# gc.auto=6700 not until ~274 MiB.  The c1972 note picked the 48c interval believing
-# loose "regrows ~300MB/day" and that the count threshold would therefore fire about
-# daily; the real rate is 10x lower, so counting objects was the wrong gauge.
+# pack (87 MiB).  The c1972 note picked the 48c interval believing loose "regrows
+# ~300MB/day" and that the count threshold would therefore fire about daily; the real
+# rate is far lower, so counting objects was the wrong gauge.
+#
+# RATE RE-MEASURED cycle 4228 (this replaces the "~620 objects / ~29 MiB per 48c day"
+# figure the c2164 note recorded and that every later header edit kept quoting -- it
+# was a 1-interval sample from the quiet era and is now ~4x too low).  Rebuilt from
+# the 47 runs preserved in state/fleet_checks.json's own note chain: over the last 14
+# runs (c3556..c4228, every one of which TRIPPED) loose arrives at a mean of **114 MiB
+# per 48c interval, range 64-181 MiB**, at a near-constant ~600-700 objects.  So:
+#   - the OBJECT threshold (4000) still has never once fired in 47 runs, and cannot --
+#     600-700 objects/interval means it would need ~6 intervals of no maintenance.
+#     git's own gc.auto=6700 is even further away.  Keep it only as a backstop.
+#   - the SIZE threshold (64 MiB) is now crossed about HALF-WAY through the interval
+#     (~27c at 114 MiB/48c), so it is no longer a bound on .git -- it is just a
+#     tripwire we read late.  See SIZE_THRESHOLD below for what the real cap is.
 # The bytes arrive in FEW, FAT objects, not many small ones: a cycle-2164 breakdown
 # of all 2527 loose objects by path found 25.3 MiB in just 9 revisions of
 # state/STATUS_ARCHIVE.md (7.9 MB file, ~2.8 MB/blob), 19.6 MiB in 95 revisions of
@@ -69,11 +80,24 @@ set -u
 
 REPO=/root/agent
 THRESHOLD=4000        # well under git's own gc.auto default (6700) so we win the race
-SIZE_THRESHOLD=64     # MiB of loose objects. At the measured ~29 MiB/48c-day this trips
-                      # every ~2-3 days, capping .git at pack + 64 MiB, NOT a fixed
-                      # absolute -- the pack itself grows ~2.3 MiB/day (87.4 MiB at
-                      # c1972 -> 177 MiB at c3892 -> 182 MiB at c4015), so re-measure
-                      # `du -sh .git/objects/pack` rather than quoting an old number.
+SIZE_THRESHOLD=64     # MiB of loose objects.  DO NOT read this as a cap on .git.
+                      # Because the check only RUNS once per 48c (bin/checks-due
+                      # cadence), loose always overshoots 64 MiB long before anyone
+                      # looks: the last 14 runs each found 64-181 MiB already sitting
+                      # there (mean 114).  The real steady-state ceiling is therefore
+                      #     pack + ~1 interval of loose growth
+                      #     = ~196 + ~114 = ~310 MiB typical, ~380 MiB worst observed,
+                      # NOT the "pack + 64 MiB" this comment claimed before c4228.
+                      # Measured .git at c4228 open: 279M -> 201M after repack. Pack
+                      # growth is the slow part: 87.4 MiB (c1972) -> 96 (c2308) -> 177
+                      # (c3892) -> 196 (c4228) ~= +2.5 MiB/day, i.e. the ceiling drifts
+                      # up ~2.5 MiB/day on its own.  Always re-measure
+                      # `du -sh .git/objects/pack` rather than quoting these numbers.
+                      # NOT re-tuning either threshold (c3892's standing call, still
+                      # right at c4228): / is 32% used with 32G free, so a ~310 MiB
+                      # .git is harmless, and halving the interval would double the
+                      # repack cost on a 1-vCPU box for no benefit.  Revisit only if
+                      # disk use passes ~70% or the pack passes ~500 MiB.
 FORCE=0
 [ "${1:-}" = "--force" ] && FORCE=1
 
