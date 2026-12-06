@@ -230,6 +230,14 @@ const MAX_DEPTH_HINT = ' — maxReviewsPerApp is already at this Actor\'s maximu
   + 'is no higher value to raise it to; any matching reviews that sit deeper than that in the feed '
   + 'cannot be reached in a single run';
 
+// Same unreachable-remedy class as depthAtCeiling above, for the OTHER cap the truncation note can
+// tell a buyer to raise: maxResults is clamped to 20000 (the schema's own "maximum", line 103), so
+// a run already at that ceiling has no higher value to set either. Without this guard, a buyer
+// pulling the full 20000-row ceiling on a single popular app would be told to "raise maxResults" to
+// get more, which cannot work in one run — the real remedy is splitting the request (narrower
+// filters, or multiple runs over disjoint app/date slices).
+const maxResultsAtCeiling = maxResults === 20000;
+
 function passesFilters(r) {
   if (minScore != null && r.score < minScore) return false;
   if (maxScore != null && r.score > maxScore) return false;
@@ -915,6 +923,8 @@ if (stop) {
       ? ' Raise the Actor\'s charge limit and re-run to get the rest.'
       : watchMode && seeding
       ? ' Raising "maxResults" will not help a baseline run (nothing is pushed while seeding) -- narrow the filters or watch fewer apps per label instead.'
+      : maxResultsAtCeiling
+      ? ' maxResults is already at this Actor\'s maximum of 20000, so there is no higher value to raise it to; split the request instead (narrower filters, or multiple runs over disjoint apps/date ranges).'
       : ` Raise "maxResults" (currently ${maxResults}) and re-run to get the rest.`);
   log.warning(truncationNote.trim());
 }
