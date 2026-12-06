@@ -2405,6 +2405,16 @@ if (watchMode && seeding) {
   await Actor.setStatusMessage(clampStatusMessage(`Pushed ${pushed} job posting(s)${watchMode ? ` for watch label "${echoCap(watchLabel)}"` : ''}.${deliveredCauseNote}`));
 }
 
+// An unexpected exception out of the per-company loop (runError, set in the catch above) is not
+// named by ANY branch above -- they all key off pushed/zeroCauses/deliveredCauses, none of which
+// know about runError, so a crashed run's status message reads like a clean "Pushed 0 job
+// postings." or "Nothing new" right up until Actor.fail overwrites it at the very tail. The
+// webhookUrl payload below reads `lastStatusMessage` BEFORE that overwrite, so without this a
+// failed:true webhook payload carried a statusMessage that sounded like success (same bug shape
+// fixed on fec-campaign-finance-scraper, cycle 4266). Override here, verbatim-matching the text
+// Actor.fail sends later, so the Console and the webhook can never disagree.
+if (runError) await Actor.setStatusMessage(clampStatusMessage(`Run failed: ${runError}`));
+
 // Fires after every row is already pushed and charged, so a slow or failing webhook can never
 // affect the result set or the bill — best-effort only, one attempt, short timeout, failures are
 // a warning not a thrown error.
