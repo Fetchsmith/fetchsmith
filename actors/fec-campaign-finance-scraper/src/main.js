@@ -1588,6 +1588,17 @@ if (!complete && !runError && !watchMode) { // watch mode sets its own, more spe
   }
 }
 
+// NEW c4266: neither branch above sets a status message for a failed run -- non-watch mode
+// explicitly skips it when runError is set (line ~1571, "watch mode sets its own, more specific
+// message" -- but a non-watch runError gets no message from either path), and watch mode's
+// runError branch only logs (line ~1434). So lastStatusMessage stayed null for EVERY failed run,
+// and the webhookUrl payload below carried statusMessage:null even though the Console's own
+// Actor.fail() message two lines down never is. Live-verified via webhook.site before this fix
+// (run m8Qpjeum9iJ1b1qEb, candidateId=NOTAREALID -> upstream 422): captured payload read
+// `"failed":true,"errorMessage":"...422...","statusMessage":null`. Text matches Actor.fail's own
+// wording so the Console and the webhook agree.
+if (runError) await Actor.setStatusMessage(clampStatusMessage(`Run failed: ${runError}`));
+
 // Fires after every row is already pushed and charged, so a slow or failing webhook can never
 // affect the result set or the bill — best-effort only, one attempt, short timeout, failures are
 // a warning not a thrown error.
