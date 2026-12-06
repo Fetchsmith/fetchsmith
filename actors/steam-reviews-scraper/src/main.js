@@ -137,6 +137,9 @@ const MAX_DEPTH_HINT = ' — maxReviewsPerApp is already at this Actor\'s maximu
   + 'with a narrower date range';
 const searchLimit = Math.min(Number(input.searchLimit ?? 10), 50);
 const maxResults = Math.min(Number(input.maxResults ?? 2000), 50000);
+// Same unreachable-remedy class as google-play-reviews-scraper's depthAtCeiling: at the schema
+// maximum there is no higher value to raise, so the truncation advice below must say so instead.
+const maxResultsAtCeiling = maxResults === 50000;
 const includeGameInfo = input.includeGameInfo !== false;
 const includePlayerCount = input.includePlayerCount === true;
 // Owner estimates + crowd-voted tags come from SteamSpy, a free public API — Steam's own store API
@@ -1356,7 +1359,9 @@ const truncationAdvice = timeBudgetExceeded
   : chargeLimitReached
     ? ' Raise the run\'s charge limit, or run the remaining id(s) separately.'
     : pushed >= maxResults
-      ? ' Raise "maxResults" to cover the whole id list, or run the remaining id(s) separately.'
+      ? maxResultsAtCeiling
+        ? ' "maxResults" is already at this Actor\'s maximum of 50000, so raising it is not an option -- run the remaining id(s) separately.'
+        : ' Raise "maxResults" to cover the whole id list, or run the remaining id(s) separately.'
       : ' Re-run the remaining id(s) separately. See the log and RUN_SUMMARY for the stopping reason.';
 const timeoutSuffix = idsNotReached.length
   ? ` ${truncationCause} — ${idsNotReached.length} id(s) were never fetched: ${idsNotReached.join(', ')}.${truncationAdvice}`

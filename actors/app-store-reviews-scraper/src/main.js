@@ -85,6 +85,9 @@ const MAX_DEPTH_HINT = ' — maxReviewsPerApp is already at this Actor\'s maximu
   + 'it to and matching reviews sitting deeper cannot be reached at all. Add more storefronts to '
   + '"countries" for wider coverage, or run in watchMode to collect new reviews over time';
 const maxResults = Math.min(Number(input.maxResults ?? 2000), 50000);
+// Same unreachable-remedy class as google-play-reviews-scraper's depthAtCeiling: at the schema
+// maximum there is no higher value to raise, so the truncation note below must say so instead.
+const maxResultsAtCeiling = maxResults === 50000;
 const includeInfo = input.includeAppInfo !== false;
 const countryFallback = input.countryFallback === true;
 const includeMacApps = input.includeMacApps === true;
@@ -1532,7 +1535,9 @@ if (!keepGoing || timeBudgetExceeded) {
         + " platform run timeout, raise the Actor's run timeout, or run the remaining pairs separately."
       : chargeLimitHit
       ? ' Raise the Actor\'s charge limit and re-run to get the rest.'
-      : ` Raise "maxResults" (currently ${maxResults}) and re-run to get the rest.`);
+      : pushed >= maxResults && maxResultsAtCeiling
+        ? ' "maxResults" is already at this Actor\'s maximum of 50000, so raising it is not an option -- run the remaining pairs separately instead.'
+        : ` Raise "maxResults" (currently ${maxResults}) and re-run to get the rest.`);
   log.warning(truncationNote.trim());
 }
 

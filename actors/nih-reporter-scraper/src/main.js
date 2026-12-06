@@ -1628,7 +1628,12 @@ if (rootTotal === null) {
                             log.warning(
                                 `A sub-query still has ${t} matches and cannot be split further; taking at most its `
                                 + `first ${reachThisRun}`
-                                + (wallBinds ? ' (NIH\'s offset wall).' : ` (your maxResults, well short of NIH's ${OFFSET_WALL}-row wall -- raise maxResults for more).`),
+                                + (wallBinds
+                                    ? ' (NIH\'s offset wall).'
+                                    // Below the wall, raising maxResults still helps; at/above it (wallBinds
+                                    // true, branch above), raising cannot reach any further -- already at
+                                    // this Actor's own OFFSET_WALL ceiling for this query shape.
+                                    : ` (your maxResults, well short of NIH's ${OFFSET_WALL}-row wall -- raise maxResults for more).`),
                             );
                         }
                         if (!(await walkChunk(s, t))) break;
@@ -1640,7 +1645,12 @@ if (rootTotal === null) {
                 log.warning(
                     `A sub-query still has ${total} matches and cannot be split further; taking at most its `
                     + `first ${reachThisRun}`
-                    + (wallBinds ? ' (NIH\'s offset wall).' : ` (your maxResults, well short of NIH's ${OFFSET_WALL}-row wall -- raise maxResults for more).`),
+                    + (wallBinds
+                        ? ' (NIH\'s offset wall).'
+                        // Below the wall, raising maxResults still helps; at/above it (wallBinds true,
+                        // branch above), raising cannot reach any further -- already at this Actor's
+                        // own OFFSET_WALL ceiling for this query shape.
+                        : ` (your maxResults, well short of NIH's ${OFFSET_WALL}-row wall -- raise maxResults for more).`),
                 );
             }
             if (!(await walkChunk(chunk, total))) break;
