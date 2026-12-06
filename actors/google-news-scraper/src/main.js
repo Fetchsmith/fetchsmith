@@ -648,7 +648,7 @@ const capNote = maxResultsReached
   ? ` Stopped after reaching the ${maxResults}-article "Max results" limit.${skippedPhrase} Raise "Max results" to get the rest.`
   : '';
 const chargeNote = chargeLimitReached
-  ? ` Stopped because the run's pay-per-result charge/budget limit was reached.${skippedPhrase}`
+  ? ` Stopped because the run's pay-per-result charge/budget limit was reached.${skippedPhrase} Raise the run's max charge limit to get the rest.`
   : '';
 // Only shown when the pushed>0 branch below fires; the pushed===0 "why" array above already
 // covers this cause on its own. Without it, a query/RSS URL that was a 100% duplicate of an
@@ -665,7 +665,7 @@ const dedupNote = dedupedFeeds.length
   ? `; every item found was a duplicate already returned by another query/RSS URL: ${dedupedFeeds.join(', ')}`
   : '';
 if (pushed === 0 && chargeLimitReached) {
-  await Actor.setStatusMessage(`No articles returned — the run's pay-per-result charge/budget limit was reached before any article could be charged.${skippedPhrase}${windowNote}`);
+  await Actor.setStatusMessage(`No articles returned — the run's pay-per-result charge/budget limit was reached before any article could be charged.${skippedPhrase} Raise the run's max charge limit to get results.${windowNote}`);
 } else if (pushed === 0 && feeds.length && !timeBudgetExceeded) {
   // Each feed lands in exactly one of these three buckets (or pushes successfully), so they never
   // double-count the same feed — but a run mixing an unreachable RSS URL with a query Google found
