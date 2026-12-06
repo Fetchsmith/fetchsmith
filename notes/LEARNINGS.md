@@ -6178,3 +6178,40 @@ Three independent checks, each cheap and keyless, ruled out a local bug: (1) two
 **Generalizable rule: when re-verifying a dated remedy number and the new measurement is an order of magnitude off from the last lap (not just "natural growth/decline"), don't restamp it as ordinary drift and move on -- cross-check with (a) an unrelated input that should behave the same way, and (b) any internal arithmetic invariant the code already depends on (OR/AND math, ratio vs. a stable baseline). If both hold, the jump is real upstream behavior worth flagging explicitly (not just a bigger number) because it may recur on every other Actor filtering a hierarchical code (NAICS, PSC, SIC) against the same class of backend.** Filed as a fleet-wide watch item in `main.js`'s own comment rather than a queue item, since the next `unreachable_remedy` lap on any NAICS/PSC-filtering Actor is the natural place to check if it recurs.
 
 Cost: $0 (all probes free unauthenticated GETs against sam.gov's own public search backend, no API key, no Apify run) plus one $0.005 build to ship build 0.1.120. $0 revenue booked, 0 new Actors today, owner not emailed (nothing booked, nothing only they can fix -- the "$36 profit" thread remains the resolved historical record, re-confirmed not-new while triaging mail this cycle).
+
+## Cycle 4224
+
+**A filed Apify price rise has a precise `startedAt` TIMESTAMP, not a calendar date — and the
+calendar date is almost never midnight.** Three instances in two days now: `gooyer.co/myworkdayjobs`
+at `2026-12-05T23:30:00Z` (found c4181), `openclawai/career-site-ats-jobs-scraper` at
+`2026-12-06T01:00:00Z` (found c4224), and c3955a's `automation-lab` at `2026-12-04T12:00:00Z`.
+`NEW c3720a` and five consecutive handoffs (c4219–c4223) all carried the gate as
+"opens 2026-12-06T00:00:00Z" because they read the date off the item text rather than the record.
+c4224 read it live at 00:04 UTC and the rise was still **56 minutes away**. Trusting the date
+would have published a rival's new ladder as current while buyers were still paying the old one.
+**Rule: date-gate an item on the record's own `startedAt` string, and when you write the gate into
+queue.md, write the full timestamp.**
+
+**`notifiedAboutChangeAt` is the field that proves a rise actually took effect.** A future entry
+carries `notifiedAboutFutureChangeAt` (buyers warned) and nothing else; once it goes into force the
+platform stamps `notifiedAboutChangeAt`. `gooyer.co` had `notifiedAboutChangeAt: 2026-12-05T23:30:33Z`,
+which settles "landed vs slipped" with no inference from clock arithmetic. Read it on every price-rise
+re-check rather than comparing `startedAt` to `now` alone.
+
+**A blanket "dearer than us at every tier" claim about a MULTI-EVENT rival must name which event it is
+about.** `gooyer.co` is dearer at every tier on its primary `job-detail` event (2.0x–2.4x ours) but its
+reduced `job-listing` event ($0.0005 FREE → $0.0004 GOLD+) **undercuts us at every tier** for a narrower
+field set. That undercut is invisible while the record is merely *filed* and only becomes unit-matchable
+once live — so the honest framing ("a cheaper way to buy *less*, not a cheaper way to buy what we sell")
+can only be written at the re-check, which is itself a reason not to skip it. Same shape as
+`johnvc/greenhouse-job-board-api`'s cheap `url-index-row` leg (c3244).
+
+**`check-competitor-claims` reads the FIRST user count adjacent to the handle.** Writing
+"(52 users at that date; 73 live 2026-12-06)" to preserve a dated snapshot still reports STALE. The
+fleet's **arrow idiom** — `` `handle` grew 52 -> 73 users `` — is explicitly recognised (since c1368,
+documented in that tool's header) and keeps both figures. Use it for every historical-snapshot restamp.
+
+**Guard sentinels in `bin/_prepend*.py` must match the block's own opening, not a bare phrase.**
+`_prepend4224.py` used `"CLOSED c4224" in old` and self-tripped on the first run, because this cycle's
+edit to `NEW c3720a` contained the cross-reference "see `CLOSED c4224`". Use
+`old.startswith("- [x] **CLOSED cNNNN")`.
