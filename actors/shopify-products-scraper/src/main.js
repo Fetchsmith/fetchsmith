@@ -1344,6 +1344,14 @@ const runSummary = {
   watchSeeding: watchMode ? watchSeededThisRun > 0 : null,
   sources: sourceOutcomes,
 };
+// None of the cascade's branches above fire for a run that pushed rows and hit a cap
+// (maxResults/maxProductsPerStore/charge-limit) with no per-store empty/filtered/errored/badUrl/
+// not-reached issue -- `lastStatusMessage` is still null here in that case even though
+// `runSummary` just computed a real incompleteReason/incompleteDetail (c4284a). Reuse that
+// already-computed text instead of a second, possibly-drifting derivation.
+if (lastStatusMessage === null && runComplete === false) {
+  await Actor.setStatusMessage(clampStatusMessage(`Pushed ${pushed} products. Incomplete: ${runSummary.incompleteDetail}. Raise "Max results" (or narrow your filters) for the rest.`));
+}
 await Actor.setValue('RUN_SUMMARY', runSummary);
 
 // Fires after every row is already pushed and charged, so a slow or failing webhook can never
