@@ -1311,7 +1311,16 @@ const runStopReason = pushed >= maxResults ? 'max-results'
   : timeBudgetExceeded ? 'time-budget'
   : !keepGoing ? 'charge-limit'
   : 'source-incomplete';
-const shortReason = (s) => (s.status === 'ok' && s.scanned >= perStore ? 'max-products-per-store' : runStopReason);
+// Which COUNT the perStore cap is measured against differs by mode, and testing the wrong one
+// mis-attributes the stop cause (found cycle 4284 by a live varied_test): the scan loop breaks on
+// `got >= perStore` in non-watch mode (DELIVERED, post-filter) and on `seenBeforeFilter >= perStore`
+// in watch mode (SCANNED, pre-filter). Testing `scanned` unconditionally meant ANY filtered
+// non-watch run that walked past perStore products -- i.e. the normal case for a selective filter --
+// reported `max-products-per-store` even when it actually stopped on maxResults/time-budget/charge
+// limit, sending the buyer to raise a knob that would change nothing. Live repro: maxResults 10,
+// maxProductsPerStore 250, onSaleOnly+minDiscountPercent+maxPrice+productTypes on brooklinen.com
+// scanned 500 / delivered 10 and claimed `max-products-per-store` instead of `max-results`.
+const shortReason = (s) => (s.status === 'ok' && (watchMode ? s.scanned >= perStore : s.delivered >= perStore) ? 'max-products-per-store' : runStopReason);
 const runSummary = {
   finishedAt: new Date().toISOString(),
   pushed,
@@ -1324,7 +1333,11 @@ const runSummary = {
     : (firstShort ? (STATUS_REASON[firstShort.status] ?? shortReason(firstShort)) : 'time-budget'),
   incompleteDetail: runComplete !== false ? null
     : (firstShort
-      ? `${firstShort.url}: ${firstShort.reason ?? (firstShort.status === 'ok' ? `read to ${firstShort.delivered} product(s), stopped by ${shortReason(firstShort)}` : firstShort.status)}`
+      // `delivered` alone understates how far the feed was actually read whenever a filter is
+      // active (c4284: delivered 10 of 500 scanned read as "read to 10 product(s)", which looks
+      // like the feed only had 10 products in it). Name both counts when they differ, so the
+      // buyer can tell "the catalog ran out" from "my filter is selective and a cap cut it short".
+      ? `${firstShort.url}: ${firstShort.reason ?? (firstShort.status === 'ok' ? `delivered ${firstShort.delivered} product(s)${firstShort.scanned !== firstShort.delivered ? ` from ${firstShort.scanned} scanned` : ''}, stopped by ${shortReason(firstShort)}` : firstShort.status)}`
         + (shortSources > 1 ? ` (and ${shortSources - 1} other URL(s); see \`sources\`)` : '')
       : 'the run stopped on the time budget before every URL was read to the end'),
   watchLabel: watchMode ? watchLabel : null,
