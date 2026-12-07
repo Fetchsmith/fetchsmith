@@ -40,6 +40,27 @@ same tree, printed only `1 retired endpoint(s) found` -- the rot this instrument
 tree with one notice per branch and two posts flags 1/suppresses 1 at `PHRASE_URL 1, PHRASE_BARE
 1`. NOTE for anyone adding a third phrasing: append it to BRANCHES, do not widen PHRASE_* in
 place, or the tally stops distinguishing them.
+
+HARVEST COMPLETENESS, measured c4296 (zero-network; the question the per-branch tally CANNOT
+answer -- a tally proves a known branch still fires, not that no notice is phrased outside every
+branch). All 32 verb-bearing lines across the 32 source files were enumerated and classified by
+hand. Result: the fleet contains exactly ONE retired endpoint, `appreviews`, and BOTH branches
+match it (PHRASE_BARE at steam-reviews-scraper/src/main.js:269, PHRASE_URL at that Actor's
+reviews_html.js:1-2) -- which is precisely why the aggregate reads `1` at `PHRASE_URL 1,
+PHRASE_BARE 1`. **0 endpoints are missed.** The other 30 lines are none of this check's business,
+in three kinds: (1) DATA VALUES that merely contain the verb -- FEC donor occupation "RETIRED"
+(main.js:555,556,561,567,592), SAM/USAspending agency names "Armed Forces Retirement Home" /
+"Railroad Retirement Board"; (2) retirements of CODES OR PREMISES, not endpoints -- Grants.gov
+sub-agency codes (main.js:270), SAM legacy set-aside codes (main.js:86,95-98,133,199,210), TED
+eForms cutover (main.js:164), nih-reporter agency codes (main.js:261), fec's own retired guard
+(main.js:220); and (3) a THIRD PHRASING that is real but deliberately unmatchable: the ANAPHORIC
+"Valve retired that API 2026-10-22" (steam-reviews-scraper/src/main.js:152 and :293, plus bare
+"the retired JSON API" at :277,:281,:656). Verified both anaphoric lines match NEITHER branch.
+Do NOT add a branch for it: "that"/"the retired" name no endpoint, so it can yield no token, and
+these lines are back-references to the `appreviews` notice already harvested from the same file.
+The reason to record this rather than re-derive it: those 5 lines look exactly like a harvest
+miss to a fresh reader, and "fixing" them means widening PHRASE_* in place -- the one thing the
+NOTE above forbids. Re-run the enumeration only if a SECOND Actor ever retires an endpoint.
 """
 import glob
 import os
