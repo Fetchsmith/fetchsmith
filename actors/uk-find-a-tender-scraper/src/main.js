@@ -114,22 +114,31 @@ const updatedWithinDays = Math.min(Math.max(Number(input.updatedWithinDays ?? 7)
 // "updatedWithinDays" window. Both portals enforce these server-side and precisely
 // (verified live: a 2026-08-10..2026-08-13 window returns only 08-10..08-12 rows on
 // both FTS and Contracts Finder), so this is a real filter, not a client-side trim.
-function parseBound(raw, label) {
+// `async` only so the invalid-date branch can `await Actor.fail()` instead of throwing (same
+// fleet-wide fix as clinicaltrials/fda-recall/ats-jobs etc.): a bare `throw` out of input
+// validation leaves the Console/webhook `statusMessage` NULL, so the buyer sees a failed run
+// with no stated reason. Both call sites are module top-level, where top-level `await` is
+// already in use, so awaiting it costs nothing.
+async function parseBound(raw, label) {
     if (raw == null || String(raw).trim() === '') return null;
     const s = String(raw).trim();
     // Accept YYYY-MM-DD (midnight UTC) or a full ISO datetime.
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
     const ms = m ? Date.parse(`${s}T00:00:00Z`) : Date.parse(s);
     if (!Number.isFinite(ms)) {
-        throw new Error(`"${label}" is not a valid date: ${JSON.stringify(raw)}. Use YYYY-MM-DD (e.g. 2026-08-01) or a full ISO datetime.`);
+        await Actor.fail(clampStatusMessage(
+            `"${label}" is not a valid date: ${JSON.stringify(raw)}. Use YYYY-MM-DD (e.g. 2026-08-01) or a full ISO datetime.`,
+        ));
     }
     return ms;
 }
 
-const dateFromMs = parseBound(input.dateFrom, 'dateFrom');
-const dateToMs = parseBound(input.dateTo, 'dateTo');
+const dateFromMs = await parseBound(input.dateFrom, 'dateFrom');
+const dateToMs = await parseBound(input.dateTo, 'dateTo');
 if (dateFromMs != null && dateToMs != null && dateFromMs > dateToMs) {
-    throw new Error(`"dateFrom" (${input.dateFrom}) is after "dateTo" (${input.dateTo}) — the window is empty. Swap them.`);
+    await Actor.fail(clampStatusMessage(
+        `"dateFrom" (${input.dateFrom}) is after "dateTo" (${input.dateTo}) — the window is empty. Swap them.`,
+    ));
 }
 const useAbsoluteWindow = dateFromMs != null || dateToMs != null;
 // Lower bound: explicit dateFrom, else now - updatedWithinDays.
@@ -291,7 +300,9 @@ function blankDropNote() {
 const minValueGbp = input.minValueGbp != null ? Number(input.minValueGbp) : null;
 const maxValueGbp = input.maxValueGbp != null ? Number(input.maxValueGbp) : null;
 if (minValueGbp != null && maxValueGbp != null && minValueGbp > maxValueGbp) {
-    throw new Error(`"minValueGbp" (${minValueGbp}) is greater than "maxValueGbp" (${maxValueGbp}) — no notice can ever match. Swap them.`);
+    await Actor.fail(clampStatusMessage(
+        `"minValueGbp" (${minValueGbp}) is greater than "maxValueGbp" (${maxValueGbp}) — no notice can ever match. Swap them.`,
+    ));
 }
 const openOnly = input.openOnly === true;
 const includeRawOcds = input.includeRawOcds === true;
