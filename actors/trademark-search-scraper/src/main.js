@@ -1539,6 +1539,15 @@ if (!searchTerm) {
 
 log.info(`Done. Pushed ${pushed} results.${watchLabel ? ` Watch label: ${watchLabel}` : ''}`);
 
+// NEW c4281: same gap as the c4266 fleet find (fec-campaign-finance-scraper/ats-jobs-scraper) --
+// no branch above sets a status message once `runError` is set and it isn't a time-budget/
+// page-depth-limit/cap stop (non-watch: the whole else-if cascade above requires `runError ===
+// null` or an empty-filter/empty-term cause; watchMode: its own pushed===0/baselineTruncated
+// branches don't cover a mid-walk transport failure either). So `lastStatusMessage` stayed null
+// for a plain upstream-error run, and the webhookUrl payload below carried `statusMessage:null`
+// even though the Console's own `Actor.fail()` message two lines down never is.
+if (runError) await Actor.setStatusMessage(clampStatusMessage(`Run failed: ${runError}`));
+
 // Fires after every row is already pushed and charged, so a slow or failing webhook can never
 // affect the result set or the bill -- best-effort only, one attempt, short timeout, failures are
 // a warning not a thrown error.
