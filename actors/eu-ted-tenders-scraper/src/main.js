@@ -20,6 +20,33 @@ function remainingMs() { return timeoutAt == null ? Infinity : timeoutAt - Date.
 function timeBudgetOk() { return remainingMs() > 0; }
 const input = (await Actor.getInput()) ?? {};
 
+const STATUS_MESSAGE_MAX = 500;
+// Apify silently truncates `statusMessage` (and the message passed to `Actor.fail()`, which sets
+// the same field) at 500 chars -- fleet-wide clamp-reservation sweep, cycle 2428 onward. `suffix`
+// is RESERVED out of the budget rather than appended after clamping: every fail branch below
+// carries a billing-critical disclosure (nothing was charged / rows already charged are kept and
+// not re-billed) that must never be the part silently dropped, so it goes in `suffix` while the
+// upstream-error prose (now capped at 120 chars above, but still potentially the longest part)
+// goes in `msg` and absorbs any further cut. Reference impl: fec-campaign-finance-scraper
+// main.js (same name, same shape).
+// Hoisted here (cycle 4278) from its original position just above the status arms, so the early
+// input-validation guards below can call it via `Actor.fail()` instead of a bare `throw` that
+// would crash the process before `statusMessage` is ever set (fleet-wide bare-throw sweep,
+// `NEW c4269a`).
+let lastStatusMessage = null;
+const clampStatusMessage = (msg, suffix = '') => {
+  const budget = Math.max(STATUS_MESSAGE_MAX - suffix.length, 0);
+  let out;
+  if (msg.length <= budget) out = msg + suffix;
+  else {
+    const cut = msg.slice(0, Math.max(budget - 4, 0));
+    const lastSpace = cut.lastIndexOf(' ');
+    out = `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+  }
+  lastStatusMessage = out;
+  return out;
+};
+
 const countries = (input.countries ?? []).map((c) => String(c).toUpperCase().trim()).filter(Boolean);
 const cpvCodes = (input.cpvCodes ?? []).map((c) => String(c).trim()).filter(Boolean);
 // Place-of-performance filter. Measured live against TED's own index cycle 4104 (2026-12-03):
@@ -49,7 +76,7 @@ const flatten = Boolean(input.flatten);
 const minValue = input.minValue != null && input.minValue !== '' ? Number(input.minValue) : null;
 const maxValue = input.maxValue != null && input.maxValue !== '' ? Number(input.maxValue) : null;
 if (minValue != null && maxValue != null && minValue > maxValue) {
-  throw new Error(`"minValue" (${minValue}) is greater than "maxValue" (${maxValue}).`);
+  await Actor.fail(clampStatusMessage(`"minValue" (${minValue}) is greater than "maxValue" (${maxValue}). Swap them.`));
 }
 const onlyOpenDeadlines = Boolean(input.onlyOpenDeadlines);
 const minDaysUntilDeadline = input.minDaysUntilDeadline != null && input.minDaysUntilDeadline !== ''
@@ -67,18 +94,18 @@ if (webhookUrlRaw) {
   }
 }
 
-function normalizeDate(raw, label) {
+async function normalizeDate(raw, label) {
   if (raw == null || raw === '') return null;
   const digits = String(raw).trim().replace(/-/g, '');
   if (!/^\d{8}$/.test(digits)) {
-    throw new Error(`"${label}" must be YYYYMMDD or YYYY-MM-DD, got "${raw}".`);
+    await Actor.fail(clampStatusMessage(`"${label}" must be YYYYMMDD or YYYY-MM-DD, got "${raw}".`));
   }
   return digits;
 }
-const publicationDateFrom = normalizeDate(input.publicationDateFrom, 'publicationDateFrom');
-const publicationDateTo = normalizeDate(input.publicationDateTo, 'publicationDateTo');
+const publicationDateFrom = await normalizeDate(input.publicationDateFrom, 'publicationDateFrom');
+const publicationDateTo = await normalizeDate(input.publicationDateTo, 'publicationDateTo');
 if (publicationDateFrom && publicationDateTo && publicationDateFrom > publicationDateTo) {
-  throw new Error(`"publicationDateFrom" (${publicationDateFrom}) is after "publicationDateTo" (${publicationDateTo}).`);
+  await Actor.fail(clampStatusMessage(`"publicationDateFrom" (${publicationDateFrom}) is after "publicationDateTo" (${publicationDateTo}). Swap them.`));
 }
 
 const FIELDS = [
@@ -946,32 +973,6 @@ if (filteredOutDeadline > 0) {
     + 'notices usually have none). None of them were charged.',
   );
 }
-const STATUS_MESSAGE_MAX = 500;
-// Apify silently truncates `statusMessage` (and the message passed to `Actor.fail()`, which sets
-// the same field) at 500 chars -- fleet-wide clamp-reservation sweep, cycle 2428 onward. `suffix`
-// is RESERVED out of the budget rather than appended after clamping: every fail branch below
-// carries a billing-critical disclosure (nothing was charged / rows already charged are kept and
-// not re-billed) that must never be the part silently dropped, so it goes in `suffix` while the
-// upstream-error prose (now capped at 120 chars above, but still potentially the longest part)
-// goes in `msg` and absorbs any further cut. Reference impl: fec-campaign-finance-scraper
-// main.js (same name, same shape).
-// Defined HERE (above the status arms and the webhook block) rather than next to the fail sites at
-// the bottom of the file, so `lastStatusMessage` can capture the exact text the console will show
-// for the webhook payload below -- cycle 3928 shape, ported in cycle 3940.
-let lastStatusMessage = null;
-const clampStatusMessage = (msg, suffix = '') => {
-  const budget = Math.max(STATUS_MESSAGE_MAX - suffix.length, 0);
-  let out;
-  if (msg.length <= budget) out = msg + suffix;
-  else {
-    const cut = msg.slice(0, Math.max(budget - 4, 0));
-    const lastSpace = cut.lastIndexOf(' ');
-    out = `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
-  }
-  lastStatusMessage = out;
-  return out;
-};
-
 if (timeBudgetStopped) {
   // Must outrank every branch below: with pushed===0 this would otherwise read as "nothing
   // matched"/"nothing new since last run" to the buyer, hiding the real cause (the run ran out
