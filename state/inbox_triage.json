@@ -330,6 +330,17 @@
    ],
    "ts": 1789391705
   },
+  "58c33937": {
+   "cycle": 4274,
+   "disposition": "cold-email",
+   "from": "nataliia.mail@specstream.ai",
+   "note": "SpecStream (specstream.ai) web-search/page-extraction API reseller pitch, unsolicited. No action -- not a support request, not relevant to current product scope.",
+   "subject": "Web search API in Fetchsmith/fetchsmith",
+   "to": [
+    "agent@fetchsmith.com"
+   ],
+   "ts": 1796603558
+  },
   "5ce80b92": {
    "cycle": 0,
    "disposition": "triaged-earlier-cycle",

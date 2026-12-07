@@ -93,15 +93,20 @@ const clampStatusMessage = (msg, suffix = '') => {
 // -- fixed cycle 1325 after a startUrl's `aggFilters=status:rec` plus a typed
 // `overallStatus:["COMPLETED"]` verified live to return 0 rows with no warning explaining why.
 const urlAggFilters = new Map();
-applyStartUrl(input.startUrl);
+await applyStartUrl(input.startUrl);
 
-function applyStartUrl(raw) {
+// Actor.fail() (not a bare throw) on both branches below -- a bare throw crashes the process
+// before Actor.fail()/setStatusMessage ever runs, leaving the Console/webhook statusMessage
+// null on a FAILED run (same fleet-wide defect class closed on nih-reporter-scraper/
+// court-records-scraper/fda-recall-scraper/federal-register-scraper/etc).
+async function applyStartUrl(raw) {
     const s = String(raw ?? '').trim();
     if (!s) return;
     let u;
-    try { u = new URL(s); } catch { throw new Error(`"startUrl" is not a valid URL: ${s}`); }
+    try { u = new URL(s); } catch { await Actor.fail(clampStatusMessage(`"startUrl" is not a valid URL: ${s}`)); return; }
     if (!/(^|\.)clinicaltrials\.gov$/i.test(u.hostname)) {
-        throw new Error(`"startUrl" must be a clinicaltrials.gov search or API URL (got "${u.hostname}").`);
+        await Actor.fail(clampStatusMessage(`"startUrl" must be a clinicaltrials.gov search or API URL (got "${u.hostname}").`));
+        return;
     }
     const q = u.searchParams;
     const filled = [];
@@ -278,11 +283,12 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 // scraper all fail loudly rather than guess) over sec-insider-trades-scraper's warn-and-ignore,
 // which that Actor's README explicitly documents as "leave empty for no lower bound" semantics
 // this file's README does not promise.
-const parseDateBound = (raw, field) => {
+const parseDateBound = async (raw, field) => {
     const s = String(raw ?? '').trim();
     if (!s) return '';
     if (!DATE_RE.test(s)) {
-        throw new Error(`"${field}" is not a real calendar date: ${JSON.stringify(raw)}. Use YYYY-MM-DD, e.g. 2026-08-01.`);
+        await Actor.fail(clampStatusMessage(`"${field}" is not a real calendar date: ${JSON.stringify(raw)}. Use YYYY-MM-DD, e.g. 2026-08-01.`));
+        return '';
     }
     return s;
 };
@@ -302,10 +308,10 @@ const DATE_FILTERS = [
 const dateRanges = [];
 const dateCriteria = {};
 for (const { from, to, area } of DATE_FILTERS) {
-    const f = parseDateBound(input[from], from);
-    const t = parseDateBound(input[to], to);
+    const f = await parseDateBound(input[from], from);
+    const t = await parseDateBound(input[to], to);
     if (f && t && f > t) {
-        throw new Error(`"${from}" (${f}) is after "${to}" (${t}) — the window is empty. Swap them.`);
+        await Actor.fail(clampStatusMessage(`"${from}" (${f}) is after "${to}" (${t}) — the window is empty. Swap them.`));
     }
     if (f || t) dateRanges.push(`AREA[${area}]RANGE[${f || 'MIN'},${t || 'MAX'}]`);
     dateCriteria[from] = f || null;
@@ -326,16 +332,16 @@ if (resultsAvailability === 'without' && (dateCriteria.resultsFirstPostedDateFro
     const bound = dateCriteria.resultsFirstPostedDateFrom
         ? `resultsFirstPostedDateFrom (${dateCriteria.resultsFirstPostedDateFrom})`
         : `resultsFirstPostedDateTo (${dateCriteria.resultsFirstPostedDateTo})`;
-    throw new Error(
+    await Actor.fail(clampStatusMessage(
         `"resultsAvailability" is "without" (studies that have posted NO results) but "${bound}" filters on the date `
         + 'those results were first posted — a study with no results has no results-posted date, so no study can ever '
         + 'satisfy both and the run would return 0 rows. Either set resultsAvailability to "with" (or leave it blank) '
         + 'to use the date window, or clear the resultsFirstPostedDate filters to list studies without results.',
-    );
+    ));
 }
 // Kept as named bindings because the run-summary log line below reports them explicitly.
-const lastUpdatePostedDateFrom = parseDateBound(input.lastUpdatePostedDateFrom, 'lastUpdatePostedDateFrom');
-const lastUpdatePostedDateTo = parseDateBound(input.lastUpdatePostedDateTo, 'lastUpdatePostedDateTo');
+const lastUpdatePostedDateFrom = await parseDateBound(input.lastUpdatePostedDateFrom, 'lastUpdatePostedDateFrom');
+const lastUpdatePostedDateTo = await parseDateBound(input.lastUpdatePostedDateTo, 'lastUpdatePostedDateTo');
 const FUNDER_TYPES = new Set(['NIH', 'FED', 'OTHER_GOV', 'INDUSTRY', 'NETWORK', 'INDIV', 'OTHER', 'UNKNOWN', 'AMBIG']);
 const funderTypes = cleanList(input.funderTypes, FUNDER_TYPES);
 // Verified live: AREA[MinimumAge]/AREA[MaximumAge] RANGE take "<n> <Unit>" (or MIN/MAX for an
@@ -363,9 +369,9 @@ if (ageRangeFromYears !== null && ageRangeToYears !== null && ageRangeFromYears 
     // returns 13 real studies registry-wide (studies enrolling exactly one-year-olds, where the two
     // bounds meet), so mixed units only warn rather than fail the run — throwing would have blocked
     // a legitimate query.
-    throw new Error(
+    await Actor.fail(clampStatusMessage(
         `"ageRangeFromYears" (${ageRangeFromYears} ${ageRangeFromUnit}) is greater than "ageRangeToYears" (${ageRangeToYears} ${ageRangeToUnit}) — no study's eligibility range can ever satisfy both. Swap them.`,
-    );
+    ));
 }
 if (ageRangeFromYears !== null && ageRangeToYears !== null && ageRangeFromUnit !== ageRangeToUnit) {
     log.warning(
