@@ -93,8 +93,13 @@ const countryFallback = input.countryFallback === true;
 const includeMacApps = input.includeMacApps === true;
 const minRating = input.minRating != null ? Number(input.minRating) : null;
 const maxRating = input.maxRating != null ? Number(input.maxRating) : null;
+// `Actor.fail()`, not a bare throw: a bare throw at module top level crashes the process before
+// the SDK can record a reason, so the run goes FAILED with a NULL `statusMessage` and the buyer
+// sees nothing in the Console (or in a `webhookUrl` payload) explaining which input was wrong.
+// Same fleet-wide fix as the two `reviewsAfter`/`reviewsBefore` guards 30 lines down, which have
+// always used `Actor.fail()` — these two comparison guards were the only ones left out.
 if (minRating != null && maxRating != null && minRating > maxRating) {
-  throw new Error(`"minRating" (${minRating}) is greater than "maxRating" (${maxRating}) — no review can ever match. Swap them.`);
+  await Actor.fail(clampStatusMessage(`"minRating" (${minRating}) is greater than "maxRating" (${maxRating}) — no review can ever match. Swap them.`));
 }
 const keyword = String(input.keyword ?? '').normalize('NFC').trim().toLowerCase() || null;
 const minReviewLength = input.minReviewLength != null ? Number(input.minReviewLength) : null;
@@ -139,7 +144,7 @@ if (input.reviewsBefore) {
 const beforeWindow = (stamp) => (reviewsAfterDay ? localDay(stamp) < reviewsAfterDay : new Date(stamp) < reviewsAfterDate);
 const afterWindow = (stamp) => (reviewsBeforeDay ? localDay(stamp) > reviewsBeforeDay : new Date(stamp) > reviewsBeforeDate);
 if (reviewsAfterDate && reviewsBeforeDate && reviewsAfterDate > reviewsBeforeDate) {
-  throw new Error(`"reviewsAfter" (${input.reviewsAfter}) is later than "reviewsBefore" (${input.reviewsBefore}) — no review can ever match. Swap them.`);
+  await Actor.fail(clampStatusMessage(`"reviewsAfter" (${input.reviewsAfter}) is later than "reviewsBefore" (${input.reviewsBefore}) — no review can ever match. Swap them.`));
 }
 const watchLabel = String(input.watchLabel ?? '').trim();
 const webhookUrlRaw = String(input.webhookUrl ?? '').trim();

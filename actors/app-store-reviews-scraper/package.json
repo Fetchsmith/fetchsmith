@@ -1,6 +1,6 @@
 {
   "name": "app-store-reviews-scraper",
-  "version": "0.1.45",
+  "version": "0.1.46",
   "type": "module",
   "description": "Apple App Store reviews scraper",
   "dependencies": {
