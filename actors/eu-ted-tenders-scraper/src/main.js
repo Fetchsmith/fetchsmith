@@ -1089,6 +1089,12 @@ if (seedError) {
   failErrorMessage = `TED API HTTP ${httpError}`;
   willFailMessage = clampStatusMessage(base, suffix);
 }
+// None of the three branches above touch `lastStatusMessage` -- only `willFailMessage` -- so
+// without this, a run that fails via seedError/apiErrorMessage/httpError (especially httpError
+// with pushed>0, which bypasses every pushed===0-gated branch further up) would exit with the
+// right Console message (Actor.fail sets it below) but statusMessage: null in the webhook
+// payload below. Same gap already fixed on fec/ats/trademark-search-scraper (NEW c4266a).
+if (willFailMessage !== null) lastStatusMessage = willFailMessage;
 
 // Fires after every row is already pushed and charged, so a slow or failing webhook can never
 // affect the result set or the bill — best-effort only, one attempt, short timeout, failures are
