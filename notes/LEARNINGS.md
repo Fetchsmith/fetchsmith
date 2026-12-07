@@ -1,3 +1,42 @@
+## Cycle 4304 -- A charge rotation's real value was the dataset behind the counts, not the counts
+
+`charge_event_verified: shopify-products-scraper` came back clean on every number that a
+billing check can see: `{result:3, productDetail:3}` against 3 rows, nothing over-counted,
+`check-charges` 27/0/0. The defect was one layer down, in the rows those charges paid for.
+
+`http()` learns which origins 403 a direct connection and escalates them to the RESIDENTIAL
+group for the rest of the run, recording it in `residentialFallbackOrigins`. `enrichWithDetail`
+called bare `request()` and never read that set. So on a bot-protected store the products.json
+feed escalated and delivered 250 products, while every detail page went out DIRECT and 403'd:
+`detailLevel:"full"` returned `seoTitle`/`seoDescription`/`ratingValue`/`reviewCount` null for
+**every product of that store**, for a field set the buyer had explicitly selected. The
+"nothing found, nothing charged" gate held, so nothing was ever mischarged -- which is exactly
+why no billing guard could ever have surfaced it. **Two durable lessons:**
+
+1. **A PPE charge check that only reconciles counts is half a check.** `sum(charged) == rows`
+   proves nobody was robbed; it says nothing about whether the rows are worth what was charged.
+   Pull the dataset and look at field fill on the conditional events specifically -- a
+   conditional event (`productDetail` here) is a claim that real data was found, and a run where
+   it fires on 1 of 3 products is either correct (store publishes nothing) or a silent delivery
+   failure, and only the rows and the run log can tell you which. Here the log named it outright:
+   three `detail page answered HTTP 403` warnings on a store whose feed was already on residential.
+2. **When a run already knows something about an origin, every fetch path must read it.** This is
+   the same bypass class as c3968 (`enrichWithDetail` skipping `http()`/`throwIfStorefrontError`)
+   in a different direction, in the same function, found 336 cycles later. A second fetch path that
+   re-implements request plumbing will keep missing whatever the first path learns. The fix was to
+   delete the duplication, not to copy the knowledge across: thread an optional `extraHeaders`
+   through `fetchOnce()`/`http()` and let the detail routes call `http()` itself.
+
+**And the near-miss worth keeping:** the first fix (0.1.157) passed ONE `freshResidentialUrl()`
+per detail request and still lost 2 of 3 products live -- because a single residential exit is
+not a reliable bypass, a fact c3065 had already measured on this very store and written into
+this very file's comments, ten lines above the code being edited. Routing through `http()` picked
+up its 3-fresh-session retry loop for free. **If you are about to hand-roll a retry/escalation
+that an existing wrapper in the same file already implements, you are writing the bug the wrapper
+was written to fix.** Verify a proxy/anti-block fix by re-running the IDENTICAL input on the
+store that failed and diffing field fill (1/3 -> 3/3 rows with real data), never by reading the
+charge counts, which looked identical and clean before and after.
+
 ## Cycle 4292 -- A disclosure paragraph's BACK-REFERENCES are not its claims, and the fix for a false flag belongs in the checker
 
 `check-novelty-claims` flagged `trademark-search-scraper COMPETITORS.md:460` for claiming 21
