@@ -1096,6 +1096,57 @@ if (seedError) {
 // payload below. Same gap already fixed on fec/ats/trademark-search-scraper (NEW c4266a).
 if (willFailMessage !== null) lastStatusMessage = willFailMessage;
 
+// RUN_SUMMARY: this run's completeness, in a form a pipeline can read without parsing log
+// lines. Fetch with
+//   GET /v2/actor-runs/<runId>/key-value-store/records/RUN_SUMMARY
+// Written here -- after willFailMessage/failErrorMessage are known but before the webhook POST
+// and the deferred Actor.fail() at the very bottom -- so the record exists even on a run that is
+// about to FAILED (NEW c4288a lesson 3: a counter nobody serializes is a counter nobody checks).
+// Priority mirrors court-records-scraper's markIncomplete ordering: a fatal upstream cause
+// outranks every softer stop, because it is the one the buyer cannot work around by narrowing
+// the query -- then the run's own clock, then the two buyer-controllable caps.
+const sourceErrored = willFailMessage !== null;
+const maxResultsReached = !sourceErrored && !timeBudgetStopped && !chargeLimitReached && pushed >= maxResults;
+const complete = !sourceErrored && !timeBudgetStopped && !chargeLimitReached && !maxResultsReached;
+const incompleteReason = complete
+  ? null
+  : (sourceErrored ? 'source-error'
+    : timeBudgetStopped ? 'time-budget'
+      : chargeLimitReached ? 'charge-limit'
+        : 'max-results');
+const incompleteDetail = complete
+  ? null
+  : (sourceErrored
+    ? failErrorMessage
+    : timeBudgetStopped
+      ? `the run approached its platform time limit after ${pushed} notice(s) over ${page - 1} page(s) (totalNoticeCount ${Number.isFinite(total) ? total : 'unknown'})`
+      : chargeLimitReached
+        ? "the run's PPE charge limit was reached"
+        : `the maxResults cap (${maxResults}) was reached${Number.isFinite(total) && total > pushed ? ` (totalNoticeCount for this query is ${total})` : ''}`);
+await Actor.setValue('RUN_SUMMARY', {
+  query,
+  totalNoticeCount: Number.isFinite(total) ? total : null,
+  pagesScanned: page - 1,
+  delivered: pushed,
+  maxResults,
+  maxResultsAtCeiling,
+  complete,
+  incompleteReason,
+  incompleteDetail,
+  timeBudgetStopped,
+  chargeLimitReached,
+  duplicateRowsDropped,
+  filteredOutValue,
+  filteredOutDeadline,
+  skippedSeen,
+  error: failErrorMessage,
+  watchLabel: watchMode ? watchLabel : null,
+  watchSeeding: watchMode ? seeding : null,
+  watchNewCount: watchMode && !seeding ? pushed : null,
+  baselineTruncated: watchMode ? baselineTruncated : null,
+  baselineTruncatedTotal: watchMode ? baselineTruncatedTotal : null,
+});
+
 // Fires after every row is already pushed and charged, so a slow or failing webhook can never
 // affect the result set or the bill — best-effort only, one attempt, short timeout, failures are
 // a warning not a thrown error.

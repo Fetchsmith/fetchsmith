@@ -132,6 +132,14 @@ One row per notice:
 
 `totalValue` is `null` here because this particular notice type doesn't carry one — see the FAQ. `daysUntilDeadline` is computed at run time (whole days, counted in Brussels local time — the zone TED itself stamps every deadline in), so the same notice returns a smaller number each day and goes negative once it closes. `changeReasonDescription` is `null` because this is an original notice, not a corrigendum; on a corrigendum it reads like *"Deadline for receipt of tenders: INSTEAD OF 24/08/2026 16:00 +02:00 PLEASE READ 10/09/2026 16:00 +02:00"*.
 
+### Did this run get everything? Check `RUN_SUMMARY`
+
+Every run writes a `RUN_SUMMARY` record to its own key-value store — fetch it with `GET /v2/actor-runs/<runId>/key-value-store/records/RUN_SUMMARY`, no webhook needed — so a pipeline can decide whether to re-run without parsing the prose status message.
+
+It carries a top-level `complete` boolean and, when that is `false`, an `incompleteReason` naming the cause: `max-results` (hit your `maxResults` cap — `maxResultsAtCeiling` tells you whether raising it is even an option), `time-budget` (the run approached its platform time limit before the walk finished), `charge-limit` (the run's pay-per-event charge limit stopped it), or `source-error` (TED's own API failed and the run is about to exit FAILED — `error` carries the raw message, and any notices already pushed were still charged and kept). `incompleteDetail` spells out the one that fired, including TED's own `totalNoticeCount` for the query where that's known. `duplicateRowsDropped`, `filteredOutValue` and `filteredOutDeadline` are never a cause of incompleteness — they're notices you were never charged for, reported for transparency, not shortfall.
+
+Watch-mode fields (`watchLabel`/`watchSeeding`/`watchNewCount`/`baselineTruncated`/`baselineTruncatedTotal`) are `null` on a non-watch run; see the watch section above for what they mean.
+
 ## Pricing
 `result` — $0.0015 per returned notice (cut from $0.003 on 2026-10-02 — see below). The run start is free, no minimum spend.
 
