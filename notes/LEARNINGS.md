@@ -1,3 +1,34 @@
+## Cycle 4316 -- a watch-mode seed baselines the WHOLE board, so the charging branch has to be forced
+
+Auditing `charge_event_verified` on a watch-capable Actor (`ats-jobs-scraper`) the obvious
+way does **not** reach the charge path, and the reason generalises to every watch Actor on
+the fleet:
+
+1. **Run 1 (seed) charges nothing** -- correct and now live-verified (`{job:0}`), but
+2. **the seed ignores `maxJobsPerCompany`/`maxResults` and records the ENTIRE board**
+   (193 ids even with `maxJobsPerCompany:2`). That is the right design -- a partial
+   baseline would re-deliver and re-charge the unseen remainder as "new" later -- but it
+   means
+3. **Run 2 on the same label finds 0 new** (`watchSkipped 193`, `{job:0}`), so the
+   seen-guard and `chargeAndPush` on the watch path are both still unexercised.
+
+The lever that forces the branch is in the code, not in the inputs:
+`maxResults`/`maxJobsPerCompany` are **deliberately excluded from the criteria
+fingerprint** (`src/main.js:339-347` -- "cost caps, not match criteria"), so a baseline
+**survives** a change to either. Recipe, reusable on any watch Actor whose fingerprint
+excludes its caps: seed a narrow label, then **truncate its KV record** (cut `seenIds`,
+`seenMeta` and `seenCount` **together** or the parallel arrays misalign), then re-run the
+**identical** input. Here that produced `watchSkipped 3 / watchNew 6`, 6 pushed, settled
+exact `{job:6}` -- proving in one run that seen rows charge nothing, new rows charge 1:1,
+and the `maxResults` cap does not leak on a charging run.
+
+**Audit the bookkeeping, not just the counter.** The post-run baseline held exactly 9 ids
+(3 survivors + only the 6 delivered-and-charged). The new postings the `maxResults` cap
+dropped were deliberately **not** recorded, so they return as "new" next run. A watch
+Actor that recorded them would charge nothing for them *and* never deliver them -- a
+silent data loss that `chargedEventCounts == rowsPushed` reports as perfectly clean. The
+charge counter cannot see this class of bug; the baseline record can.
+
 ## Cycle 4312 -- a rolling-window counter makes a dated incident look like a live regression
 
 `bin/revenue` reported `ext_bad30d: 91` fleet-wide, and 86 of those sat on one Actor
