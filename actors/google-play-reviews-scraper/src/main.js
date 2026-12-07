@@ -1020,6 +1020,102 @@ if (statusMsg) {
   await Actor.setStatusMessage(lastStatusMessage);
 }
 
+// RUN_SUMMARY: this run's completeness and its causes, in a form a buyer's pipeline can branch on
+// without parsing the prose status message. Fetch with
+//   GET /v2/actor-runs/<runId>/key-value-store/records/RUN_SUMMARY
+// which needs no webhook. Ported cycle 4302 (NEW c4288a, port 2 of 4) from the pattern in
+// google-news-scraper, re-mapped onto this Actor's own per-app buckets rather than copied.
+//
+// What counts as incomplete: only causes that cost the buyer rows they asked for and could not
+// have predicted from their own input.
+//   NOT incomplete, on purpose:
+//   - invalidApps            the appId genuinely doesn't exist on Google Play; "it doesn't exist"
+//                             is a real answer, not a scrape failure.
+//   - emptyApps               Google Play genuinely has zero reviews for that app right now.
+//   - filteredOutApps         reviews existed but the buyer's own rating/keyword/appVersion/
+//                             thumbsUp/reply/length/date filters removed every one of them.
+//   - genreSkippedApps/genreUnknownApps
+//                             excluded by the buyer's own "genres" filter before any review was
+//                             fetched -- the filter did its job.
+//   - baselineTruncated       a watch-mode data-integrity warning (old baseline ids evicted, to be
+//                             re-charged later), not a cause of THIS run returning fewer rows than
+//                             it could; already surfaced separately via evictionSuffix.
+//   - watchDeadDateBound      informational: this watch label can no longer report "new" once
+//                             today passes its fixed untilDate. Not a cause by itself.
+const maxResultsReached = pushed >= maxResults;
+const seedCapReached = watchMode && seeding && watchSeen.size >= SEED_CAP;
+const sourceErrored = erroredApps.length > 0;
+const depthCapped = depthCappedApps.length > 0;
+const complete = !maxResultsReached && !chargeLimitHit && !timeBudgetExceeded
+  && !seedCapReached && !sourceErrored && !depthCapped;
+// Enum values are the fleet's own names where one already exists for the same cause (measured
+// fresh this cycle across every Actor that already carries RUN_SUMMARY: 'time-budget' x7,
+// 'max-results' x2, 'charge-limit' x1, 'seed-cap' x1, 'source-error' x1 -- all reused verbatim
+// below). 'depth-cap' is this Actor's own cause (the per-app maxReviewsPerApp fetch-depth cap,
+// distinct from the top-level maxResults cap) and has no existing fleet name to reuse.
+const incompleteReason = complete
+  ? null
+  : maxResultsReached ? 'max-results'
+    : chargeLimitHit ? 'charge-limit'
+      : timeBudgetExceeded ? 'time-budget'
+        : seedCapReached ? 'seed-cap'
+          : sourceErrored ? 'source-error'
+            : 'depth-cap';
+// Several causes can be true at once (e.g. one app errors while another hits its depth cap in the
+// same run) -- spell out every cause that actually fired rather than making a pipeline re-derive
+// them from the booleans below.
+const incompleteDetails = [];
+if (maxResultsReached) incompleteDetails.push(`reached the maxResults cap of ${maxResults}${maxResultsAtCeiling ? ` (this Actor's ceiling -- split the request across runs)` : ''}`);
+if (chargeLimitHit) incompleteDetails.push("reached the run's pay-per-event charge limit");
+if (timeBudgetExceeded) incompleteDetails.push('ran out of time before every app could be fetched');
+if (seedCapReached) incompleteDetails.push(`the watch baseline hit the ${SEED_CAP}-review seed cap`);
+if (sourceErrored) incompleteDetails.push(`fetching reviews failed for: ${erroredApps.join(', ')}`);
+if (depthCapped) incompleteDetails.push(`maxReviewsPerApp (${maxReviewsPerApp}) was reached before every matching review could be found for: ${depthCappedApps.join(', ')}`);
+if (appsNotReached.length) incompleteDetails.push(`${appsNotReached.length} of ${resolvedAppIds.length} app(s) were never fetched: ${appsNotReached.join(', ')}`);
+await Actor.setValue('RUN_SUMMARY', {
+  delivered: pushed,
+  maxResults,
+  maxResultsAtCeiling,
+  maxReviewsPerApp,
+  depthAtCeiling,
+  complete,
+  incompleteReason,
+  incompleteDetail: incompleteDetails.length ? incompleteDetails.join('; ') : null,
+  // The stop flags behind `incompleteReason`, kept as individual booleans so a pipeline can tell
+  // a cap stop from a clock stop without string-matching the enum.
+  maxResultsReached,
+  chargeLimitHit,
+  timeBudgetExceeded,
+  seedCapReached,
+  // App accounting.
+  appsRequested: resolvedAppIds.length,
+  appsAttempted: appsAttempted.size,
+  appsNotReached,
+  // ALWAYS arrays ([] when nothing to report), so a pipeline needs no presence check.
+  erroredApps,
+  invalidApps,
+  depthCappedApps,
+  filteredOutApps,
+  emptyApps,
+  genreSkippedApps,
+  genreUnknownApps,
+  // Watch-mode accounting, null when this run is not in watch mode (same convention as the
+  // existing webhookUrl payload below).
+  watchLabel: watchMode ? watchLabel : null,
+  watchSeeding: watchMode ? seeding : null,
+  watchNewCount: watchMode && !seeding ? watchNewDelivered : null,
+  watchSkipped: watchMode ? watchSkipped : null,
+  watchChangedCount: watchMode && !seeding ? watchChanged : null,
+  watchEventsFiltered: watchMode ? watchEventsFiltered : null,
+  baselineTruncated: watchMode ? baselineTruncated : null,
+  baselineTruncatedTotal: watchMode ? baselineTruncatedTotal : null,
+  watchDeadDateBound: watchMode ? watchDeadDateBound : null,
+  // Row-level skips that never cost a buyer a review they asked for (duplicates, un-trackable
+  // rows in watch mode) -- not a completeness cause, surfaced as counts only.
+  duplicatesSkipped,
+  unidentifiedSkipped,
+});
+
 // Fires after every row is already pushed and charged, so a slow or failing webhook can never
 // affect the result set or the bill — best-effort only, one attempt, short timeout, failures are
 // a warning not a thrown error.
