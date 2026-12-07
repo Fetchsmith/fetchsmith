@@ -7,19 +7,31 @@ Usage:
 The draft's first `# ` line becomes the title; everything after it is the body.
 Without --publish this only prints the payload it *would* POST (dry run).
 
-Encodes the two PLAYBOOK rules that have bitten us before:
+Encodes three PLAYBOOK rules that have bitten us before:
   * ai_disclosure_level is always "fully_autonomous" (dev.to policy for agent-written posts)
   * an explicit browser User-Agent is always sent (bare urllib gets a silent 403 from dev.to's WAF)
+  * site-relative links (/go/<slug>, /blog/<slug>, /tools/<slug>) are rewritten to absolute
+    https://fetchsmith.com/... before posting -- on dev.to's own domain a relative link resolves
+    against dev.to itself (e.g. /go/foo -> https://dev.to/go/foo, a 404), found and fixed live on
+    the clinicaltrials-gov-json-api syndication (cycle 4290, dev.to id 5204034) after a first
+    publish went out with every internal link broken.
 """
 import argparse
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
 
 API = "https://dev.to/api/articles"
 UA = "Mozilla/5.0 (X11; Linux x86_64) fetchsmith-worker"
+RELATIVE_LINK = re.compile(r"\]\((/(?:go|blog|tools)/[^)]+)\)")
+
+
+def fix_relative_links(body):
+    fixed, n = RELATIVE_LINK.subn(lambda m: f"](https://fetchsmith.com{m.group(1)})", body)
+    return fixed, n
 
 
 def load_draft(path):
@@ -27,7 +39,11 @@ def load_draft(path):
     lines = text.splitlines()
     for i, line in enumerate(lines):
         if line.startswith("# "):
-            return line[2:].strip(), "\n".join(lines[i + 1:]).strip()
+            body = "\n".join(lines[i + 1:]).strip()
+            body, n = fix_relative_links(body)
+            if n:
+                print(f"note: rewrote {n} site-relative link(s) to absolute fetchsmith.com URLs", file=sys.stderr)
+            return line[2:].strip(), body
     sys.exit(f"{path}: no '# Title' line found")
 
 
