@@ -186,6 +186,79 @@ def handles(text):
     return out
 
 
+# Explicit BACK-REFERENCE prose, found by c4292's run of this script. A sweep paragraph
+# routinely re-cites a handle it disclosed in an EARLIER sweep in order to justify the
+# exclusion it is applying to the handle it is actually claiming -- the worked example is
+# `trademark-search-scraper COMPETITORS.md:460`: "`nimbryxo-studio/importyeti-...` sells
+# ImportYeti customs/importer profiles, the same exclusion already applied twice above to
+# `crawlerbros/importyeti-scraper` (now delisted -- see above) and
+# `ahmed_jasarevic/importyeti-scraper`". The paragraph's claim ("21 never-named handles")
+# is TRUE as written and the prose says in so many words that those last two were named
+# above, yet `handles()` swept them into the claimed set and the script flagged the pair.
+# Drop only the handles that FOLLOW the marker inside the marker's OWN clause (`;` or `,`
+# delimited): the handle before it is the one being claimed and must still be checked, and
+# a sentence that names a handle and only then calls it already-named is worth reading.
+# Two narrowings, each measured against the whole fleet with `bin/_nov4292_diff.py` rather
+# than reasoned about -- a looser rule blinded real claims:
+#   - clause, not sentence. Splitting on `;` alone swept 2 genuine claims off
+#     `court-records-scraper README.md:224` ("named here by exact handle for the first
+#     time: A (this vendor's line already named above), B, C") because B and C trailed a
+#     marker that governed only A's parenthetical.
+#   - COMPARISON markers are not back-references. "every one of the 50 never-named
+#     listings ... including several far bigger than any rival named above -- `futurizerush/
+#     google-news-scraper` (119u), ..." (`google-news-scraper COMPETITORS.md:25`) names its
+#     claimed handles right after a "named above" that belongs to a generic comparison, and
+#     the `;`-only rule hid all 5 of them.
+BACKREF = re.compile(
+    r"already (?:applied|named|priced|disclosed|excluded|covered|counted)"
+    r"|(?:named|priced|listed|disclosed|excluded) (?:above|earlier)"
+    r"|see above|as above|as (?:noted|named|priced) above",
+    re.I,
+)
+# "...bigger than any rival named above", "...cheaper than everything priced above": the
+# marker's subject is a generic noun, not one of the handles that follow it.
+COMPARISON = re.compile(r"\bthan\s+(?:any\s+|every\s+|all\s+)?[\w'-]+\s*$", re.I)
+CLAUSE_SPLIT = re.compile(r"[;,]")
+
+
+def backref_end(clause, i):
+    """Where a back-reference marker at `i` stops governing the handles after it.
+
+    A `)` that closes a parenthetical opened BEFORE the marker ends the aside: on
+    `court-records-scraper README.md:224` the marker lives inside one rival's
+    parenthetical ("`jungle_synthesizer/curia-...` (6u, tiered $0.001 -> $0.0008, this
+    vendor's EU CURIA listing already named above) and `wildorigins/uk-case-law-search-
+    monitor` (5u, ...)"), and without this the NEXT rival -- a genuine first naming -- was
+    swallowed too. A paren the marker itself opens does not end it, which is what keeps the
+    `trademark-search-scraper` case ("already applied twice above to `A` (now delisted --
+    see above) and `B`") dropping both of its back-referenced handles.
+    """
+    depth = 0
+    for j in range(i, len(clause)):
+        if clause[j] == "(":
+            depth += 1
+        elif clause[j] == ")":
+            if depth == 0:
+                return j
+            depth -= 1
+    return len(clause)
+
+
+def claimed_handles(text):
+    """handles(text) minus any sitting after a back-reference marker in their own clause."""
+    kept = []
+    for clause in CLAUSE_SPLIT.split(text):
+        out, pos = [], 0
+        for m in BACKREF.finditer(clause):
+            if m.start() < pos or COMPARISON.search(clause[:m.start()]):
+                continue
+            out.append(clause[pos:m.start()])
+            pos = backref_end(clause, m.start())
+        out.append(clause[pos:])
+        kept.append(" ; ".join(out))
+    return handles(" ; ".join(kept))
+
+
 def slugs(only):
     found = sorted(
         d for d in os.listdir(os.path.join(ROOT, "actors"))
@@ -246,12 +319,14 @@ def scan(slug):
                     # after the colon swept in the handles named in the following prose
                     # (prices, scope comparisons) and inflated the claimed set from 490 to
                     # 642 fleet-wide.
-                    claimed = handles(sentences[si + 1]) if si + 1 < len(sentences) else []
+                    claimed = (claimed_handles(sentences[si + 1])
+                               if si + 1 < len(sentences) else [])
                     if not claimed and ui + 1 < len(block_units):
-                        claimed = handles(block_units[ui + 1][1])
+                        claimed = claimed_handles(block_units[ui + 1][1])
                 if not claimed:
                     _, sep, tail = sent.rpartition(":")
-                    claimed = handles(tail) if sep and handles(tail) else handles(sent)
+                    tail_h = claimed_handles(tail) if sep else []
+                    claimed = tail_h or claimed_handles(sent)
                 if not claimed:
                     continue
                 prior = []

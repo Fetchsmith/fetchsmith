@@ -1,3 +1,41 @@
+## Cycle 4292 -- A disclosure paragraph's BACK-REFERENCES are not its claims, and the fix for a false flag belongs in the checker
+
+`check-novelty-claims` flagged `trademark-search-scraper COMPETITORS.md:460` for claiming 21
+never-named handles while 2 of them were named earlier. Both flagged handles appear in that
+paragraph only inside a back-reference -- "the same exclusion **already applied twice above to**
+`crawlerbros/importyeti-scraper` and `ahmed_jasarevic/importyeti-scraper`" -- cited in order to
+justify excluding a THIRD handle, which is the one actually being claimed. The claim was true as
+written. **The durable rule: when a guard flags a paragraph, decide whether the PARAGRAPH or the
+GUARD is wrong before writing a correction.** Annotating a correct paragraph to silence a checker
+buys a clean exit code and leaves the false positive to burn a cycle of reading at every interval
+forever -- here, every 336 cycles. This fleet's sweep prose re-cites old handles constantly
+("already named above", "the same exclusion as", "see above"), so the pattern is structural, not
+a one-off.
+
+**The second, more transferable half: narrow a text heuristic against the whole corpus, not
+against the one case that motivated it.** The fix drops handles that follow a back-reference
+marker inside their own clause. Two drafts that read perfectly well in the motivating paragraph
+each blinded REAL claims elsewhere, and only a fleet-wide before/after diff showed it:
+
+  - Draft 1, clause = sentence split on `;`: dropped 12 handles across 5 claims, 2 claims lost
+    entirely. Worst case `google-news-scraper COMPETITORS.md:25`, where the claimed handles
+    follow "...far bigger than **any rival named above** -- `futurizerush/...` (119u), ..." -- a
+    generic COMPARISON whose subject is "any rival", not the handles after it. 5 real claims hidden.
+  - Draft 2, clause = `[;,]`: still swallowed 1 genuine first naming on `court-records-scraper
+    README.md:224`, where the marker sits inside the PREVIOUS rival's parenthetical and the next
+    rival trails it in the same comma-clause. Fixed by ending the aside at a `)` that closes a
+    paren opened BEFORE the marker (a paren the marker itself opens does not end it).
+  - Final: exactly 2 handles dropped fleet-wide, 0 claims lost, 0 gained, 4 ADVISORY lines intact.
+
+The tool that made this decidable is worth cloning by name: `bin/_nov4292_diff.py` imports the
+checker as a module, runs `scan()` twice -- once as shipped, once with the new helper
+monkeypatched back to the old one -- and prints the per-claim handle delta, so every single
+behaviour change can be hand-read in context instead of inferred from a summary count. A
+precision fix to any fleet checker should ship with this shape of diff, plus a direct re-test of
+the regression surface its own docstring names (here the pre-c3843 `sam-gov README.md:298`
+paragraph: still yields all 7 handles, so the defect class the guard exists for is still caught).
+**Counting is not verifying: "flag count went 1 -> 0" would have hidden 12 blinded handles.**
+
 ## Cycle 4288 -- Pick a varied_test ground-truth target by the VOLATILITY of the upstream window, not just by match density
 
 The c4284 method (compute ground truth from the upstream source before spending a billable run)
