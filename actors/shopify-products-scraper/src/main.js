@@ -478,16 +478,20 @@ const request = async (url, headers, proxyUrlOverride) => {
   }
   throw lastErr;
 };
-const fetchOnce = async (url, proxyUrlOverride) => {
-  try { return await request(url, { 'accept-language': '' }, proxyUrlOverride); }
-  catch (e) { return request(url, {}, proxyUrlOverride); } // a store that rejects the empty header still gets served, just without sale prices
+// `extraHeaders` (c4304) lets the detail routes reuse this whole escalation path while still
+// sending their own Accept (they need the rendered page / the `.js` JSON, not products.json).
+// The `accept-language: ''` suppression stays unconditional — it is about compare_at_price, which
+// matters on every route that returns variants.
+const fetchOnce = async (url, proxyUrlOverride, extraHeaders) => {
+  try { return await request(url, { 'accept-language': '', ...extraHeaders }, proxyUrlOverride); }
+  catch (e) { return request(url, { ...extraHeaders }, proxyUrlOverride); } // a store that rejects the empty header still gets served, just without sale prices
 };
-const http = async (url) => {
+const http = async (url, extraHeaders) => {
   const origin = new URL(url).origin;
   // Already confirmed this run that `origin` 403s a direct connection — skip straight to the
   // residential retries instead of paying for a doomed direct attempt on every subsequent page.
   const cached = !proxyInUse && residentialFallbackOrigins.has(origin);
-  let res = cached ? undefined : await fetchOnce(url);
+  let res = cached ? undefined : await fetchOnce(url, undefined, extraHeaders);
   // got-scraping doesn't throw on 4xx (see throwIfStorefrontError below), so a 403 shows up as a
   // normal response here, not an exception — safe to inspect res.statusCode directly. Only
   // self-heal the default/direct case; a buyer-configured proxy already gets its own "switch
@@ -500,7 +504,7 @@ const http = async (url) => {
     for (let i = 0; i < RESIDENTIAL_FALLBACK_ATTEMPTS; i += 1) {
       const residentialUrl = await freshResidentialUrl();
       if (!residentialUrl) break; // group truly unavailable this run — stop early, report what we have
-      res = await fetchOnce(url, residentialUrl);
+      res = await fetchOnce(url, residentialUrl, extraHeaders);
       if (res.statusCode !== 403) return res;
       if (i < RESIDENTIAL_FALLBACK_ATTEMPTS - 1) {
         log.warning(`${origin}: residential attempt ${i + 1}/${RESIDENTIAL_FALLBACK_ATTEMPTS} also 403'd — trying a fresh session.`);
@@ -509,7 +513,7 @@ const http = async (url) => {
     // Either every residential session also 403'd, or the group was unavailable this run and we
     // skipped the direct attempt above (`cached`) — either way `res` may still be undefined here
     // only in the skipped-direct-and-no-residential-at-all case. Get one real response to report.
-    if (res === undefined) res = await fetchOnce(url);
+    if (res === undefined) res = await fetchOnce(url, undefined, extraHeaders);
   }
   return res;
 };
@@ -844,12 +848,30 @@ async function enrichWithDetail(item, origin, handle) {
   // sequential and full-detail runs are the ones closest to the time budget, so the second
   // request costs no extra wall-clock this way. Settled (not all-or-nothing): a store that serves
   // one route but not the other still gets whatever it does serve.
+  // `http()` learns, on the products.json feed, which origins 403 a direct connection and
+  // escalates THOSE to the residential group for the rest of the run — but it records that in
+  // `residentialFallbackOrigins`, and enrichWithDetail calls `request()` directly (see the
+  // detailPageOk comment above), so before c4304 the detail routes never consulted it. Measured
+  // live c4304 on allbirds.com: the feed escalated to residential and delivered 250 products,
+  // then all 3 detail pages went out DIRECT and 403'd — so `detailLevel: "full"` returned
+  // seoTitle/seoDescription/ratingValue/reviewCount null for EVERY product of a bot-protected
+  // store, deterministically, while the buyer had explicitly selected (and, whenever the `.js`
+  // route happened to land, paid a productDetail event for) exactly those fields. Not a charging
+  // leak — the "nothing found, nothing charged" gate held — a silent value loss the charge check
+  // could never surface. Reuse the origin knowledge the run already has.
+  // Going through `http()` (not bare `request()`) is the whole point: it carries the 403 ->
+  // RESIDENTIAL escalation AND the 3-fresh-session retry loop. A single residential exit is NOT a
+  // reliable bypass (c3065 measured 1 of 3 one-shot residential calls still 403'ing on this very
+  // store), which is why c4304's first attempt here — one `freshResidentialUrl()` per detail
+  // request — still lost 2 of 3 products live on build 0.1.157. Reusing `http()` also means the
+  // origin only pays for one doomed direct attempt per run, not one per product, and that a store
+  // first discovered to be blocked BY a detail page escalates for everything after it too.
   const [pageRes, jsRes] = await Promise.allSettled([
     // `request()`'s default Accept header prefers application/json, and Shopify's product route
     // honors that and serves the raw product JSON instead of the rendered page — override it here
     // since the whole point of this request is the page's <head>/ld+json, not the JSON again.
-    request(`${origin}/products/${handle}`, { accept: 'text/html,application/xhtml+xml' }),
-    request(`${origin}/products/${handle}.js`, { accept: 'application/json' }),
+    http(`${origin}/products/${handle}`, { accept: 'text/html,application/xhtml+xml' }),
+    http(`${origin}/products/${handle}.js`, { accept: 'application/json' }),
   ]);
   if (pageRes.status === 'rejected') {
     log.warning(`${origin}/products/${handle}: detail fetch failed (${pageRes.reason.message}) — seoTitle/seoDescription/rating left null for this product.`);
