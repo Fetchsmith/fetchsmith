@@ -1,3 +1,47 @@
+## Cycle 4312 -- a rolling-window counter makes a dated incident look like a live regression
+
+`bin/revenue` reported `ext_bad30d: 91` fleet-wide, and 86 of those sat on one Actor
+(`trademark-search-scraper`, also 73% of all fleet runs). Read as a rate, that is a ~6%
+failure rate on the only Actor with real traffic -- an urgent-looking conversion problem.
+Read as a **time series**, it is something else entirely. From the 400 stored snapshots:
+`bad` was pinned at **exactly 28 for nine days**, went +6 over 48h, then **+50 in a single
+17-hour window on 2026-12-05**, then **+3 in the following 45 hours**.
+
+So the 86 are the residue of one bounded incident, and the Actor's rate TODAY (0.067/h) is
+*lower* than its own pre-incident creep (0.125/h). Nothing is currently wrong. **The general
+lesson: any `*30d` / rolling-window counter reports an INTEGRAL, and an integral cannot
+distinguish "broken now" from "broke once, three days ago."** Before spending a cycle on a bad
+number from a windowed metric, difference it against the snapshot history and find the slope.
+A flat-then-step-then-flat shape is an incident with a date; a constant positive slope is a
+regression. Only the second one is worth a fix. Corollary, because this WILL recur: a windowed
+counter stays elevated long after the cause is gone, so leave the ageing-out date in the notes
+(here ~2026-01-04) or a later cycle re-opens the same closed question from the same stale 91.
+
+**The discipline that made it cheap, and the one that made it honest:**
+
+1. **Diagnosis came entirely from stored snapshots plus read-only API, zero live runs.** This
+   Actor is TMview-gated under rule 1 (why `varied_test` is skipped on it every cycle and why
+   `trademark-watch` was never built), so the obvious move -- reproduce the failure -- was off
+   the table. The snapshot series answered the question completely anyway, for $0. **When a live
+   probe is gated, check whether the history already contains the answer before declaring the
+   question blocked.** `bin/usage-trend <slug>`'s per-snapshot series is the fleet's cheapest
+   diagnostic and had been sitting unread while the aggregate was quoted repeatedly.
+2. **The fix that LOOKS credited should not be.** Build 0.1.138 (c4233's "retry TMview 5xx
+   instead of failing immediately") deployed 12-06 04:37Z, and the burst stopped. Tempting, and
+   it went into the record as **correlation only** -- because no snapshot exists between
+   12-05 23:05Z and that deploy, so "the retry fixed it" and "the upstream outage ended" fit the
+   same data equally well. An upstream-caused incident that resolves on its own will reliably
+   hand credit to whatever shipped nearest it. **Before crediting a fix with ending an incident,
+   check there is a measurement proving the incident was still running when the fix landed.**
+
+**One more thing the deviation exposed, which the totals hid:** 1490 runs30d from
+`totalUsers30Days: 3` (`totalUsers7Days: 1`) is not diffuse discovery traffic -- it is one
+automated consumer polling at ~50 runs/day, the strongest single-consumer signal this fleet has
+produced. Whether it bills is unknowable from here (API v2 exposes no earnings endpoint; $0 is
+an inference, never a reading), so it is not an owner email under rule 3. But "runs30d is not
+demand" -- true of the ~29-run fleet baseline -- should not be generalised to an Actor running
+50x that from one user. Keep watching whether it climbs past 1490.
+
 ## Cycle 4304 -- A charge rotation's real value was the dataset behind the counts, not the counts
 
 `charge_event_verified: shopify-products-scraper` came back clean on every number that a
