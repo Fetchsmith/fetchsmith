@@ -1027,12 +1027,18 @@ function normalizeSub(r, category) {
 let pushed = 0;
 let beforePush = 0;
 const isPPE = Actor.getChargingManager().getPricingInfo().isPayPerEvent;
+// Set on either the refused-charge branch (budget already exhausted, this push never happened)
+// or the just-became-exhausted branch (this push happened, no more will) -- RUN_SUMMARY below
+// needs to tell "stopped on the buyer's own charge/budget limit" apart from "stopped on
+// maxResults", which `keepGoing` alone cannot (google-news-scraper fleet shape, c4302/c4303).
+let chargeLimitHit = false;
 async function pushResult(item) {
     if (isPPE) {
         const r = await Actor.charge({ eventName: 'result', count: 1 });
-        if (r.chargedCount === 0) return false;
+        if (r.chargedCount === 0) { chargeLimitHit = true; return false; }
         await Actor.pushData(item); pushed += 1;
-        return !r.eventChargeLimitReached && pushed < maxResults;
+        if (r.eventChargeLimitReached) { chargeLimitHit = true; return false; }
+        return pushed < maxResults;
     }
     await Actor.pushData(item); pushed += 1;
     return pushed < maxResults;
@@ -1087,9 +1093,16 @@ const erroredCategories = [];
 // also silently truncates a SUCCESSFUL run (9 pushed of a requested 150, statusMessage absent
 // entirely, because `pushed >= maxResults` was the only depth-related cause tracked).
 const pageCapTruncated = [];
+// Categories whose turn never came because an earlier category already exhausted maxResults /
+// the charge limit / the time budget -- RUN_SUMMARY accounting only, same shape as
+// google-news-scraper's feedsSkipped (c3928 fleet precedent for "the clock/cap ran out before
+// every requested unit was even attempted", distinct from erroredCategories/pageCapTruncated,
+// which were attempted and then truncated).
+const attemptedCategories = new Set();
 
 for (const category of categories) {
     if (!keepGoing || pushed >= maxResults || timeBudgetExceeded) break;
+    attemptedCategories.add(category);
     const { codes, kind } = CATEGORIES[category];
     const fields = isSubaward ? SUB_FIELDS : [...BASE_FIELDS, ...KIND_FIELDS[kind]];
     const sort = isSubaward ? SUB_SORTS[sortBy] : SORTS[sortBy][kind];
@@ -1335,6 +1348,91 @@ if (!watchMode) {
 }
 
 log.info(`Done. Scanned ${scanned} ${isSubaward ? 'sub-awards' : 'awards'}, pushed ${pushed}.`);
+
+// RUN_SUMMARY: this run's completeness and its causes, in a form a buyer's pipeline can branch on
+// without parsing the prose status message. Fetch with
+//   GET /v2/actor-runs/<runId>/key-value-store/records/RUN_SUMMARY
+// Ported cycle 4303 (NEW c4288a, port 3 of 4) from the pattern in google-news-scraper /
+// google-play-reviews-scraper, mapped onto this Actor's own already-computed causes rather than
+// copied verbatim.
+//
+// What counts as incomplete: only causes that cost the buyer rows they asked for and could not
+// have predicted from their own input.
+//   NOT incomplete, on purpose:
+//   - pushed === 0 with no cause below   USAspending genuinely has no match for these filters;
+//                                         "zero rows" is a real answer, not a scrape failure.
+//   - watchSkipped / baselineTruncated   watch-mode bookkeeping already surfaced on its own
+//                                         (truncationNote()/blindNote()); not a cause of THIS
+//                                         run returning fewer rows than it could.
+//   - erroredCategories / pageCapTruncated themselves are the causes (named below); the ALWAYS
+//     arrays exist so a pipeline can see exactly which categories, not just that some did.
+const maxResultsReached = pushed >= maxResults;
+const seedCapReached = watchMode && seeding && watchSeen.size >= SEED_CAP;
+const sourceErrored = erroredCategories.length > 0;
+const depthCapped = pageCapTruncated.length > 0;
+const complete = !maxResultsReached && !chargeLimitHit && !timeBudgetExceeded
+    && !seedCapReached && !sourceErrored && !depthCapped;
+// Enum values are the fleet's own names where one already exists for the same cause (measured
+// fresh this cycle: 'max-results'/'time-budget'/'charge-limit'/'seed-cap'/'source-error' are all
+// reused verbatim from google-play-reviews-scraper's port). 'depth-cap' is reused from that same
+// port rather than trademark-search-scraper's 'page-depth-limit': `maxPagesPerCategory` is a
+// BUYER-set per-category fetch-depth knob (same shape as that Actor's `maxReviewsPerApp`), not an
+// upstream-imposed wall like TMview's page-depth ceiling -- the semantics, not just the name,
+// decide which fleet enum to reuse.
+const incompleteReason = complete
+    ? null
+    : maxResultsReached ? 'max-results'
+        : timeBudgetExceeded ? 'time-budget'
+            : chargeLimitHit ? 'charge-limit'
+                : seedCapReached ? 'seed-cap'
+                    : sourceErrored ? 'source-error'
+                        : 'depth-cap';
+// Several causes can be true at once (e.g. one category errors while another hits its page cap
+// in the same run) -- spell out every cause that actually fired rather than making a pipeline
+// re-derive them from the booleans below.
+const incompleteDetails = [];
+if (maxResultsReached) incompleteDetails.push(`reached the maxResults cap of ${maxResults}${maxResultsAtCeiling ? ` (this Actor's ceiling -- split the request across runs)` : ''}`);
+if (timeBudgetExceeded) incompleteDetails.push('ran out of run-timeout budget before finishing every category/page');
+if (chargeLimitHit) incompleteDetails.push("reached the run's pay-per-event charge limit");
+if (seedCapReached) incompleteDetails.push(`the watch baseline hit the ${SEED_CAP}-record seed cap`);
+if (sourceErrored) incompleteDetails.push(`the USAspending API kept failing for: ${erroredCategories.join(', ')}`);
+if (depthCapped) incompleteDetails.push(`hit the maxPagesPerCategory cap (${maxPagesPerCategory}) in: ${pageCapTruncated.join(', ')}${maxPagesAtCeiling ? ' (already at this Actor\'s maximum of 200)' : ''}`);
+const categoriesSkipped = categories.length - attemptedCategories.size;
+if (categoriesSkipped > 0) incompleteDetails.push(`${categoriesSkipped} of ${categories.length} categor${categories.length > 1 ? 'y(ies)' : 'y'} never attempted before the run stopped`);
+await Actor.setValue('RUN_SUMMARY', {
+    delivered: pushed,
+    scanned,
+    awardLevel: isSubaward ? 'subaward' : 'prime',
+    maxResults,
+    maxResultsAtCeiling,
+    maxPagesPerCategory,
+    maxPagesAtCeiling,
+    complete,
+    incompleteReason,
+    incompleteDetail: incompleteDetails.length ? incompleteDetails.join('; ') : null,
+    // The stop flags behind `incompleteReason`, kept as individual booleans so a pipeline can
+    // tell a cap stop from a clock stop without string-matching the enum.
+    maxResultsReached,
+    chargeLimitHit,
+    timeBudgetExceeded,
+    seedCapReached,
+    // Category accounting.
+    categoriesRequested: categories.length,
+    categoriesAttempted: attemptedCategories.size,
+    categoriesSkipped,
+    // ALWAYS arrays ([] when nothing to report), so a pipeline needs no presence check.
+    erroredCategories,
+    pageCapTruncated,
+    // Watch-mode accounting, null when this run is not in watch mode (same convention as the
+    // existing webhookUrl payload below).
+    watchLabel: watchMode ? watchLabel : null,
+    watchSeeding: watchMode ? seeding : null,
+    watchNewCount: watchMode && !seeding ? pushed - changedCount : null,
+    watchChangedCount: watchMode && !seeding ? changedCount : null,
+    baselineTruncated: watchMode ? baselineTruncated : null,
+    baselineTruncatedTotal: watchMode ? baselineTruncatedTotal : null,
+    watchChangeBlindFilters: watchMode ? watchChangeBlindFilters : null,
+});
 
 // Built here, above the webhook block, rather than at the Actor.fail() call below it (c3928 shape,
 // ported from federal-register-scraper c3932): failing has to stay the LAST statement (h287 --

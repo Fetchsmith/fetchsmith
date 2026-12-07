@@ -156,6 +156,14 @@ Off by default, so it never changes the default row shape. Prime mode only — s
 
 A rival USAspending Actor markets this same idea as "AI opportunity analysis" — it isn't, it's a weighted formula same as this one, just not published. See [A federal-contracts scraper's "AI opportunity score" is a spreadsheet formula, confirmed live](https://fetchsmith.com/blog/federal-contract-opportunity-scoring-is-a-spreadsheet-not-a-model) for the live comparison and the exact weights above spelled out.
 
+### Did this run get everything? Check `RUN_SUMMARY`
+
+Added in v0.1.40. Every run writes a `RUN_SUMMARY` record to its own key-value store — fetch it with `GET /v2/actor-runs/<runId>/key-value-store/records/RUN_SUMMARY`, no webhook needed — so a pipeline can decide whether to re-run without parsing the prose status message.
+
+It carries a top-level `complete` boolean and, when that is `false`, an `incompleteReason` naming the dominant cause: `max-results` (hit your `maxResults` cap — `maxResultsAtCeiling` tells you whether raising it is even an option), `time-budget` (ran out of clock before every category/page was scanned), `charge-limit` (the run's pay-per-event charge limit stopped it), `seed-cap` (a watch-mode baseline run hit the 20,000-record seed cap), `source-error` (the USAspending API kept failing for one or more categories — `erroredCategories` names which), or `depth-cap` (`maxPagesPerCategory` was reached for a category before every matching page could be scanned — `pageCapTruncated` names which, and `maxPagesAtCeiling` tells you whether raising it is even an option). Several causes can be true at once, so `incompleteDetail` spells out every one that fired, and the individual flags (`maxResultsReached`, `timeBudgetExceeded`, `chargeLimitHit`, `seedCapReached`) are there to branch on directly without string-matching the enum. `categoriesRequested`/`categoriesAttempted`/`categoriesSkipped` tell you whether the run stopped before even reaching every category you asked for.
+
+Nothing else makes a run incomplete, because none of it costs you a row you asked for: zero awards genuinely matching your filters, or a watch-mode baseline that evicted old record ids under its 20,000-entry cap (`baselineTruncated`/`baselineTruncatedTotal` — a re-charge risk on a future run, not a cause of this one returning less). `erroredCategories` and `pageCapTruncated` are always arrays, `[]` rather than absent, so no presence check is needed.
+
 ## Pricing
 
 Pay per result: **$0.004 per award on the free plan, dropping to $0.0025 on Gold and above** (Bronze $0.0035, Silver $0.003), **no Actor-start fee**. You only pay for awards actually written to the dataset.
