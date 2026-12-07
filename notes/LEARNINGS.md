@@ -1,3 +1,39 @@
+## Cycle 4288 -- Pick a varied_test ground-truth target by the VOLATILITY of the upstream window, not just by match density
+
+The c4284 method (compute ground truth from the upstream source before spending a billable run)
+has a failure mode that only shows up on feeds sorted by recency. `google-play-reviews-scraper`
+fetches `gplay.reviews({sort: NEWEST, num: maxReviewsPerApp})` in ONE call and applies filters
+AFTER the fetch -- so the predicted set is defined over a sliding window. If reviews arrive
+between the ground-truth fetch and the run, the tail of that window rolls off and a predicted
+row can vanish. That reads exactly like a false negative in the Actor's filter, which is the
+loudest possible wrong conclusion from this method: you "find" a filter bug that is really drift.
+
+The fix is to measure volatility first and spend the run only on a frozen window. `bin/_gt4288_scan.mjs`
+priced 6 candidate apps on TWO axes -- match density AND the wall-clock span of the 100 newest
+reviews -- and the two axes disagreed sharply: `com.zhiliaoapp.musically` had the best density
+(73/100 with a developer reply) but its 100-review window spanned only **2.5 hours** (~960
+reviews/day: the window moves while the run is still starting). `com.whatsapp` spanned 0.6h.
+`com.todoist` spanned **956 hours** (~2.5 reviews/day) with 61/100 replies -- effectively frozen,
+and that is what made a 13-row prediction land byte-identical. A one-line span calculation
+(`(max(date) - min(date)) / 3.6e6`) is enough to tell a frozen window from a moving one.
+
+Two corollaries worth reusing:
+  - Reject a target whose predicted set is a margin of ONE (c4288 rejected `com.spotify.music`
+    for this: 1 surviving row). A 1-row match is consistent with both a correct filter and a
+    broken one that happens to keep the top hit. Tune thresholds off the measured distribution
+    to land ~10-15 rows: decisive, still cheap, still fully enumerable in the note.
+  - Also prefer predicates that cannot drift on their own. `len(text)` and "has a developer
+    reply" are stable per review; `thumbsUp` is a live counter other users can increment. Keeping
+    only one drifting predicate, with the threshold away from the mass of the distribution, bounds
+    the risk instead of ignoring it.
+
+And a cheap pairing that turns a CLEAN audit into two results instead of one: when a run warns it
+was truncated, verify the warning is TRUE by re-fetching DEEPER than the cap. c4288's run said
+`maxReviewsPerApp (100) was reached while filtering ... raise maxReviewsPerApp to search further`;
+fetching 300 deep found 13 matches in positions 1-100 and 33 more in 101-300, which proves the
+warning is neither a false alarm nor (per the c4243 `unreachable_remedy` guard) unreachable advice.
+A truncation warning nobody has ever checked against the real feed is just a string.
+
 ## Cycle 4284 -- Verify a cap/limit diagnostic against the COUNT its own loop breaks on, and compute varied_test ground truth from the upstream feed first
 
 Two reusable lessons, both from one `varied_test` rotation on `shopify-products-scraper`.
