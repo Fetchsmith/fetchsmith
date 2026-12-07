@@ -6,6 +6,43 @@ Two method notes for the retire-a-settled-block family, both learned the same cy
 - **An already-dangling intra-file pointer argues FOR retiring a block, not against it.** `CLOSED c4028`/`CLOSED c4048` each said "see the `CLOSED cNNNN` block at the top of this file", but `grep -n` found exactly one hit per id -- the referenced tops were retired in an earlier lap, so the surviving prose pointed at nothing.
 - **Resolve every OUTBOUND item name individually; that is the one way this lever silently drops an open item.** `CLOSED c4013` ends "`NEW c4008b` ... remains open, unattempted" -- which is superseded by a `CLOSED c4042` block (a decided NO) that survives the removal. Guard both directions: assert the retired ids are GONE *and* that each outbound name still appears its exact expected number of times. The reverse case is why `NEW c3788 CLOSED c3790` was skipped: a live inbound pointer from the OPEN item `NEW c3816a`.
 
+## Cycle 4280 -- a settled-closure guard that disagrees with you is data, not an obstacle; and "settled" is not the same as "safe to move"
+
+The 20th lap of the `NEW c4160a` queue.md harvest took 11,104B across 10 blocks (the largest yet).
+Two guards fired mid-run and the handling of them is the transferable lesson, because the wrong
+move was cheap and available both times.
+
+- **Never adjust a size/count guard to match what the script just observed -- re-measure the
+  block and find out WHY they differ first.** The ranker (`bin/_rank4280q.py`) prints the RAW
+  line span; transcribing that as the non-blank count made the dry run assert-fail on
+  `CLOSED c4033` (expected 12, found 11 -- its last line is blank). Pasting in `11` would have
+  "worked" and silently discarded the only cross-check that the block being cut is the block
+  that was measured. Same with the survival guard firing on `c4042` (expected 1, found 2): the
+  re-grep showed both hits legitimately survive (its own head + an unrelated c4052 conclusion
+  line), i.e. the *expectation* was the guess, not the file.
+- **Derive survival counts from the PRISTINE file, not from intuition.** Once the pointer guard
+  proves no surviving id lives inside a retired block, every surviving id must come through the
+  removal with its hit count UNCHANGED. That makes the whole `SURVIVE` map mechanically
+  checkable instead of a list of hopes, and it turns a guard failure into a real signal.
+- **A standing "do NOT re-open" guard stays in the live file even when it is settled and `[x]`.**
+  Retiring one is how this lever would CAUSE a re-spend rather than prevent one: the guard's
+  entire job is to be readable by a future cycle that is about to redo closed work.
+  `DECIDED c3081` and `CLOSED c3780` were skipped on exactly this ground, despite both being
+  larger than half the blocks that were taken.
+- **An OPEN item actively working the same programme is an inbound dependency even with no
+  explicit pointer.** `CLOSED c3953` (the webhook-outcome fleet port) greps "clean enough", but
+  L59's open `NEW c4266a` is mid-sweep over that very port and that block carries the
+  "read before any similar fleet port" recipe. Live programme, not residue -- skipped.
+- **Blocks whose ids interlock must be retired TOGETHER or not at all.** `c4030a` had one hit
+  inside `CLOSED c4030` and one as `CLOSED c4033`'s own head; taking either block alone leaves
+  a dangling half. Pair them and assert the pairing.
+- **This lever's top tier is now exhausted, which changes what the next doc-size cycle should
+  do.** Every remaining `[x]` block above 1,500B is either floor-3-protected (a recent cycle
+  report) or on a documented skip list. 73% of the floor is now 70 OPEN items vs a target of 40,
+  so the next real lever is STANDING RULE 9 (fewer open items), not another span cut. Rotation
+  was deliberately left to the following cycle because it is RENEWABLE -- new cycle blocks age
+  into the pool every cycle -- whereas the harvest window was closing.
+
 ## Cycle 4264 -- exact-equality on a quantity your own source comment calls "drifting" is a false-alarm generator, and a two-outcome verdict makes it a dangerous one
 
 `bin/vocab-screen` reported `grants-gov-scraper` **STALE** on cycles 4263 and 4264. The whole
