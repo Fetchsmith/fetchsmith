@@ -104,7 +104,7 @@ const maxResults = Math.min(Number(input.maxResults ?? 500), 20000);
 const minScore = input.minScore != null ? Number(input.minScore) : null;
 const maxScore = input.maxScore != null ? Number(input.maxScore) : null;
 if (minScore != null && maxScore != null && minScore > maxScore) {
-  throw new Error(`"minScore" (${minScore}) is greater than "maxScore" (${maxScore}) — no review can ever match. Swap them.`);
+  await Actor.fail(clampStatusMessage(`"minScore" (${minScore}) is greater than "maxScore" (${maxScore}) — no review can ever match. Swap them.`));
 }
 const keyword = String(input.keyword ?? '').normalize('NFC').trim().toLowerCase() || null;
 const keywords = (input.keywords ?? []).map((s) => String(s).normalize('NFC').trim().toLowerCase()).filter(Boolean);
@@ -126,21 +126,21 @@ const minReviewLength = input.minReviewLength != null ? Number(input.minReviewLe
 // uk-find-a-tender-scraper's parseBound already guard, and which both name `sinceDate` here as
 // the exemplar. Validity-based rather than a YYYY-MM-DD regex on purpose: the schema documents
 // the wider "ISO 8601" contract, so `2026-01-01T12:00:00Z` must keep working.
-function parseDateBound(raw, fieldName) {
+async function parseDateBound(raw, fieldName) {
   const s = String(raw ?? '').trim();
   if (!s) return null;
   const d = new Date(s);
   if (Number.isNaN(d.getTime())) {
-    throw new Error(`"${fieldName}" is not a parseable date (got ${JSON.stringify(raw)}). Use ISO 8601, e.g. "2026-01-01". An unparseable value here used to be ignored silently, matching every review regardless of this filter.`);
+    await Actor.fail(clampStatusMessage(`"${fieldName}" is not a parseable date (got ${JSON.stringify(raw)}). Use ISO 8601, e.g. "2026-01-01". An unparseable value here used to be ignored silently, matching every review regardless of this filter.`));
   }
   return d;
 }
-const sinceDate = parseDateBound(input.sinceDate, 'sinceDate');
-const untilDate = parseDateBound(input.untilDate, 'untilDate');
+const sinceDate = await parseDateBound(input.sinceDate, 'sinceDate');
+const untilDate = await parseDateBound(input.untilDate, 'untilDate');
 // Symmetric with the minScore/maxScore guard above: an inverted window can never match a review,
 // and without this it is an indistinguishable silent-zero-rows run.
 if (sinceDate && untilDate && sinceDate > untilDate) {
-  throw new Error(`"sinceDate" (${input.sinceDate}) is after "untilDate" (${input.untilDate}) — the window is empty, so no review can ever match. Swap them.`);
+  await Actor.fail(clampStatusMessage(`"sinceDate" (${input.sinceDate}) is after "untilDate" (${input.untilDate}) — the window is empty, so no review can ever match. Swap them.`));
 }
 const watchLabel = String(input.watchLabel ?? '').trim();
 // Watch-mode change events. "new" is the original behaviour (a review id never delivered under
@@ -194,7 +194,7 @@ if (!reachableStars.length) {
   if (maxScore != null) parts.push(`"maxScore" (${maxScore})`);
   if (ratingFilter.length) parts.push(`"ratingFilter" ([${ratingFilter.join(', ')}])`);
   const offRange = ratingFilter.filter((n) => !STAR_RATINGS.includes(n));
-  throw new Error(
+  await Actor.fail(clampStatusMessage(
     `${parts.join(' + ')} ${parts.length > 1 ? 'leave' : 'leaves'} no reachable star rating — Google Play reviews only carry 1-5 stars, `
     + 'so no review can ever match this combination and every run would fetch its whole '
     + `maxReviewsPerApp budget and return 0 reviews.${
@@ -202,7 +202,7 @@ if (!reachableStars.length) {
         ? ` "ratingFilter" contains only values outside 1-5 (${offRange.join(', ')}); use whole star ratings.`
         : ' "ratingFilter" is applied ON TOP OF minScore/maxScore (an AND, not an override), so the two must overlap — drop one of them, or widen the range to include a value in the list.'
     }`,
-  );
+  ));
 }
 
 const topStarExcluded = !ratingAllowed(5);
@@ -1029,9 +1029,9 @@ if (webhookUrl) {
     actorRunId: env.actorRunId ?? null,
     defaultDatasetId: env.defaultDatasetId ?? null,
     finishedAt: new Date().toISOString(),
-    // This Actor's only Actor.fail() site (the watch-lock guard, well above this point) exits
-    // before the webhook block is ever reached, so a run that ends FAILED never POSTs at all --
-    // failed/errorMessage are structurally always false/null on every body this Actor sends.
+    // Every Actor.fail() site (input validation and the watch-lock guard, all well above this
+    // point) exits before the webhook block is ever reached, so a run that ends FAILED never
+    // POSTs at all -- failed/errorMessage are structurally always false/null on every body sent.
     failed: false,
     errorMessage: null,
     statusMessage: lastStatusMessage,
