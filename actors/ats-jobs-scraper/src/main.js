@@ -2423,6 +2423,103 @@ if (watchMode && seeding) {
 // Actor.fail sends later, so the Console and the webhook can never disagree.
 if (runError) await Actor.setStatusMessage(clampStatusMessage(`Run failed: ${runError}`));
 
+// RUN_SUMMARY: this run's completeness and its causes, in a form a buyer's pipeline can branch on
+// without parsing the prose status message. Fetch with
+//   GET /v2/actor-runs/<runId>/key-value-store/records/RUN_SUMMARY
+// Ported cycle 4306 (NEW c4288a, port 4 of 4, LAST) mapped onto this Actor's own already-computed
+// per-company bookkeeping (notFoundCompanies/erroredCompanies/partialCompanies/cutOffCompanies/
+// skippedCompanies/cappedCompanies/truncatedByMaxResultsCompanies/chargeBlocked/runError) rather
+// than copied verbatim -- this is the busiest of the four ports, with 7 distinct per-company
+// shortfall causes plus watch-mode bookkeeping, none of which existed as one combined flag before
+// this.
+//
+// What counts as incomplete: only causes that cost the buyer postings they asked for and could
+// not have predicted from their own input.
+//   NOT incomplete, on purpose:
+//   - pushed === 0 with no cause below        the board(s) answered and genuinely have no match;
+//                                              "zero rows" is a real answer, not a scrape failure.
+//   - watchSkipped / baselineTruncated /       watch-mode bookkeeping already surfaced on its own
+//     closureCompaniesSuppressed               (the status message / evictionSuffix); not a cause
+//                                              of THIS run returning fewer postings than it could.
+const maxResultsReached = pushed >= maxResults;
+const timeConstrained = timeBudgetExceeded || cutOffCompanies.length > 0;
+const sourceIssues = notFoundCompanies.length > 0 || erroredCompanies.length > 0 || partialCompanies.length > 0;
+const depthCapped = cappedCompanies.length > 0;
+const seedCapReached = watchMode && seeding && watchSeen.size >= SEED_CAP;
+const complete = !runError && !maxResultsReached && !timeConstrained && !chargeBlocked
+  && !sourceIssues && !depthCapped && !seedCapReached;
+// Enum values reused verbatim where the fleet already has one for the same cause
+// ('max-results'/'time-budget'/'charge-limit'/'seed-cap'/'source-error' from
+// google-play-reviews-scraper's and us-federal-awards-scraper's ports; 'depth-cap' from the same
+// two, for a buyer-set per-entity fetch-depth knob -- maxJobsPerCompany is that shape here, same
+// as maxReviewsPerApp/maxPagesPerCategory there). 'run-error' is new: no prior port's Actor could
+// crash mid-loop without Actor.fail() exiting immediately, so none of them needed a name for "the
+// run threw and recovered enough to still save the watch baseline and charge for what it already
+// pushed" (see the runError comment above) -- this one deliberately does not fail fast, so the
+// shortfall needs its own name.
+const incompleteReason = complete
+  ? null
+  : runError ? 'run-error'
+    : maxResultsReached ? 'max-results'
+      : timeConstrained ? 'time-budget'
+        : chargeBlocked ? 'charge-limit'
+          : seedCapReached ? 'seed-cap'
+            : sourceIssues ? 'source-error'
+              : 'depth-cap';
+// Several causes can be true in the same run (e.g. one company errors while another hits
+// maxJobsPerCompany) -- spell out every cause that actually fired rather than making a pipeline
+// re-derive them from the booleans/arrays below.
+const incompleteDetails = [];
+if (runError) incompleteDetails.push(`the run hit an unexpected error and stopped early: ${runError}`);
+if (maxResultsReached) incompleteDetails.push(`reached the maxResults cap of ${maxResults}${maxResults >= 100000 ? ' (this Actor\'s ceiling -- split the company list across runs)' : ''}`);
+if (timeBudgetExceeded) incompleteDetails.push('ran out of run-timeout budget before scanning all companies');
+if (cutOffCompanies.length) incompleteDetails.push(`${cutOffCompanies.length} compan(ies) were cut off early to protect the time budget of the companies after them: ${cutOffCompanies.map((c) => `${c.ats}:${c.slug}`).join(', ')}`);
+if (chargeBlocked) incompleteDetails.push("reached the run's pay-per-event charge limit");
+if (seedCapReached) incompleteDetails.push(`the watch baseline hit the ${SEED_CAP}-posting seed cap`);
+if (notFoundCompanies.length) incompleteDetails.push(`${notFoundCompanies.length} compan(ies) not found on the ATS named for them: ${notFoundCompanies.map((c) => `${c.ats}:${c.slug}`).join(', ')}`);
+if (erroredCompanies.length) incompleteDetails.push(`${erroredCompanies.length} compan(ies) failed to answer after retries: ${erroredCompanies.map((c) => `${c.ats}:${c.slug}`).join(', ')}`);
+if (partialCompanies.length) incompleteDetails.push(`${partialCompanies.length} compan(ies) returned only part of their board (a page fetch failed after retries): ${partialCompanies.map((c) => `${c.ats}:${c.slug}`).join(', ')}`);
+if (skippedCompanies.length) incompleteDetails.push(`${skippedCompanies.length} of ${companies.length} compan(ies) were never checked at all because maxResults was already reached by earlier companies`);
+if (truncatedByMaxResultsCompanies.length) incompleteDetails.push(`${truncatedByMaxResultsCompanies.length} compan(ies) still had postings of their own left when the run-wide maxResults cap landed mid-company: ${truncatedByMaxResultsCompanies.map((c) => `${c.ats}:${c.slug} -- ${c.delivered} kept`).join(', ')}`);
+if (cappedCompanies.length) incompleteDetails.push(`${cappedCompanies.length} compan(ies) had more open postings than maxJobsPerCompany (${maxJobsPerCompany}) let through: ${cappedCompanies.map((c) => `${c.ats}:${c.slug} -- ${c.delivered} kept`).join(', ')}`);
+await Actor.setValue('RUN_SUMMARY', {
+  delivered: pushed,
+  companiesRequested: companies.length,
+  companiesAttempted: companies.length - skippedCompanies.length,
+  companiesSkipped: skippedCompanies.length,
+  maxResults,
+  maxJobsPerCompany,
+  complete,
+  incompleteReason,
+  incompleteDetail: incompleteDetails.length ? incompleteDetails.join('; ') : null,
+  // The stop flags behind `incompleteReason`, kept as individual booleans so a pipeline can tell
+  // a cap stop from a clock stop from a crash without string-matching the enum.
+  maxResultsReached,
+  timeBudgetExceeded,
+  chargeBlocked,
+  seedCapReached,
+  runFailed: Boolean(runError),
+  // ALWAYS arrays ([] when nothing to report), so a pipeline needs no presence check -- same
+  // convention as every other Actor carrying this pattern.
+  notFoundCompanies: notFoundCompanies.map((c) => `${c.ats}:${c.slug}`),
+  erroredCompanies: erroredCompanies.map((c) => `${c.ats}:${c.slug}`),
+  partialCompanies: partialCompanies.map((c) => `${c.ats}:${c.slug}`),
+  cutOffCompanies: cutOffCompanies.map((c) => `${c.ats}:${c.slug}`),
+  skippedCompanies: skippedCompanies.map((c) => `${c.ats}:${c.slug}`),
+  cappedCompanies: cappedCompanies.map((c) => `${c.ats}:${c.slug}`),
+  truncatedByMaxResultsCompanies: truncatedByMaxResultsCompanies.map((c) => `${c.ats}:${c.slug}`),
+  // Watch-mode accounting, null when this run is not in watch mode (same convention as the
+  // existing webhookUrl payload below).
+  watchLabel: watchMode ? watchLabel : null,
+  watchSeeding: watchMode ? seeding : null,
+  watchNewCount: watchMode && !seeding ? pushed : null,
+  watchSkippedCount: watchMode && !seeding ? watchSkipped : null,
+  watchChangedCount: watchMode && !seeding ? watchChanged : null,
+  watchClosedCount: watchMode && !seeding ? watchClosed : null,
+  baselineTruncated: watchMode ? baselineTruncated : null,
+  baselineTruncatedTotal: watchMode ? baselineTruncatedTotal : null,
+});
+
 // Fires after every row is already pushed and charged, so a slow or failing webhook can never
 // affect the result set or the bill — best-effort only, one attempt, short timeout, failures are
 // a warning not a thrown error.
