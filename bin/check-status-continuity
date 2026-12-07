@@ -81,6 +81,48 @@ def completed_cycles():
     return set(int(n) for n in re.findall(r"cycle=(\d+) rc=0", text))
 
 
+SLOT_CLAIM_RE = re.compile(r"(\d{3,5})\s*%\s*3\s*==\s*(\d)")
+
+
+def slot_claim_violations(path):
+    """Blocks whose self-declared slot-type arithmetic (`N % 3 == X`) is WRONG.
+
+    Added cycle 4308, from the c4303 finding handed to a QUALITY cycle: c4302's own
+    header line claimed `4302 % 3 == 2` (a normal slot) when the real value is 0 --
+    a QUALITY/GROWTH slot, so that cycle silently spent a quality slot on build work.
+    CLAUDE.md's "every 3rd cycle is a QUALITY/GROWTH cycle" rule is implemented ONLY
+    by this hand-written line, so a slip in it changes what the cycle does, and no
+    other checker reads it.
+
+    Only a claim whose left-hand number equals the block's OWN cycle number counts --
+    a block quoting another cycle's (possibly wrong) claim, which is exactly what
+    c4303's corrective note does, must not be flagged as its own error.
+
+    Two shapes are deliberately NOT claims and are skipped (both found live while
+    writing this, by a first-draft scan that false-positived on them):
+      * a CONDITIONAL handoff -- "**if** `4287 % 3 == 0` run it" (c4285 wrote exactly
+        this to its successor); the `== 0` is a branch, not an assertion;
+      * a cross-cycle quote, handled by the own-cycle rule above.
+    """
+    with open(path) as f:
+        text = f.read()
+    marks = [(m.start(), int(m.group(1) or m.group(2))) for m in HEADER_RE.finditer(text)]
+    out = []
+    for i, (pos, cyc) in enumerate(marks):
+        end = marks[i + 1][0] if i + 1 < len(marks) else len(text)
+        lineno = text.count("\n", 0, pos) + 1
+        for m in SLOT_CLAIM_RE.finditer(text[pos:end]):
+            if int(m.group(1)) != cyc:
+                continue
+            lead = text[pos:end][max(0, m.start() - 12):m.start()].lower()
+            if re.search(r"\bif\b[^a-z0-9]*$", lead):
+                continue
+            claimed = int(m.group(2))
+            if claimed != cyc % 3:
+                out.append((lineno, cyc, claimed, cyc % 3))
+    return out
+
+
 def order_violations(seq):
     """Pairs of ADJACENT blocks that are not strictly descending (newest-first)."""
     return [
@@ -146,6 +188,27 @@ def main():
         print("newest is a judgement call. See queue `NEW c3388` (c3387's appended-to-bottom block).")
     else:
         print("ORDER OK -- STATUS.md block headers are strictly descending (newest first).")
+
+    # SLOT-TYPE half (cycle 4308). Only a mismatch in the NEWEST block fails the check:
+    # that one is still fixable in the cycle that wrote it, while older blocks are a
+    # historical record this project does not rewrite (and c4303 already annotated the
+    # one consequential slip in prose rather than editing c4302's line).
+    slots = slot_claim_violations(STATUS)
+    newest = max(live)
+    if slots:
+        print(f"\nSLOT-TYPE ARITHMETIC -- {len(slots)} block(s) in state/STATUS.md declare a"
+              " `N % 3 == X` that is WRONG:")
+        for lineno, cyc, claimed, real in slots:
+            tag = "FIX NOW (newest block)" if cyc == newest else "historical, report-only"
+            kind = {0: "QUALITY/GROWTH", 1: "normal/build", 2: "normal/build"}
+            print(f"  line {lineno} cycle {cyc}: claims {claimed} ({kind[claimed]}), actual"
+                  f" {real} ({kind[real]})  -- {tag}")
+            if cyc == newest:
+                bad = True
+        print("Consequence: CLAUDE.md's every-3rd-cycle QUALITY rule is implemented only by this")
+        print("line, so claiming 1/2 when the value is 0 spends a quality slot on build work.")
+    else:
+        print("SLOT TYPES OK -- every block's own `N % 3 == X` claim is arithmetically correct.")
     sys.exit(1 if bad else 0)
 
 
