@@ -99,6 +99,14 @@ Every row is a complete scholarship: award amount, number of awards, deadline, e
 }
 ```
 
+### Did this run get everything? Check `RUN_SUMMARY`
+
+Added in v0.1.8. Every run writes a `RUN_SUMMARY` record to its own key-value store — fetch it with `GET /v2/actor-runs/<runId>/key-value-store/records/RUN_SUMMARY`, no webhook needed — so a pipeline can decide whether to re-run without parsing the prose status message.
+
+It carries a top-level `complete` boolean and, when that is `false`, an `incompleteReason` naming the dominant cause: `max-results` (hit your `maxResults` cap), `charge-limit` (the run's pay-per-event charge limit stopped it), `source-error` (bold.org blocked the crawl mid-run, or a page request failed — `siteBlocked`/`erroredUrls` say which), or `no-pages` (no category pages matched your `categoryTypes`/`startUrls`, or bold.org's sitemap itself could not be read — see `incompleteDetail`). `incompleteDetail` spells out every cause that fired, and the individual flags (`maxResultsReached`, `chargeLimitReached`, `siteBlocked`, `runFailed`, `noPagesToCrawl`) are there to branch on directly without string-matching the enum.
+
+Two things deliberately do **not** make a run incomplete, because neither costs you a row you asked for: `found`/`filteredOut` show how many records your own `searchQuery`/`minAwardAmount`/`deadlineBefore`/`deadlineAfter`/`educationLevels`/`openOnly` filters removed — "nothing matched your filters" is a correct answer, not a shortfall, and those records are never charged — and bold.org's own current-outage state (see the Notes section below): while the site is blocked, every run's `RUN_SUMMARY` reads `complete: false, incompleteReason: "source-error"` with `delivered: 0`, which is the truthful, zero-charge answer, not a bug in this Actor.
+
 ## Pricing
 Pay per result: **$0.00035 per scholarship, no start fee** — a run that returns nothing costs nothing, and scholarships removed by your filters are never charged.
 

@@ -78,18 +78,23 @@ const searchTokens = String(input.searchQuery ?? '')
 const cm = Actor.getChargingManager();
 const isPPE = cm.getPricingInfo().isPayPerEvent;
 let pushed = 0;
+let maxResultsReached = false;
+let chargeLimitReached = false;
 
 async function pushResult(item) {
     if (isPPE) {
         const r = await Actor.charge({ eventName: 'result', count: 1 });
-        if (r.chargedCount === 0) return false; // user's budget exhausted: never push unpaid items
+        if (r.chargedCount === 0) { chargeLimitReached = true; return false; } // user's budget exhausted: never push unpaid items
         await Actor.pushData(item);
         pushed += 1;
-        return !r.eventChargeLimitReached && pushed < maxResults;
+        if (r.eventChargeLimitReached) chargeLimitReached = true;
+        maxResultsReached = pushed >= maxResults;
+        return !chargeLimitReached && !maxResultsReached;
     }
     await Actor.pushData(item);
     pushed += 1;
-    return pushed < maxResults;
+    maxResultsReached = pushed >= maxResults;
+    return !maxResultsReached;
 }
 
 /**
@@ -106,6 +111,10 @@ async function pushResult(item) {
  * than shown an empty dataset that looks like "nothing matched your filters".
  */
 class SiteBlockedError extends Error {}
+// Not a failure and not a site block — just an input/discovery outcome that ends the crawl
+// before it starts. Thrown (rather than a bare `return`) so the single try/catch below stays the
+// one place that decides what happens next and RUN_SUMMARY still gets written on this path.
+class NoPagesError extends Error {}
 
 const BLOCKED_MSG = 'bold.org is currently serving Vercel\'s "Security Checkpoint" (HTTP 429) to every '
     + 'non-browser request, so no scholarship data can be read right now. This is a change on bold.org\'s '
@@ -328,19 +337,24 @@ async function discoverCategoryUrls(types) {
 
 // --- main -----------------------------------------------------------------------
 
+const seen = new Set();
+let filteredOut = 0;
+const erroredUrls = [];
+let noPagesToCrawl = false;
+let siteBlockedMessage = null;
+let runError = null;
+
 try {
     let urls = startUrls.length ? startUrls : await discoverCategoryUrls(categoryTypes);
     if (!startUrls.length) urls = urls.slice(0, maxCategoryPages);
     if (!urls.length) {
         log.warning('No pages to crawl. Pick at least one category type, or pass startUrls.');
-        await Actor.exit();
+        noPagesToCrawl = true;
+        throw new NoPagesError();
     }
     log.info(`Crawling ${urls.length} bold.org page(s); target ${maxResults} scholarships.`);
 
-    const seen = new Set();
-    let filteredOut = 0;
     let more = true;
-    const erroredUrls = [];
     for (const url of urls) {
         if (!more) break;
         let html;
@@ -391,7 +405,9 @@ try {
         );
     }
 } catch (err) {
-    if (err instanceof SiteBlockedError) {
+    if (err instanceof NoPagesError) {
+        // Already logged above; nothing to add here.
+    } else if (err instanceof SiteBlockedError) {
         // A site-side block is an expected, fully-diagnosed outcome, not a crash: nothing was
         // charged, and the buyer reads the explanation via the status message. We used to call
         // Actor.fail() here, which is semantically accurate (no data was delivered) but has a
@@ -401,12 +417,70 @@ try {
         // Vercel checkpoint was up. A truthful SUCCEEDED run with 0 items and a clear warning
         // is the correct outcome for an external block we cannot fix from here.
         log.error(err.message);
+        siteBlockedMessage = err.message;
         await Actor.setStatusMessage(err.message, { isStatusMessageTerminal: true });
     } else {
+        // Actor.fail() is deliberately deferred to the very end (same pattern as
+        // ats-jobs-scraper cycle 4297/4306): calling it here would exit the process before
+        // RUN_SUMMARY below gets written, leaving a failed run with no machine-readable record
+        // of what pushed/charged before the crash.
         log.exception(err, 'Run failed');
-        await Actor.fail(`Run failed: ${err.message}`);
+        runError = err.message;
     }
 }
 
 log.info(`Done. Pushed ${pushed} scholarships.`);
+
+// RUN_SUMMARY: this run's completeness and its causes, in a form a buyer's pipeline can branch
+// on without parsing the prose status message. Fetch with
+//   GET /v2/actor-runs/<runId>/key-value-store/records/RUN_SUMMARY
+// Ported cycle 4307 from the pattern in google-news-scraper/ats-jobs-scraper (NEW c4288a's scope
+// ended at 4 ports; this Actor was a separately-found gap, not part of that item). Mapped onto
+// this Actor's own already-computed causes:
+//   NOT incomplete, on purpose:
+//   - filteredOut        rows removed by openOnly/minAwardAmount/deadline*/educationLevels/
+//                        searchQuery; "nothing matched your filters" is a correct answer, not a
+//                        shortfall, and filtered rows are never charged.
+//   - siteBlockedMessage when pushed>0: the crawl stopped early on a real cause (see
+//                        incompleteReason), so it is NOT also double-counted as "not incomplete".
+const sourceErrored = Boolean(siteBlockedMessage) || Boolean(runError) || erroredUrls.length > 0;
+const complete = !noPagesToCrawl && !maxResultsReached && !chargeLimitReached && !sourceErrored;
+// Enum values are the fleet's own names (measured cycle 4300 in google-news-scraper's RUN_SUMMARY
+// comment: 'max-results', 'charge-limit', 'time-budget', 'source-error'). This Actor has no
+// time-budget guard, so that value never applies here.
+const incompleteReason = complete
+    ? null
+    : maxResultsReached ? 'max-results'
+        : chargeLimitReached ? 'charge-limit'
+            : sourceErrored ? 'source-error'
+                : 'no-pages'; // noPagesToCrawl with none of the above: bad categoryTypes/startUrls, or a blocked sitemap (see incompleteDetail)
+const incompleteDetails = [];
+if (maxResultsReached) incompleteDetails.push(`reached the maxResults cap of ${maxResults}`);
+if (chargeLimitReached) incompleteDetails.push("reached the run's pay-per-result charge/budget limit");
+if (runError) incompleteDetails.push(`the run hit an unexpected error and stopped early: ${runError}`);
+if (siteBlockedMessage) incompleteDetails.push(pushed > 0 ? `bold.org blocked requests partway through the crawl; kept the ${pushed} scholarship(s) already found` : siteBlockedMessage);
+if (erroredUrls.length) incompleteDetails.push(`request failed for ${erroredUrls.length} page(s): ${erroredUrls.join(', ')}`);
+if (noPagesToCrawl) incompleteDetails.push('no category pages to crawl — pick at least one valid categoryType, pass startUrls, or bold.org\'s sitemap may be unreachable');
+await Actor.setValue('RUN_SUMMARY', {
+    delivered: pushed,
+    maxResults,
+    complete,
+    incompleteReason,
+    incompleteDetail: incompleteDetails.length ? incompleteDetails.join('; ') : null,
+    // The stop flags behind `incompleteReason`, kept as individual booleans so a pipeline can
+    // tell a cap stop from a site block without string-matching the enum.
+    maxResultsReached,
+    chargeLimitReached,
+    siteBlocked: Boolean(siteBlockedMessage),
+    runFailed: Boolean(runError),
+    errorMessage: runError,
+    erroredUrls,
+    noPagesToCrawl,
+    // Field-level, not row-level: these never cost the buyer a row, only a buyer's own filter
+    // choice removing a record they would otherwise have been charged for.
+    found: seen.size,
+    filteredOut,
+});
+
+if (runError) await Actor.fail(`Run failed: ${runError}`);
 await Actor.exit();
