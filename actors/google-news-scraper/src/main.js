@@ -549,14 +549,19 @@ let keepGoing = true;
 let feedsSkipped = 0; // queries/feeds never reached because the cap/budget stopped a prior one
 for (const [feedIdx, feed] of feeds.entries()) {
   if (!keepGoing) { feedsSkipped = feeds.length - feedIdx; break; }
-  if (!timeBudgetOk()) { log.warning('Approaching the run timeout — stopping early and returning what has been collected so far.'); break; }
+  // Cycle 4300: these two outer-loop time-budget breaks left `feedsSkipped` at 0 while genuinely
+  // skipping feeds (the cap/budget path sets it via the `!keepGoing` line above, and the inner
+  // breaks at :583/:611 route through that same line). No status message changed as a result --
+  // `skippedPhrase` is only read by capNote/chargeNote, never by timeBudgetNote -- but RUN_SUMMARY
+  // reports this count to a pipeline, so it has to be true on the clock path too.
+  if (!timeBudgetOk()) { feedsSkipped = feeds.length - feedIdx; log.warning('Approaching the run timeout — stopping early and returning what has been collected so far.'); break; }
   log.info(`Fetching feed: ${feed.url}${feed.url2 ? ` (+ wide sentinel: ${feed.url2})` : ''}`);
   let items = [];
   try { items = parseRss((await http(feed.url)).body).slice(0, perQuery); }
   catch (e) {
     // A feed we ran out of time to even request is not an errored feed — reporting it as one would
     // blame Google for our own deadline. Stop instead and let the status message say "ran out of time".
-    if (timeBudgetExceeded) { log.warning('Approaching the run timeout — stopping early and returning what has been collected so far.'); break; }
+    if (timeBudgetExceeded) { feedsSkipped = feeds.length - feedIdx; log.warning('Approaching the run timeout — stopping early and returning what has been collected so far.'); break; }
     log.warning(`Feed failed (${feed.url}): ${e.message}`); erroredFeeds.push(feed.query || feed.topic || feed.url); continue;
   }
   // The sibling sentinel is additive, never load-bearing: if it fails for any reason (429, time
@@ -678,9 +683,104 @@ const chargeNote = chargeLimitReached
 const invertedNote = invertedWindow && queries.length
   ? ` Your publishedAfter (${publishedAfter}) is later than your publishedBefore (${publishedBefore}), so that window is empty and your search quer${queries.length > 1 ? 'ies' : 'y'} returned nothing — swap the two dates.`
   : '';
-const dedupNote = dedupedFeeds.length
-  ? `; every item found was a duplicate already returned by another query/RSS URL: ${dedupedFeeds.join(', ')}`
+// Cycle 4300: these three per-feed clauses used to be hard-wired into the pushed>0 branch below
+// with the "No results for:" part UNCONDITIONAL, so a perfectly healthy run that merely hit the
+// "Max results" cap read `Pushed 3 items. No results for: none.` (live repro: run
+// oE2zIda8fQ0Hi4aBr) -- the first sentence a buyer sees on a good run, and it reads like a
+// malfunction. Built as a list instead so each clause disappears when it has nothing to say.
+// dedupedFeeds MUST stay here: per the comment block above, this branch is its ONLY reporter.
+const feedClauses = [];
+if (emptyFeeds.length) feedClauses.push(`no results for: ${emptyFeeds.join(', ')}`);
+if (erroredFeeds.length) feedClauses.push(`request failed for: ${erroredFeeds.join(', ')}`);
+if (dedupedFeeds.length) feedClauses.push(`every item found was a duplicate already returned by another query/RSS URL: ${dedupedFeeds.join(', ')}`);
+// Sentence-cased on whichever clause lands first, so dropping the leading one does not leave a
+// lowercase sentence start.
+const feedNote = feedClauses.length
+  ? ` ${feedClauses.join('; ').replace(/^./, (c) => c.toUpperCase())}.`
   : '';
+// RUN_SUMMARY: this run's completeness and its causes, in a form a buyer's pipeline can branch on
+// without parsing the prose status message. Fetch with
+//   GET /v2/actor-runs/<runId>/key-value-store/records/RUN_SUMMARY
+// which needs no webhook. Ported cycle 4300 from the pattern in trademark-search-scraper /
+// court-records-scraper so this Actor stops being one of the few in the fleet where the same
+// question is only prose-answerable. Mapped onto THIS Actor's own already-computed causes.
+//
+// What counts as incomplete: only the things that cost the buyer ROWS they asked for. The three
+// run-stopping causes come first because they truncate everything after them; `inverted-window`
+// and `feed-error` affect a subset of the requested feeds.
+//   NOT incomplete, on purpose:
+//   - outOfWindowDropped  rows Google returned outside the requested window; dropping them is the
+//                         correct answer to the input, and the buyer was not charged for them.
+//   - emptyFeeds          Google genuinely has no match for that query; "none" is a real answer.
+//   - dedupedFeeds        the rows existed and were already delivered by an earlier feed.
+//   - decodeFailed/-RateLimited, bodiesFailed
+//                         field-level degradation, not missing rows: the row ships with
+//                         googleNewsUrl / articleFetchStatus saying why. Exposed as counts so a
+//                         pipeline that DOES need `url` or `body` can make its own call.
+const feedErrored = erroredFeeds.length > 0;
+// Only a cause when there are search queries to empty out: topic/RSS feeds ignore the date window.
+const windowEmptyForQueries = invertedWindow && queries.length > 0;
+const complete = !maxResultsReached && !chargeLimitReached && !timeBudgetExceeded
+  && !windowEmptyForQueries && !feedErrored;
+// Enum values are the FLEET's names, not locally-invented ones -- that cross-Actor consistency is
+// the entire point of this record. Measured across the fleet's main.js files this cycle:
+// 'time-budget' x41, 'max-results' x20, 'charge-limit' x17, 'source-error' x4 (vs 'cap' x2, which
+// is the minority spelling in trademark-search-scraper and deliberately NOT copied here).
+// 'inverted-window' is the one genuinely Actor-specific value: `erroredFeeds` below names which
+// feeds produced a 'source-error'.
+const incompleteReason = complete
+  ? null
+  : maxResultsReached ? 'max-results'
+    : chargeLimitReached ? 'charge-limit'
+      : timeBudgetExceeded ? 'time-budget'
+        : windowEmptyForQueries ? 'inverted-window'
+          : 'source-error';
+// The one named cause above is the dominant one; several can be true at once, so spell out every
+// cause that actually fired rather than making a pipeline re-derive them from the booleans.
+const incompleteDetails = [];
+if (maxResultsReached) incompleteDetails.push(`reached the maxResults cap of ${maxResults}${maxResultsAtCeiling ? ` (this Actor's ceiling -- split the queries across runs)` : ''}`);
+if (chargeLimitReached) incompleteDetails.push("reached the run's pay-per-result charge/budget limit");
+if (timeBudgetExceeded) incompleteDetails.push('ran out of time before every feed was attempted');
+if (windowEmptyForQueries) incompleteDetails.push(`publishedAfter (${publishedAfter}) is later than publishedBefore (${publishedBefore}), so the window is empty for all ${queries.length} search quer${queries.length > 1 ? 'ies' : 'y'}`);
+if (feedErrored) incompleteDetails.push(`the RSS request failed for ${erroredFeeds.length} feed(s): ${erroredFeeds.join(', ')}`);
+if (feedsSkipped) incompleteDetails.push(`${feedsSkipped} of ${feeds.length} querie(s)/feed(s) were never attempted`);
+await Actor.setValue('RUN_SUMMARY', {
+  delivered: pushed,
+  maxResults,
+  maxResultsAtCeiling,
+  maxItemsPerQuery: perQuery,
+  complete,
+  incompleteReason,
+  incompleteDetail: incompleteDetails.length ? incompleteDetails.join('; ') : null,
+  // The stop flags behind `incompleteReason`, kept as individual booleans so a pipeline can tell
+  // a cap stop from a clock stop without string-matching the enum.
+  maxResultsReached,
+  chargeLimitReached,
+  timeBudgetExceeded,
+  invertedWindow,
+  // Feed accounting. `feedsRequested` counts LOGICAL feeds: a union-eligible query fetching both
+  // its narrow and wide sentinel URL is ONE feed here, matching how emptyFeeds/erroredFeeds count.
+  feedsRequested: feeds.length,
+  feedsSkipped,
+  queriesRequested: queries.length,
+  // ALWAYS arrays ([] when nothing to report), so a pipeline needs no presence check -- same
+  // convention as every other Actor carrying this pattern.
+  emptyFeeds,
+  erroredFeeds,
+  dedupedFeeds,
+  // Date-window accounting.
+  publishedAfter: publishedAfter || null,
+  publishedBefore: publishedBefore || null,
+  outOfWindowDropped,
+  // Per-field degradation (see the note above: none of this moves `complete`).
+  fetchArticleBody: fetchBody,
+  bodiesOk: fetchBody ? bodiesOk : null,
+  bodiesFailed: fetchBody ? bodiesFailed : null,
+  decodeFailed,
+  decodeRateLimited,
+  decodeDisabled,
+});
+
 if (pushed === 0 && chargeLimitReached) {
   await Actor.setStatusMessage(`No articles returned — the run's pay-per-result charge/budget limit was reached before any article could be charged.${skippedPhrase} Raise the run's max charge limit to get results.${windowNote}`);
 } else if (pushed === 0 && feeds.length && !timeBudgetExceeded) {
@@ -706,7 +806,7 @@ if (pushed === 0 && chargeLimitReached) {
 } else if (pushed === 0 && timeBudgetExceeded) {
   await Actor.setStatusMessage(`No articles returned before the run approached its time limit.${timeBudgetNote}`);
 } else if (emptyFeeds.length || erroredFeeds.length || dedupedFeeds.length || timeBudgetExceeded || maxResultsReached || chargeLimitReached) {
-  await Actor.setStatusMessage(`Pushed ${pushed} items. No results for: ${emptyFeeds.join(', ') || 'none'}${erroredFeeds.length ? `; request failed for: ${erroredFeeds.join(', ')}` : ''}${dedupNote}.${invertedNote}${bodyNote}${decodeNote}${windowNote}${timeBudgetNote}${capNote}${chargeNote}`);
+  await Actor.setStatusMessage(`Pushed ${pushed} items.${feedNote}${invertedNote}${bodyNote}${decodeNote}${windowNote}${timeBudgetNote}${capNote}${chargeNote}`);
 } else if ((fetchBody && bodiesFailed) || decodeNote || windowNote) {
   await Actor.setStatusMessage(`Pushed ${pushed} items.${bodyNote}${decodeNote}${windowNote}`);
 }
