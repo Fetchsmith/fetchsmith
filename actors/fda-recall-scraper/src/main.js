@@ -17,6 +17,42 @@ function failureReason(fallback) { return timeBudgetExceeded ? 'time-budget' : f
 
 const input = (await Actor.getInput()) ?? {};
 
+// HOISTED (cycle 4272) from its old mid-file home (~line 1477, i.e. AFTER all input
+// validation) so the input-validation `Actor.fail(clampStatusMessage(...))` calls below can
+// use it. At the old position a call from input validation hit the `const` temporal dead zone
+// and threw a bare ReferenceError instead of failing cleanly -- the same hoist
+// court-records-scraper needed at cycle 4271. Verified to depend on nothing defined between
+// the two positions (asserted mechanically before the move).
+// Apify truncates a run status message at 500 characters -- measured live on this Actor
+// (`hCyHd3rXe6O7mvayV`, cut mid-word at exactly 500) after the fleet-wide finding on
+// grants-gov-scraper build 0.1.67. Truncation drops the LAST causes, which are the least
+// obvious ones, so a long message is not merely shortened, it loses its most useful part.
+const STATUS_MESSAGE_MAX = 500;
+// `suffix` is RESERVED out of the 500-char budget rather than appended after clamping (the
+// clamp-reservation sweep's fleet convention, cf. sec-insider-trades-scraper cycle 2428). Both
+// call sites below pass a disclosure that must survive the cut: the INCOMPLETE branch's pointer to
+// the untruncated RUN_SUMMARY record (measured cycle 2436 at 903 chars worst case with no clamp at
+// all -- the pointer AND the "re-run the seed before relying on it" remediation were both being
+// silently deleted by Apify's own cut), and the zero-row branch's change-blind NOTE (measured 568
+// chars with a 200-char watchLabel, clamping to 493 with the NOTE gone -- i.e. a monitor that can
+// never report a change looked byte-identical to a healthy quiet run). The log keeps the full text.
+// c3928: captured here, the one place every `setStatusMessage` call site already routes
+// through, so the webhook payload can carry the run's last status text without touching
+// any call site.
+let lastStatusMessage = null;
+const clampStatusMessage = (msg, suffix = '') => {
+    const budget = Math.max(STATUS_MESSAGE_MAX - suffix.length, 0);
+    const result = msg.length <= budget
+        ? msg + suffix
+        : (() => {
+            const cut = msg.slice(0, Math.max(budget - 4, 0));
+            const lastSpace = cut.lastIndexOf(' ');
+            return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
+        })();
+    lastStatusMessage = result;
+    return result;
+};
+
 // openFDA publishes recalls as three separate endpoints, one per product type. There is no
 // combined endpoint and no API key is required. Each selected type is its own paginated
 // query; rows are merged here and tagged with `productType`.
@@ -152,13 +188,19 @@ const isValidYmd = (y, m, d) => {
     const dt = new Date(Date.UTC(y, m - 1, d));
     return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
 };
-const normDate = (v, fallback, field) => {
+// `async` only so the invalid-date branch can `await Actor.fail()` instead of throwing (c4272): a
+// bare `throw` out of input validation leaves the Console/webhook `statusMessage` NULL, so the
+// buyer sees a failed run with no stated reason. Both call sites are module top-level, where
+// top-level `await` is already in use, so awaiting it costs nothing.
+const normDate = async (v, fallback, field) => {
     if (v == null || v === '') return fallback;
     const digits = String(v).replace(/[^0-9]/g, '');
     const valid = digits.length === 8
         && isValidYmd(Number(digits.slice(0, 4)), Number(digits.slice(4, 6)), Number(digits.slice(6, 8)));
     if (!valid) {
-        throw new Error(`"${field}" is not a real calendar date: ${JSON.stringify(v)}. Use YYYY-MM-DD or YYYYMMDD, e.g. 20260801.`);
+        await Actor.fail(clampStatusMessage(
+            `"${field}" is not a real calendar date: ${JSON.stringify(v)}. Use YYYY-MM-DD or YYYYMMDD, e.g. 20260801.`,
+        ));
     }
     return digits;
 };
@@ -167,14 +209,16 @@ const normDate = (v, fallback, field) => {
 // planWindows' first probe carries the same exact-match clause and comes back tiny (verified
 // live), never triggering the date-chunking path.
 const lookupMode = Boolean(recallNumber || eventId);
-const reportDateFrom = normDate(
+const reportDateFrom = await normDate(
     input.reportDateFrom,
     lookupMode ? EARLIEST : compactDay(new Date(today.getTime() - 365 * 86400_000)),
     'reportDateFrom',
 );
-const reportDateTo = normDate(input.reportDateTo, compactDay(today), 'reportDateTo');
+const reportDateTo = await normDate(input.reportDateTo, compactDay(today), 'reportDateTo');
 if (reportDateFrom > reportDateTo) {
-    throw new Error(`"reportDateFrom" (${reportDateFrom}) is after "reportDateTo" (${reportDateTo}) — the window is empty. Swap them.`);
+    await Actor.fail(clampStatusMessage(
+        `"reportDateFrom" (${reportDateFrom}) is after "reportDateTo" (${reportDateTo}) — the window is empty. Swap them.`,
+    ));
 }
 
 // The FDA press-release RSS feed (see fetchPressReleases below) has none of the structured
@@ -1474,35 +1518,6 @@ if (watchMode && seedFailure) {
     }
 }
 
-// Apify truncates a run status message at 500 characters -- measured live on this Actor
-// (`hCyHd3rXe6O7mvayV`, cut mid-word at exactly 500) after the fleet-wide finding on
-// grants-gov-scraper build 0.1.67. Truncation drops the LAST causes, which are the least
-// obvious ones, so a long message is not merely shortened, it loses its most useful part.
-const STATUS_MESSAGE_MAX = 500;
-// `suffix` is RESERVED out of the 500-char budget rather than appended after clamping (the
-// clamp-reservation sweep's fleet convention, cf. sec-insider-trades-scraper cycle 2428). Both
-// call sites below pass a disclosure that must survive the cut: the INCOMPLETE branch's pointer to
-// the untruncated RUN_SUMMARY record (measured cycle 2436 at 903 chars worst case with no clamp at
-// all -- the pointer AND the "re-run the seed before relying on it" remediation were both being
-// silently deleted by Apify's own cut), and the zero-row branch's change-blind NOTE (measured 568
-// chars with a 200-char watchLabel, clamping to 493 with the NOTE gone -- i.e. a monitor that can
-// never report a change looked byte-identical to a healthy quiet run). The log keeps the full text.
-// c3928: captured here, the one place every `setStatusMessage` call site already routes
-// through, so the webhook payload can carry the run's last status text without touching
-// any call site.
-let lastStatusMessage = null;
-const clampStatusMessage = (msg, suffix = '') => {
-    const budget = Math.max(STATUS_MESSAGE_MAX - suffix.length, 0);
-    const result = msg.length <= budget
-        ? msg + suffix
-        : (() => {
-            const cut = msg.slice(0, Math.max(budget - 4, 0));
-            const lastSpace = cut.lastIndexOf(' ');
-            return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()} ...${suffix}`;
-        })();
-    lastStatusMessage = result;
-    return result;
-};
 // watchLabel/recallNumber/eventId/searchQuery carry no schema maxLength, so a caller-supplied
 // value echoed into a status message is unbounded on its own.
 const echoCap = (s, max) => (String(s).length > max ? `${String(s).slice(0, max)}...` : String(s));

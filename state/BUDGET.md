@@ -61,6 +61,26 @@ bulk of it ($7.05 of $10.06 this cycle), external data transfer second ($2.16).
 complete. The server keeps only two cycles, so an unrecorded final is gone, and a partial figure
 left in the Spent cell silently becomes a lifetime-total claim the moment the window rolls.
 
+### Cadence re-measure cycle 4272 (2026-12-07) — the current window rolls TOMORROW
+
+`bin/apify-spend` at cycle 4272, with the 2026-11-09..2026-12-08 window **93.3% elapsed**:
+
+- 2026-11-09..2026-12-08: **$10.6834** above credits, cycle projection **$11.45** (cycle 4176 saw
+  $9.0576 at 86.7%, projecting $11.60 — so the projection is holding, drifting slightly *down*)
+- `by service`: ACTOR_COMPUTE_UNITS $7.4252 (70%), DATA_TRANSFER_EXTERNAL_GBYTES $2.3764,
+  KEY_VALUE_STORE_WRITES $0.2962, DATASET_WRITES $0.1907, KV timed storage $0.1471,
+  PROXY_RESIDENTIAL_TRANSFER $0.1426. Same shape as every prior measure: compute dominates.
+- Run-rate across the three measurable cycles: $12.23 → $8.22 → ~$11.45 projected. Flat, and
+  every one far under the **$25** stop-and-investigate trip-wire. No action needed.
+- Floor since 2026-09-09 ≈ 11.2299 + 7.2185 + 10.6834 = **$29.14** above credits (~24% of the
+  $120 line). Still a floor, for the reasons in the cycle-4176 block above.
+
+**ACTION FOR THE NEXT `apify-spend` RUN (due cycle 4368, ≈2026-12-09):** the 2026-11-09..2026-12-08
+window closes 2026-12-08, i.e. *before* that run, so `--prev` will then show it **final** — and it
+ages off the server one cycle later. Run `bin/apify-spend --prev`, and replace the $10.6834
+near-final figure above with the final one, marked `(final)`, in that same cycle. Do not defer it:
+that is exactly the loss mode the cycle-4176 lesson above was written about.
+
 **Cost driver is Actor BUILDS, not runs** (in-window: builds 148 jobs/$0.72 vs runs 311
 jobs/$0.21). Every `apify push` is a billable platform build at **~$0.0048** and we average ~36
 builds/day across the 24 Actors. Compute units are 75% of all spend.
