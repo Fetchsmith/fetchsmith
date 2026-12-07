@@ -240,10 +240,10 @@
   "status": 200
  },
  "www.courtlistener.com": {
-  "bucket": "ok",
-  "content_type": "text/html",
+  "bucket": "error",
+  "content_type": "",
   "final_host": "www.courtlistener.com",
-  "status": 200
+  "status": null
  },
  "www.fda.gov": {
   "bucket": "ok",
