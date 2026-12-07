@@ -1,6 +1,6 @@
 {
   "name": "scholarship-scraper",
-  "version": "0.1.5",
+  "version": "0.1.7",
   "type": "module",
   "description": "Scrape bold.org scholarship listings to JSON/CSV without a headless browser.",
   "dependencies": {

@@ -34,20 +34,34 @@ const minAwardAmount = input.minAwardAmount == null ? null : Number(input.minAwa
 // widened set. Throw instead, matching substack-scraper/clinicaltrials-scraper's convention for
 // this input shape (and the `YYYY-MM-DD` contract already documented in README.md).
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-function parseDeadlineBound(raw, fieldName) {
+// Pre-charge input validation stops the run through Actor.fail(), NOT a bare `throw` (PLAYBOOK,
+// cycle 2357): a bare throw at module scope charges $0 correctly, but crashes the process before
+// Actor.fail()'s setStatusMessage() runs, so the Console shows a FAILED run with statusMessage:
+// null and the reason lands only in the run log as a stack trace buyers do not read (same bug
+// class fixed in fec-campaign-finance-scraper cycle 2648 / ats-jobs-scraper cycle 4297).
+async function failInput(msg) {
+    await Actor.fail(msg);
+    throw new Error(msg);
+}
+async function parseDeadlineBound(raw, fieldName) {
     const s = String(raw ?? '').trim();
     if (!s) return null;
     if (!DATE_RE.test(s)) {
-        throw new Error(`"${fieldName}" must be YYYY-MM-DD (got ${JSON.stringify(raw)}). An unparseable date here used to be ignored silently, matching every scholarship regardless of this filter.`);
+        await failInput(`"${fieldName}" must be YYYY-MM-DD (got ${JSON.stringify(raw)}). An unparseable date here used to be ignored silently, matching every scholarship regardless of this filter.`);
     }
-    const t = Date.parse(s);
-    if (Number.isNaN(t)) {
-        throw new Error(`"${fieldName}" is not a real calendar date (got ${JSON.stringify(raw)}). Use YYYY-MM-DD, e.g. "2026-12-31".`);
+    // The ISO round-trip (not just Number.isNaN on Date.parse) is what rejects calendar-invalid
+    // dates the regex accepts: V8 silently rolls "2024-02-30" over to March 1 instead of producing
+    // NaN, so a bad calendar date used to pass through as a *different*, unintended date -- widening
+    // the filter instead of rejecting it (same bug class as fec-campaign-finance-scraper's
+    // parseFecDate, cycle 591).
+    const d = new Date(`${s}T00:00:00.000Z`);
+    if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== s) {
+        await failInput(`"${fieldName}" is not a real calendar date (got ${JSON.stringify(raw)}). Use YYYY-MM-DD, e.g. "2026-12-31".`);
     }
-    return t;
+    return d.getTime();
 }
-const deadlineBefore = parseDeadlineBound(input.deadlineBefore, 'deadlineBefore');
-const deadlineAfter = parseDeadlineBound(input.deadlineAfter, 'deadlineAfter');
+const deadlineBefore = await parseDeadlineBound(input.deadlineBefore, 'deadlineBefore');
+const deadlineAfter = await parseDeadlineBound(input.deadlineAfter, 'deadlineAfter');
 const educationLevels = (input.educationLevels ?? []).map((s) => String(s).replace(/^_/, '').toLowerCase());
 // Free-text search. "scholarship(s)" is dropped as a stopword so "nursing scholarships" behaves
 // like "nursing"; every remaining token must appear somewhere in the record's text.
