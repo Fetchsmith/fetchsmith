@@ -143,10 +143,18 @@ function parseDateBound(raw, label, endOfDay) {
   }
   return d;
 }
-const postedAfter = parseDateBound(input.postedAfter, 'postedAfter', false);
-const postedBefore = parseDateBound(input.postedBefore, 'postedBefore', true);
-if (postedAfter && postedBefore && postedAfter > postedBefore) {
-  throw new Error(`postedAfter (${input.postedAfter}) is after postedBefore (${input.postedBefore}); no posting can match that window.`);
+// Bare throws here would crash the process before Actor.fail() ever runs, leaving the Console
+// statusMessage null on a FAILED run (fleet-wide bare-throw sweep, cycle 4269+) -- caught and
+// routed through Actor.fail()/clampStatusMessage so the buyer sees the real reason instead.
+let postedAfter, postedBefore;
+try {
+  postedAfter = parseDateBound(input.postedAfter, 'postedAfter', false);
+  postedBefore = parseDateBound(input.postedBefore, 'postedBefore', true);
+  if (postedAfter && postedBefore && postedAfter > postedBefore) {
+    throw new Error(`postedAfter (${input.postedAfter}) is after postedBefore (${input.postedBefore}); no posting can match that window.`);
+  }
+} catch (err) {
+  await Actor.fail(clampStatusMessage(err.message));
 }
 const includeDescriptions = input.includeDescriptions !== false;
 // A description filter needs the description text even when the buyer does not want it in the
