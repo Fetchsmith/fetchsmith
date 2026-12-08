@@ -1,5 +1,5 @@
 {
- "ts": 1796700601,
+ "ts": 1796765456,
  "results": {
   "court-records-scraper": {
    "ok": true,
@@ -39,21 +39,10 @@
   },
   "trademark-search-scraper": {
    "ok": true,
-   "inconclusive": false,
-   "status": 201,
-   "items": 10,
-   "fail_rows": 0,
-   "sample_keys": [
-    "id",
-    "st13",
-    "url",
-    "trademarkName",
-    "office",
-    "status",
-    "trademarkType",
-    "applicationNumber"
-   ],
-   "err": null
+   "skipped": "terms_blocked",
+   "items": null,
+   "err": null,
+   "terms": "actors/trademark-watch/TERMS.md (EUIPO TMview: automated collection prohibited; see queue NEW oneoff-tmw-a)"
   },
   "shopify-products-scraper": {
    "ok": true,
@@ -111,21 +100,10 @@
   },
   "app-store-reviews-scraper": {
    "ok": true,
-   "inconclusive": false,
-   "status": 201,
-   "items": 10,
-   "fail_rows": 0,
-   "sample_keys": [
-    "reviewId",
-    "appId",
-    "country",
-    "title",
-    "content",
-    "rating",
-    "version",
-    "author"
-   ],
-   "err": null
+   "skipped": "terms_blocked",
+   "items": null,
+   "err": null,
+   "terms": "actors/app-store-reviews-scraper/TERMS.md (Apple Media Services Terms F + itunes robots.txt)"
   },
   "hacker-news-scraper": {
    "ok": true,
@@ -165,39 +143,17 @@
   },
   "substack-scraper": {
    "ok": true,
-   "inconclusive": false,
-   "status": 201,
-   "items": 10,
-   "fail_rows": 0,
-   "sample_keys": [
-    "type",
-    "id",
-    "title",
-    "subtitle",
-    "slug",
-    "url",
-    "publicationUrl",
-    "publicationId"
-   ],
-   "err": null
+   "skipped": "terms_blocked",
+   "items": null,
+   "err": null,
+   "terms": "actors/substack-scraper/TERMS.md (Substack AUP: crawls/scrapes/spiders)"
   },
   "apple-podcasts-scraper": {
    "ok": true,
-   "inconclusive": false,
-   "status": 201,
-   "items": 5,
-   "fail_rows": 0,
-   "sample_keys": [
-    "type",
-    "collectionId",
-    "podcastName",
-    "episodeId",
-    "title",
-    "episodeNumber",
-    "seasonNumber",
-    "releaseDate"
-   ],
-   "err": null
+   "skipped": "terms_blocked",
+   "items": null,
+   "err": null,
+   "terms": "actors/apple-podcasts-scraper/TERMS.md (Apple Media Services Terms + Website Terms of Use)"
   },
   "steam-reviews-scraper": {
    "ok": true,
