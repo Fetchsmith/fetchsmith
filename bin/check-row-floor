@@ -207,6 +207,13 @@ def main():
         res = results.get(slug)
         if res is None:
             continue  # not in the last health run; actor-health's own report covers that
+        # A terms_blocked Actor (registry flag, cycle 4344) is deliberately NOT probed by
+        # actor-health -- its source's terms prohibit the automated collection the probe performs.
+        # It reports `items: None`, and `res.get("items") or 0` would turn that into a ratio-0.00
+        # flag against code that is fine, i.e. the same false-regression shape the `mcp` skip exists
+        # to prevent. There is no row count to judge, so there is nothing for this check to say.
+        if res.get("skipped") == "terms_blocked":
+            continue
         got = res.get("items") or 0
         cap = requested_cap(slug, tool)
         ratio = got / cap

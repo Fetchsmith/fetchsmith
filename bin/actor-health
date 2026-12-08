@@ -235,7 +235,31 @@ for t in reg:
     # before the first nightly run that would have included it -- health.json ts 06:38 predates
     # the registry entry, so this had never actually fired yet).
     if t.get("mcp"): continue
-    slug = t["slug"]; p = f"/root/agent/actors/{slug}/test_input.json"
+    slug = t["slug"]
+    # Registry `terms_blocked: true` (cycle 4344) -- the source's OWN terms, quoted into
+    # `actors/<slug>/TERMS.md`, prohibit the automated collection this probe performs. The nightly
+    # cron is itself automated collection, so probing such an Actor is the prohibited act, once per
+    # night, from our own token. Found c4344 by reading `state/health.json` against the terms-sweep
+    # verdicts: at 03:30Z 2026-12-08 this loop pulled 10+10+5+10 = 35 real rows from TMview, Apple
+    # (x2) and Substack -- every one a CLEARLY PROHIBITS verdict already on file. `NEW oneoff-tmw-a`
+    # stopped NEW TMview Actors and froze growth slots, and cycles were careful never to make a
+    # MANUAL run, but nobody connected those verdicts to this cron, so collection never actually
+    # stopped. Skipping is deliberately the ONLY action taken here: whether the Actor stays live or
+    # is unpublished is the owner's call (the `oneoff-tmw-a` precedent -- do not unpublish on our
+    # own), but we do not need anyone's decision to stop OUR OWN prohibited collection tonight.
+    # Recorded as skipped rather than dropped so this stays visible and cannot read as a pass:
+    # `ok: True` keeps it out of FIX FAILED ACTORS. `items: None` is NOT self-protecting -- it was
+    # verified c4344 that `check-row-floor` does `res.get("items") or 0`, which turns None into a
+    # ratio-0.00 flag against code that is fine, so that check got an explicit
+    # `skipped == "terms_blocked"` skip in the same commit (simulated against a doctored
+    # health.json: 4 false flags before, CLEAN after). Any FUTURE check that reads health.json's
+    # `items` needs the same skip -- grep `terms_blocked` before adding one.
+    # Clear the flag ONLY when the terms position changes, not to get a green row.
+    if t.get("terms_blocked"):
+        report["results"][slug] = {"ok": True, "skipped": "terms_blocked", "items": None,
+                                   "err": None, "terms": t.get("terms_blocked_reason")}
+        print(slug, report["results"][slug]); continue
+    p = f"/root/agent/actors/{slug}/test_input.json"
     inp = json.load(open(p)) if os.path.exists(p) else t.get("example_input", {"maxResults": 5})
     inp = {**inp, "maxResults": min(int(inp.get("maxResults", 5)), 10)}
     # Per-Actor run-timeout override (registry.json `health_timeout_secs`), added cycle 1061. 180s is
