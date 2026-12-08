@@ -737,6 +737,17 @@
    ],
    "ts": 1789642326
   },
+  "bcb928e6": {
+   "cycle": 4335,
+   "disposition": "spam",
+   "from": "info@investing.com",
+   "note": "loan/financing offer scam, generic HTML template, no action",
+   "subject": "LOAN FUNDING / FINANCING OFFER  ( Ranges from $ 10 Million USD to $10 Billion USD and above) for your project",
+   "to": [
+    "info@fetchsmith.com"
+   ],
+   "ts": 1796713375
+  },
   "c2fa5a9c": {
    "cycle": 0,
    "disposition": "triaged-earlier-cycle",
