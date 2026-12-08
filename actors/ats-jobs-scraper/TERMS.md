@@ -1,6 +1,6 @@
 # Terms check -- ats-jobs-scraper (NEW c4320a terms sweep, Actor #5)
 
-**Status: PARTIAL SWEEP, IN PROGRESS.** This Actor aggregates public job postings from 12 different ATS (applicant-tracking-system) vendor APIs. Unlike every other Actor in the sweep so far, there is no single shared source document -- each vendor is a separate company with its own terms. This file covers the 3 platforms read so far (Greenhouse, Lever both SILENT-leaning-permissive; Workday AMBIGUOUS); the other 9 are listed at the end as NOT YET CHECKED, in priority order for the next QUALITY slot. **A reading of published terms by the worker, not legal advice.**
+**Status: PARTIAL SWEEP, IN PROGRESS (5/12 read as of c4343).** This Actor aggregates public job postings from 12 different ATS (applicant-tracking-system) vendor APIs. Unlike every other Actor in the sweep so far, there is no single shared source document -- each vendor is a separate company with its own terms. This file covers the 5 platforms read so far (Greenhouse, Lever, Ashby, Workable all SILENT-leaning-permissive; Workday AMBIGUOUS); the other 7 are listed at the end as NOT YET CHECKED, in priority order for the next slot. **A reading of published terms by the worker, not legal advice.**
 
 **Key structural point that differs from every prior sweep Actor:** the Actor never touches the vendor's own marketing/product site -- it calls each vendor's own documented, unauthenticated **public job-board data API** (e.g. `boards-api.greenhouse.io`, `api.lever.co`), which exists specifically so that a hiring company's own careers page (or a third party acting for it) can display that company's public job listings. This is architecturally different from Apple's closed review feed or Substack's authenticated content -- these are vendor-published, intentionally-public, unauthenticated read APIs. That does not make every one of them CLEARLY PERMITS by default (a vendor can still publish an API and separately forbid bulk/automated reuse in its general terms), so each vendor's own terms must still be read individually.
 
@@ -41,18 +41,40 @@
 
 **Limit of this check:** did not attempt to render the tenant career-site page's JS to check for a dynamically-inserted terms-of-use footer link; did not check whether Workday publishes a separate "API Terms" document referenced-but-not-linked from site-terms.html (same residual-unknown shape as Lever's unlinked "Documentation"/"Support Policy"). **Flag for owner attention if this Actor's revenue ever becomes material** -- of the 3 platforms read so far this is the only one where a credible prohibition argument exists, even though it doesn't resolve clean.
 
-## NOT YET CHECKED (9 of 12 platforms) -- priority order for next QUALITY slot
+## 4. Ashby (`api.ashbyhq.com/posting-api/job-board/{slug}?includeCompensation=true`)
+
+**Verdict: SILENT -- leans permissive, same shape as Greenhouse/Lever.**
+
+| Document | URL | What it says |
+|---|---|---|
+| Terms of Service | https://www.ashbyhq.com/terms (live fetch 2026-12-08) | Preamble: "BY USING THE SERVICE, CUSTOMER AGREES TO THESE TERMS" -- binds **Customer** (the hiring company) and its "Users" (people acting on Customer's account), not an anonymous visitor or third-party API caller. Only generic restrictions found (§5.1(d) no competitive use, §5.1(f) no circumventing security, §5.1(g) no interference) -- none of them address scraping, crawling, or automated reads of published postings, and none reach a non-Customer caller. A job board is defined as a "Third-Party Integration" (§1.9) that Customer elects to connect, the opposite framing of an outside party pulling Customer's public data without Customer's involvement. |
+| Developer docs, Public Job Posting API | https://developers.ashbyhq.com/docs/public-job-posting-api.md (live fetch 2026-12-08) | States the exact endpoint the Actor calls and its intended use in the vendor's own words: **"If you host your own careers page, you can use this data to populate it."** No auth/API key required, no stated rate limit, no usage-restriction language -- the only behavioral note is that unlisted (`isListed:false`) postings should only be reachable by direct link, not listed in bulk (the Actor does not do this). Matches Greenhouse's docs shape almost exactly. |
+| `jobs.ashbyhq.com/robots.txt` (the visitor-facing board host, NOT the API host) | (live) | `Disallow: /meeting/`, `/b/`, `/api/`. **Does not control the Actor's actual host** (`api.ashbyhq.com`, a separate domain) -- noted for completeness, not as a signal about the endpoint actually called. `api.ashbyhq.com/robots.txt` itself returns `401 Unauthorized` on every UA tried (not a terms signal, just that host's own robots.txt route requires auth; the real posting-api path returns 200 with no auth). |
+
+**Limit of this check:** did not find a separate public-facing AUP (same residual-unknown shape as Greenhouse/Lever -- plausible none exists for this read-only endpoint). Did not check whether the developer docs site has its own ToS/usage page beyond the one API reference fetched.
+
+## 5. Workable (`apply.workable.com/api/v1/widget/accounts/{slug}`)
+
+**Verdict: SILENT -- leans permissive, with the strongest technical signal of intentional third-party use found anywhere in this sweep.**
+
+| Document | URL | What it says |
+|---|---|---|
+| Terms of Service | https://www.workable.com/terms (live fetch 2026-12-08) | Binds **"Customer and its Users"** on "the www.workable.com website" -- never names `apply.workable.com` or the widget API. Generic restrictions: §4.5.2 "Use information made available through the Services for any purpose other than as permitted by this Agreement," §4.5.4 no circumventing "fair-usage limits," §4.5.3 no impairing operation, §5.1.1(c) no harvesting Candidates "for improper purposes" (aimed at recruitment misuse, i.e. poaching candidate PII -- this Actor pulls only published job-posting metadata, no candidate data). None address scraping of public postings, and the document's own "Website" definition does not reach `apply.workable.com`. |
+| `apply.workable.com` live response headers (curl, 2026-12-08) | n/a | The actual widget endpoint returns `access-control-allow-origin: *` on every request -- an **unrestricted CORS wildcard**, meaning Workable's own server explicitly permits any third-party website's browser JS to call this endpoint cross-origin. That is a deliberate vendor design choice for open embedding, a stronger affirmative signal of intended public/third-party use than a silent ToS or a bare robots `Allow`. |
+| `apply.workable.com/robots.txt` (live) | `User-agent: * / Disallow:` (empty -- disallows nothing), plus `Content-Signal: search=yes, ai-input=yes, ai-train=no`. Fully permissive for crawling/indexing; the `ai-train=no` signal is Workable opting out of AI-model-training use specifically, not scraping in general -- irrelevant to this Actor (job-board aggregation, not AI training) but recorded since it is the first AI-specific robots signal seen in the sweep. |
+
+**Limit of this check:** could not locate a dedicated widget-API developer-docs page in the time available (one candidate URL 404'd); the CORS header and robots.txt are strong enough on their own to call this SILENT-leaning-permissive, but a docs page (if one exists) was not read.
+
+## NOT YET CHECKED (7 of 12 platforms) -- priority order for next QUALITY slot
 
 Ordered by likely usage share / risk, not alphabetically. Do not assume any of these are clean -- read each one's own terms before counting it.
 
-1. **Ashby** (`api.ashbyhq.com/posting-api/job-board/{slug}`) -- `robots.txt` returned `Unauthorized` on direct curl (unusual; may need WebFetch or a browser-shaped UA), terms unread.
-2. **Workable** (`apply.workable.com/api/v1/widget/accounts/{slug}`) -- "widget" in the path name suggests a documented embed API like Greenhouse's; unread.
-3. **SmartRecruiters** (`api.smartrecruiters.com/v1/companies/{slug}/postings`) -- has a documented public Postings API (`api.smartrecruiters.com`) historically; unread.
-4. **BambooHR** (`{slug}.bamboohr.com/careers/list`, `/careers/{id}/detail`) -- unread.
-5. **Teamtailor** (`{slug}.teamtailor.com/jobs.json`) -- unread.
-6. **Rippling** (`api.rippling.com/platform/api/ats/v1/board/{slug}/jobs`) -- unread.
-7. **Personio** (`{slug}.jobs.personio.de/xml`) -- unread.
-8. **Breezy** (`{slug}.breezy.hr/json`) -- unread.
-9. **Recruitee** (`{slug}.recruitee.com/api/offers/`) -- unread.
+1. **SmartRecruiters** (`api.smartrecruiters.com/v1/companies/{slug}/postings`) -- has a documented public Postings API (`api.smartrecruiters.com`) historically; unread.
+2. **BambooHR** (`{slug}.bamboohr.com/careers/list`, `/careers/{id}/detail`) -- unread.
+3. **Teamtailor** (`{slug}.teamtailor.com/jobs.json`) -- unread.
+4. **Rippling** (`api.rippling.com/platform/api/ats/v1/board/{slug}/jobs`) -- unread.
+5. **Personio** (`{slug}.jobs.personio.de/xml`) -- unread.
+6. **Breezy** (`{slug}.breezy.hr/json`) -- unread.
+7. **Recruitee** (`{slug}.recruitee.com/api/offers/`) -- unread.
 
-**Why a partial file and not a full one this cycle:** this Actor is structurally unlike the 4 single-source Actors already swept (`steam-reviews-scraper`, `app-store-reviews-scraper`, `apple-podcasts-scraper`, `substack-scraper`) -- those each needed one or two documents; this one needs up to 12 independent reads to close. Rather than rush all 12 shallowly, this slot did 1 (Workday, the flagged highest-risk one) thoroughly on top of the prior slot's 2. **Do not mark `NEW c4320a`'s per-Actor progress as "5 of 27 done" for this Actor until all 12 platforms are read** -- track it as "ats-jobs-scraper: 3/12 platforms checked, in progress (2 SILENT-permissive, 1 AMBIGUOUS)" instead.
+**Why a partial file and not a full one this cycle (c4343):** 5 of 12 platforms now read (Greenhouse/Lever/Ashby SILENT-leaning-permissive, Workday AMBIGUOUS, and Workable SILENT-leaning-permissive with the strongest technical signal yet). **Do not mark `NEW c4320a`'s per-Actor progress as "5 of 27 done" for this Actor until all 12 platforms are read** -- track it as "ats-jobs-scraper: 5/12 platforms checked, in progress (4 SILENT-permissive, 1 AMBIGUOUS)" instead.
