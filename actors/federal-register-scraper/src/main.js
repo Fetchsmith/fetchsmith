@@ -279,7 +279,7 @@ async function apiGet(path, params, state = null) {
 }
 
 // The agency filter takes slugs. A wrong slug 400s the whole query, so user input is resolved
-// against the official agency list first (473 agencies, live-checked 2026-09-26) by slug, name or short name.
+// against the official agency list first (474 agencies, live-checked 2026-12-08) by slug, name or short name.
 async function resolveAgencies(wanted) {
     if (!wanted.length) return { slugs: [], unknown: [] };
     const list = await apiGet('/agencies.json', {});

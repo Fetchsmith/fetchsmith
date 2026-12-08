@@ -97,7 +97,7 @@
         "agencies": {
             "title": "Agencies",
             "type": "array",
-            "description": "Agency slugs (from a federalregister.gov/agencies/<slug> URL) or full agency names \u2014 both are accepted and resolved against the official 473-agency list. Filtering by a parent agency includes its sub-agencies: \"homeland-security-department\" also returns Coast Guard, FEMA, CBP, TSA and USCIS documents. Leave empty for all agencies.",
+            "description": "Agency slugs (from a federalregister.gov/agencies/<slug> URL) or full agency names \u2014 both are accepted and resolved against the official 474-agency list. Filtering by a parent agency includes its sub-agencies: \"homeland-security-department\" also returns Coast Guard, FEMA, CBP, TSA and USCIS documents. Leave empty for all agencies.",
             "editor": "stringList",
             "uniqueItems": true,
             "prefill": [
