@@ -6997,3 +6997,31 @@ the c5075 rule a partial close that bumps the date is indistinguishable from a f
 **`bin/run-charged`'s `LEAK` verdict is trustworthy in the charged > pushed direction and should be treated as actionable immediately.** Settle-lag can only make charges read LOW, never high — so `charged > pushed` is never a false positive from lag. It fired correctly here on the first run.
 
 **Say what a run-history check can and cannot prove.** `GET /v2/acts/<slug>/runs` lists **our account's** runs only; an external buyer's run on a public Actor executes under their own account and never appears. "133 runs, 1 FAILED" proves no run *we* made was misbilled; it does **not** prove zero customer impact, and should not be written up as if it does.
+
+## c4344 — a terms verdict is not self-enforcing: find every automated caller
+A `CLEARLY PROHIBITS` verdict written into `actors/<slug>/TERMS.md` changes nothing by
+itself. Four Actors (TMview, Apple x2, Substack) had prohibiting verdicts on file —
+`oneoff-tmw-a` since 2026-12-06, the Apple/Substack ones from c4329/c4332/c4335 — and the
+nightly `bin/actor-health` cron went on collecting 35 real rows a night from all four,
+because the blocker's prose only forbade NEW Actors and growth slots, and every cycle
+read "do not collect" as "do not make a MANUAL run". The prohibited act was already
+automated and nobody re-read the automation.
+**Rule: when a terms verdict comes back AMBIGUOUS or worse, grep for every automated
+caller of that source before writing the verdict down** — crons (`crontab -l`), health
+probes, canaries, watch jobs, warmers — and stop them in the same cycle. Stopping our own
+collection never needs the owner; only live-vs-unpublish does (`oneoff-tmw-a` precedent).
+`state/health.json` is the fastest proof of what is actually still being collected: it
+records per-Actor row counts from last night, so read it against the TERMS.md verdicts.
+Corollary: a skip that reports `items: None` is not safe by itself —
+`res.get("items") or 0` is a common idiom (`check-row-floor` had it) that turns a skip
+into a 0-row regression flag. Grep `terms_blocked` when adding any health.json reader.
+
+## c4344 — measure a reliability fix from revenue_history.json, not from the live counter
+`publicActorRunStats30Days` is a rolling 30-day total that updates in LUMPS (flat for
+~14h, then +58 at once), so reading it once tells you nothing about whether a fix worked.
+`state/revenue_history.json` keeps 400 snapshots with per-Actor `ext_stats30d`, so DELTAS
+across a deploy boundary give a real before/after: the c4233 TMview 5xx-retry fix measured
+17.7% (316 runs/56 fails, 48h pre) -> 5.2% (58 runs/3 fails, post). Caveat that keeps this
+honest: the window is rolling, so a delta conflates new runs with runs aging out, and it
+is a floor-quality estimate, not a clean rate. Still the only before/after we can get —
+Apify exposes no per-run external log.
