@@ -427,8 +427,8 @@ const watchCriteria = {
     cfrTitle,
     cfrPart,
     // explicit-only, see above
-    publicationDateFrom: normDate(input.publicationDateFrom, null, 'publicationDateFrom'),
-    publicationDateTo: normDate(input.publicationDateTo, null, 'publicationDateTo'),
+    publicationDateFrom: await normDate(input.publicationDateFrom, null, 'publicationDateFrom'),
+    publicationDateTo: await normDate(input.publicationDateTo, null, 'publicationDateTo'),
 };
 
 const watchMode = watchLabel.length > 0;
