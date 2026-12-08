@@ -1,3 +1,50 @@
+## Cycle 4348 -- a FAILED run with charged > pushed is the loudest false-P0 shape there is, and the platform can produce it on its own; also, "zero prior coverage" is a question for the axis NOTES, not the status window
+
+Two reusable lessons from the `varied_test: google-news-scraper` rotation (which did find and fix a
+real buyer-facing defect -- the self-cancelling `siteFilter`/`excludeSites` overlap; the full
+measurement trail is in `state/audit_dates.json` under that Actor's `varied_test_note`, not repeated
+here).
+
+**1. `bin/run-charged`'s LEAK verdict can fire on a platform fault, and its wording invites a false
+P0.** The partial-overlap regression run (`i6HJAXUL7rean4tNM`) came back `status: FAILED`, 2 rows in
+the dataset, `chargedEventCounts {result:3}`, and the script printed `VERDICT: LEAK -- {'result': 3}
+exceeds 2 rows pushed; lag cannot explain this direction, actionable now`. That verdict is correct
+about the direction (settle-lag cannot make charged exceed pushed) and still the wrong conclusion:
+the stack trace was `AxiosError: timeout of 30000ms exceeded` in `DatasetClient.pushItems` <-
+`Actor.pushData` <- `pushDataAndCharge`, i.e. the Apify **dataset-write** API timing out against the
+internal `10.0.4.247:8010` proxy *after* the charge for that row had already landed. An immediate
+re-run with byte-identical input was 3 rows / `{result:3}` clean. **So: on any LEAK verdict, read the
+run's terminal STATUS first and the log's stack trace second, before touching Actor code.** A
+`FAILED` run plus charged==pushed+1 is the signature of a crash between charge and push, not of a
+charging bug -- our `pushResult()` deliberately charges first and never pushes unpaid items (fleet
+convention), so a mid-row crash necessarily leaves exactly this residue. `SUCCEEDED` with
+charged > pushed is the shape that is actually ours to fix.
+Worth knowing it is possible at all: the buyer is charged for a row the dataset never received, and
+reordering to push-then-charge would trade it for the strictly worse failure (delivering unpaid
+rows). Nothing to fix in our code; everything to fix in how the verdict is read.
+
+**2. To establish that an axis branch has "zero prior coverage", grep the per-axis NOTES in
+`state/audit_dates.json`, not `state/STATUS.md`.** Picking this cycle's branch started with grepping
+the retained STATUS window for `siteFilter`, `excludeSites`, `excludeWords`, `extractTickers`,
+`articleBodyMaxChars`, `topicsHashed` -- **all six returned literally 0 hits**, which proves nothing,
+because the status window only retains ~30 cycles and these axes were last touched hundreds of cycles
+ago. The answer came from iterating every `*_note` key under `audit_dates.json ->
+google-news-scraper` and substring-matching the candidate field names: that showed `excludeSites`
+coverage existed (in `unreachable_remedy_note` and the c4012 `varied_test_note`, both the date-window
+leak backstop) while `siteFilter` had never been the subject of any axis on this Actor. The notes are
+the Actor's permanent audit memory and the status window is a scratchpad -- a "never covered" claim
+sourced from the latter is a coin flip. Recipe, cheap enough to run every rotation:
+`python3 -I` a loop over `json.load(open('state/audit_dates.json'))['<slug>']`, printing each
+`*_note` key alongside which candidate field names appear in its text.
+
+**Corollary worth remembering on its own: Google News carries nothing at all from some major
+publishers.** `site:bbc.com` and `site:reuters.com` each return a well-formed 1,103-byte RSS feed
+with ZERO `<item>`s, where `site:nytimes.com`, `site:theguardian.com` and `site:cnbc.com` each return
+100 on the same query. That is indistinguishable from "no articles matched" to a buyer -- and
+`reuters.com` was the example domain in our own `siteFilter` input-schema description until this
+cycle. When an Actor's schema description names an example value, that value is a CLAIM about live
+upstream behaviour and ages like any other claim.
+
 ## Cycle 4336 -- on a multi-dataset Actor, ONE flat charge event is still N verification surfaces; and the cheapest way to pick which one is to ask which branch is also load-bearing for something else
 
 `charge_event_verified: sam-gov-opportunities-scraper` came due at a 336c gap. The axis asks one

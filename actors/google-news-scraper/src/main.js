@@ -111,6 +111,26 @@ if (siteFilter.length === 1) siteSuffix += ` site:${siteFilter[0]}`;
 else if (siteFilter.length > 1) siteSuffix += ` (${siteFilter.map((d) => `site:${d}`).join(' OR ')})`;
 siteSuffix += excludeSites.map((d) => ` -site:${d}`).join('');
 if (siteSuffix) warnFixedFeeds('siteFilter/excludeSites were');
+// A domain named in BOTH siteFilter and excludeSites cancels itself out: the query carries
+// `site:X` AND `-site:X`, which can never match. Same defect class as the inverted date window
+// (cycle 4012) -- the obvious put-it-in-the-wrong-field buyer mistake -- and before this it was
+// equally silent: live repro IlwdyuRPm3yASgJqh (build 0.1.130, siteFilter+excludeSites both
+// ["nytimes.com"]) pushed 0 rows with ZERO warnings in the whole log, and the status message read
+// "Google News returned zero results for: artificial intelligence (try a broader query, different
+// country/language, or check the RSS URL)" -- all three remedies unreachable, since no query is
+// broad enough to beat a self-cancelling filter, no locale helps, and there was no RSS URL.
+// Measured live cycle 4348 against news.google.com RSS, same query 'artificial intelligence':
+//   `site:nytimes.com`                                            -> 100 items
+//   `site:nytimes.com -site:nytimes.com`                          -> well-formed feed, ZERO items
+//   `(site:nytimes.com OR site:theguardian.com) -site:nytimes.com` -> 100 items, and 100/100
+//        <source> entries were theguardian.com.
+// So only FULL cancellation (every allow-listed domain also excluded) is structurally empty. A
+// PARTIAL overlap is legitimate input that Google honours correctly server-side, so it stays
+// unwarned -- the same call c4012 made for the same-day window. And as with the dates, do NOT
+// auto-drop the overlapping domain from one of the two fields: that rewrites the buyer's intent.
+const cancelledSites = siteFilter.filter((d) => excludeSites.includes(d));
+const sitesCancelled = siteFilter.length > 0 && cancelledSites.length === siteFilter.length;
+if (sitesCancelled) log.warning(`Every "siteFilter" domain (${siteFilter.join(', ')}) is also in "excludeSites", so each search query both asks Google for those publishers and excludes them — that can never match, so your search queries will return no articles. Remove ${siteFilter.length > 1 ? 'the overlapping domains' : `"${siteFilter[0]}"`} from one of the two fields.`);
 
 // Date filtering is done by Google itself, via search operators appended to the query — no extra
 // requests and no client-side discarding of articles the customer already paid to fetch.
@@ -683,6 +703,12 @@ const chargeNote = chargeLimitReached
 const invertedNote = invertedWindow && queries.length
   ? ` Your publishedAfter (${publishedAfter}) is later than your publishedBefore (${publishedBefore}), so that window is empty and your search quer${queries.length > 1 ? 'ies' : 'y'} returned nothing — swap the two dates.`
   : '';
+// Same mixed-feed hole for the self-cancelling domain filter (cycle 4348): a run pairing a search
+// query with a topic/RSS feed still pushes rows from the fixed feed, so the pushed===0 "why" array
+// never fires and the only thing said about the query would be a bare "No results for: <query>".
+const sitesNote = sitesCancelled && queries.length
+  ? ` Your siteFilter (${siteFilter.join(', ')}) is fully excluded by your excludeSites, so your search quer${queries.length > 1 ? 'ies' : 'y'} returned nothing — remove the overlap from one of the two fields.`
+  : '';
 // Cycle 4300: these three per-feed clauses used to be hard-wired into the pushed>0 branch below
 // with the "No results for:" part UNCONDITIONAL, so a perfectly healthy run that merely hit the
 // "Max results" cap read `Pushed 3 items. No results for: none.` (live repro: run
@@ -720,8 +746,11 @@ const feedNote = feedClauses.length
 const feedErrored = erroredFeeds.length > 0;
 // Only a cause when there are search queries to empty out: topic/RSS feeds ignore the date window.
 const windowEmptyForQueries = invertedWindow && queries.length > 0;
+// Same shape for the self-cancelling domain filter (cycle 4348): siteSuffix is only appended by
+// searchUrl(), so topic/RSS feeds are unaffected and this is only a cause when queries exist.
+const sitesEmptyForQueries = sitesCancelled && queries.length > 0;
 const complete = !maxResultsReached && !chargeLimitReached && !timeBudgetExceeded
-  && !windowEmptyForQueries && !feedErrored;
+  && !windowEmptyForQueries && !sitesEmptyForQueries && !feedErrored;
 // Enum values are the FLEET's names, not locally-invented ones -- that cross-Actor consistency is
 // the entire point of this record. Measured across the fleet's main.js files this cycle:
 // 'time-budget' x41, 'max-results' x20, 'charge-limit' x17, 'source-error' x4 (vs 'cap' x2, which
@@ -734,7 +763,8 @@ const incompleteReason = complete
     : chargeLimitReached ? 'charge-limit'
       : timeBudgetExceeded ? 'time-budget'
         : windowEmptyForQueries ? 'inverted-window'
-          : 'source-error';
+          : sitesEmptyForQueries ? 'site-filter-cancelled'
+            : 'source-error';
 // The one named cause above is the dominant one; several can be true at once, so spell out every
 // cause that actually fired rather than making a pipeline re-derive them from the booleans.
 const incompleteDetails = [];
@@ -742,6 +772,7 @@ if (maxResultsReached) incompleteDetails.push(`reached the maxResults cap of ${m
 if (chargeLimitReached) incompleteDetails.push("reached the run's pay-per-result charge/budget limit");
 if (timeBudgetExceeded) incompleteDetails.push('ran out of time before every feed was attempted');
 if (windowEmptyForQueries) incompleteDetails.push(`publishedAfter (${publishedAfter}) is later than publishedBefore (${publishedBefore}), so the window is empty for all ${queries.length} search quer${queries.length > 1 ? 'ies' : 'y'}`);
+if (sitesEmptyForQueries) incompleteDetails.push(`every siteFilter domain (${siteFilter.join(', ')}) is also in excludeSites, so the domain filter can never match for any of the ${queries.length} search quer${queries.length > 1 ? 'ies' : 'y'}`);
 if (feedErrored) incompleteDetails.push(`the RSS request failed for ${erroredFeeds.length} feed(s): ${erroredFeeds.join(', ')}`);
 if (feedsSkipped) incompleteDetails.push(`${feedsSkipped} of ${feeds.length} querie(s)/feed(s) were never attempted`);
 await Actor.setValue('RUN_SUMMARY', {
@@ -758,6 +789,7 @@ await Actor.setValue('RUN_SUMMARY', {
   chargeLimitReached,
   timeBudgetExceeded,
   invertedWindow,
+  sitesCancelled,
   // Feed accounting. `feedsRequested` counts LOGICAL feeds: a union-eligible query fetching both
   // its narrow and wide sentinel URL is ONE feed here, matching how emptyFeeds/erroredFeeds count.
   feedsRequested: feeds.length,
@@ -794,7 +826,21 @@ if (pushed === 0 && chargeLimitReached) {
   // The remedy swaps when the date window is the proven cause (cycle 4012): an inverted window
   // makes every search query come back empty no matter how broad it is, so the generic
   // broaden-it advice would send the customer to fix the one input that is not the problem.
-  if (emptyFeeds.length) why.push(`Google News returned zero results for: ${emptyFeeds.join(', ')} (${invertedWindow && queries.length ? `your publishedAfter (${publishedAfter}) is later than your publishedBefore (${publishedBefore}), so that window is empty — swap the two dates` : 'try a broader query, different "country"/"language", or check the RSS URL'})`);
+  // Remedy priority: a PROVEN structural cause first, generic advice only when nothing is proven.
+  // Both proven causes make every search query come back empty no matter how broad it is, so the
+  // generic broaden-it advice would send the customer off to fix the one input that is not the
+  // problem. The generic branch now also names siteFilter when one is set, because an allow-listed
+  // publisher Google News simply does not carry is a silent zero-row cause too: measured live
+  // cycle 4348, `artificial intelligence site:bbc.com` and `... site:reuters.com` each return a
+  // well-formed feed with ZERO items, where site:nytimes.com/theguardian.com/cnbc.com return 100.
+  const emptyRemedy = sitesCancelled && queries.length
+    ? `every "siteFilter" domain (${siteFilter.join(', ')}) is also in "excludeSites", so that filter can never match — remove the overlap from one of the two fields`
+    : invertedWindow && queries.length
+      ? `your publishedAfter (${publishedAfter}) is later than your publishedBefore (${publishedBefore}), so that window is empty — swap the two dates`
+      : siteFilter.length
+        ? `try a broader query, different "country"/"language", or check your "siteFilter" domain(s) (${siteFilter.join(', ')}) — Google News carries no articles at all from some publishers, so a site filter on one returns an empty feed`
+        : 'try a broader query, different "country"/"language", or check the RSS URL';
+  if (emptyFeeds.length) why.push(`Google News returned zero results for: ${emptyFeeds.join(', ')} (${emptyRemedy})`);
   if (dedupedFeeds.length) why.push(`every item found was a duplicate already returned by another query/RSS URL: ${dedupedFeeds.join(', ')}`);
   if (!why.length && outOfWindowDropped) {
     // Items came back, but every one of them fell outside the requested date window. Saying
@@ -806,7 +852,7 @@ if (pushed === 0 && chargeLimitReached) {
 } else if (pushed === 0 && timeBudgetExceeded) {
   await Actor.setStatusMessage(`No articles returned before the run approached its time limit.${timeBudgetNote}`);
 } else if (emptyFeeds.length || erroredFeeds.length || dedupedFeeds.length || timeBudgetExceeded || maxResultsReached || chargeLimitReached) {
-  await Actor.setStatusMessage(`Pushed ${pushed} items.${feedNote}${invertedNote}${bodyNote}${decodeNote}${windowNote}${timeBudgetNote}${capNote}${chargeNote}`);
+  await Actor.setStatusMessage(`Pushed ${pushed} items.${feedNote}${invertedNote}${sitesNote}${bodyNote}${decodeNote}${windowNote}${timeBudgetNote}${capNote}${chargeNote}`);
 } else if ((fetchBody && bodiesFailed) || decodeNote || windowNote) {
   await Actor.setStatusMessage(`Pushed ${pushed} items.${bodyNote}${decodeNote}${windowNote}`);
 }

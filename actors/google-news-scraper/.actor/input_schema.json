@@ -39,13 +39,13 @@
     "siteFilter": {
       "title": "Only these domains",
       "type": "array",
-      "description": "Restrict results to these publisher domains, e.g. nytimes.com, reuters.com. Multiple domains are OR'd (site:a.com OR site:b.com), applied to every query at Google's end (no extra requests, no under-filled results). Same effect as typing site: yourself, just easier to manage as a list across many queries. Does not apply to topics, hashed topics or custom RSS URLs, which are fixed feeds.",
+      "description": "Restrict results to these publisher domains, e.g. nytimes.com, theguardian.com. Multiple domains are OR'd (site:a.com OR site:b.com), applied to every query at Google's end (no extra requests, no under-filled results). Same effect as typing site: yourself, just easier to manage as a list across many queries. Two things to know: (1) Google News carries no articles at all from some publishers, so a filter on one returns an empty feed rather than an error (measured live: bbc.com and reuters.com return 0 articles, nytimes.com/theguardian.com/cnbc.com return 100 on the same query); (2) do not repeat a domain here in excludeSites as well -- that cancels itself out and can never match. Does not apply to topics, hashed topics or custom RSS URLs, which are fixed feeds.",
       "editor": "stringList"
     },
     "excludeSites": {
       "title": "Exclude these domains",
       "type": "array",
-      "description": "Drop results from these publisher domains, e.g. pinterest.com. Equivalent to typing -site:domain.com yourself. Does not apply to topics, hashed topics or custom RSS URLs, which are fixed feeds.",
+      "description": "Drop results from these publisher domains, e.g. pinterest.com. Equivalent to typing -site:domain.com yourself. Do not list a domain that is also in siteFilter: the query would then both ask for that publisher and exclude it, which can never match, and if every siteFilter domain is excluded this way your search queries return nothing (the Actor warns you by name rather than suggesting you broaden the query). Does not apply to topics, hashed topics or custom RSS URLs, which are fixed feeds.",
       "editor": "stringList"
     },
     "timePeriod": {
