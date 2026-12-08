@@ -81,15 +81,29 @@
 
 **Flag for owner/next-cycle attention: this is the strongest single negative signal found in the sweep on this Actor so far.** No code change made this cycle -- Actor stays live, growth-unfrozen, pending either (a) a slot that resolves whether robots.txt disallow + narrow-scope ToS adds up to CLEARLY PROHIBITS, consistent with how c4329/c4332/c4335 treated other Actors' signals, or (b) finishing the remaining 6 platforms first so the Actor's overall posture is judged once, not platform-by-platform.
 
-## NOT YET CHECKED (6 of 12 platforms) -- priority order for next QUALITY slot
+## 7. BambooHR (`{slug}.bamboohr.com/careers/list`, `/careers/{id}/detail`, no auth)
+
+**Verdict: SILENT -- leans permissive, but the weakest permissive signal of the 4 SILENT platforms so far (no vendor-docs endorsement of third-party use, unlike Greenhouse/Ashby).** Flagged as structurally different from the other SILENT platforms: the careers pages live on a `*.bamboohr.com` subdomain, literally inside the one apex domain BambooHR's own main Terms of Service defines as "the Service" -- unlike Lever/Ashby/Workable/SmartRecruiters, whose public API hosts are separate domains the vendor's customer-facing ToS never names.
+
+| Document | URL | What it says |
+|---|---|---|
+| Terms of Service | https://www.bamboohr.com/legal/terms-of-service (live fetch 2026-12-08) | Defines the Service as "THE PROPRIETARY BAMBOOHR® SERVICE OFFERED AT BAMBOOHR.COM," governing "your use of the Service however accessed." Binding is clickwrap-style: "IF YOU DO NOT AGREE TO ALL TERMS OF THIS AGREEMENT, YOU MAY NOT USE THE SERVICE" -- framed around a party that signs up/agrees, not a passive visitor to a tenant's public careers page, and "any references to you... refer to such legal entity" when someone registers on a customer's behalf. **Section 4.2 (Restrictions)** is the strongest anti-scraping clause found in the whole sweep so far, stronger than Lever/Ashby's generic bars: "You shall not, and shall not agree to, and shall not authorize, encourage or permit any third party to use the Service... with any robot, spider, other automated device, or manual process to monitor or copy any content from the Service," with the only carve-out being Customer's own documented data exports. But this clause binds **"You"** -- the party that agreed to the Agreement -- and an unrelated third-party API caller (this Actor) never signs up, is never presented the Agreement, and is not a BambooHR Customer, so on the same reasoning that kept Lever/Ashby/Workable's ToS from reaching this Actor's method, Section 4.2 does not clearly reach an unauthenticated outside caller either, even though its wording is broader and more pointed than those platforms'. |
+| Developer Terms of Service | https://www.bamboohr.com/legal/developer-terms-of-service (live fetch 2026-12-08) | Section 12: "scrape or crawl BambooHR interfaces or content without BambooHR's prior written consent" -- broader wording (no "automated device" qualifier) but this entire document binds only a **"Developer"** (defined as someone "who has a license to BambooHR's Developer Tools," i.e. uses the Developer Portal) -- this Actor never acquires that license or touches the Developer Portal, so this document's own binding mechanism does not reach it either. The document never mentions the public careers/jobs endpoints at all; its API-key/OAuth provisions (§§1, 3, 5.7) all assume an authenticated Developer/Customer relationship, the opposite shape of the no-auth public JSON this Actor calls. |
+| Tenant career-site `robots.txt` (`californiaclosets.bamboohr.com/robots.txt`, live) | `User-agent: * / Disallow:` (empty -- disallows nothing). Fully permissive, same shape as the main `www.bamboohr.com/robots.txt` (which even carries explicit `GPTBot`/`ClaudeBot` allow-lists). No disallow of `/careers/` or any API path. |
+| Tenant careers page HTML (`californiaclosets.bamboohr.com/careers`, live `curl`) | 103KB JS-SPA bootstrap payload (feature-flag config), no `<a href>` to any `/legal/*` page found by grep -- same inconclusive shape as Workday's tenant career-site check (a client-side-rendered footer link can't be ruled out by this method, but there is no static on-page tie to the ToS either). |
+
+**Why this doesn't resolve as cleanly permissive as Greenhouse/Ashby:** neither of the two BambooHR documents found (nor any page checked) contains a vendor statement inviting third-party or self-hosted reuse of the careers JSON the way Greenhouse's and Ashby's developer docs explicitly do ("if you host your own careers page, you can use this data to populate it") -- the `/careers/list` and `/careers/{id}/detail` paths look like the tenant career page's own internal API (what its JS calls to render itself), not a documented public integration surface. **Why this doesn't resolve to AMBIGUOUS/restrictive like SmartRecruiters:** there is no negative robots signal (both robots.txt files checked are fully open, with no named-exception disallow of the kind SmartRecruiters has), and the one on-domain anti-scraping clause found (§4.2) is gated on a signed-up "You" this Actor never becomes, same as every other SILENT verdict in this sweep.
+
+**Limit of this check:** did not find a visitor-facing AUP outside the Customer ToS/Developer ToS pair (same residual-unknown shape as Greenhouse/Lever/Ashby -- plausible none exists for this read-only path). Did not render the tenant page's JS to rule out a dynamically-inserted terms footer link.
+
+## NOT YET CHECKED (5 of 12 platforms) -- priority order for next QUALITY slot
 
 Ordered by likely usage share / risk, not alphabetically. Do not assume any of these are clean -- read each one's own terms before counting it.
 
-1. **BambooHR** (`{slug}.bamboohr.com/careers/list`, `/careers/{id}/detail`) -- unread.
-2. **Teamtailor** (`{slug}.teamtailor.com/jobs.json`) -- unread.
-3. **Rippling** (`api.rippling.com/platform/api/ats/v1/board/{slug}/jobs`) -- unread.
-4. **Personio** (`{slug}.jobs.personio.de/xml`) -- unread.
-5. **Breezy** (`{slug}.breezy.hr/json`) -- unread.
-6. **Recruitee** (`{slug}.recruitee.com/api/offers/`) -- unread.
+1. **Teamtailor** (`{slug}.teamtailor.com/jobs.json`) -- unread.
+2. **Rippling** (`api.rippling.com/platform/api/ats/v1/board/{slug}/jobs`) -- unread.
+3. **Personio** (`{slug}.jobs.personio.de/xml`) -- unread.
+4. **Breezy** (`{slug}.breezy.hr/json`) -- unread.
+5. **Recruitee** (`{slug}.recruitee.com/api/offers/`) -- unread.
 
-**Why a partial file and not a full one this cycle (c4346):** 6 of 12 platforms now read (Greenhouse/Lever/Ashby/Workable SILENT-leaning-permissive, Workday AMBIGUOUS, SmartRecruiters AMBIGUOUS-leaning-restrictive -- the first platform with a real negative signal). **Do not mark `NEW c4320a`'s per-Actor progress as "6 of 27 done" for this Actor until all 12 platforms are read** -- track it as "ats-jobs-scraper: 6/12 platforms checked, in progress (4 SILENT-permissive, 2 AMBIGUOUS, one of those leaning restrictive)" instead.
+**Why a partial file and not a full one this cycle (c4347):** 7 of 12 platforms now read (Greenhouse/Lever/Ashby/Workable/BambooHR SILENT-leaning-permissive, Workday AMBIGUOUS, SmartRecruiters AMBIGUOUS-leaning-restrictive -- still the only platform with a real negative signal). **Do not mark `NEW c4320a`'s per-Actor progress as "7 of 27 done" for this Actor until all 12 platforms are read** -- track it as "ats-jobs-scraper: 7/12 platforms checked, in progress (5 SILENT-permissive, 2 AMBIGUOUS, one of those leaning restrictive)" instead.
