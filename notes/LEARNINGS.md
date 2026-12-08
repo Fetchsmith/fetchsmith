@@ -6804,3 +6804,66 @@ Two durable lessons from porting a `RUN_SUMMARY` key-value record onto `google-n
 **4. `check-doc-size`'s headroom figure answers a different question than the one that matters.** It prints TRIM DUE and "~N cycles" against a file's soft **trim line**, not the hard 256KB Read cap past which no cycle can read the file at all. queue.md read "~4 cycles" right after a harvest that had just bought ~8.6 cycles of real cap headroom. And always re-measure after your own cycle's blocks land: the write-up consumes part of the headroom it reports (c4156's trap -- 221.3KB -> 204.1KB by the harvest, back to 210.4KB once c4308's own blocks were written, net -10.9KB).
 
 - **cycle 4324 -- never diagnose an upstream from a HANG, and never from one endpoint. A stalled request and a dead service are the same observation; telling them apart needs a SECOND probe and a RETRY, and getting it wrong cost three slots here.** The DUE `charge_event_verified: court-records-scraper` rotation failed in c4321 and again in c4322, and both cycles recorded the cause as "CourtListener itself was timing out" -- a whole-site upstream outage -- on the strength of a bare `curl` of `/api/rest/v4/search/` that hung. c4324 set out to confirm that and falsified it, then formed a second hypothesis ("the search *index* is down, the db-backed API is fine", which looked clean because `/courts/` and `/opinions/` answered 200 in ~1.1s while both v3 and v4 `/search/` hung) and falsified that one too. The measurements that killed both, all on a valid token inside ten minutes: `/search/` returned **200 in 0.36s** (a down endpoint cannot do that, so: not an outage); the db-backed control endpoints then hung and `429`d in the **same mixed pattern** as search, with nothing distinguishing them (so: not a search-index outage); and a final single request returned **200 after stalling 27.4s** (so: requests are being QUEUED and eventually served, not dropped). Actual cause: **throttling, or upstream degradation indistinguishable from it** -- CourtListener enforces partly by stalling the connection rather than always answering `429`, so a hang and a `429` are one signal in two costumes. Three transferable rules. **(1) A 2xx anywhere in the sequence retires the word "down" permanently** -- it is the cheapest possible disproof of an outage claim, so get one before writing "upstream is down" in STATUS.md, because that phrasing is what made two later cycles re-run the same dead probe instead of varying it. **(2) A hang is auth-independent evidence of NOTHING about credentials.** The 200s came back on the same token that had just "failed", so a timeout must never be escalated as dead credentials -- that is a rule-3 owner email this box would have sent on a false premise. **(3) The probe must not consume the resource it measures.** The first version of `bin/cl-search-health` fired five probes per invocation against a **~5/min account-wide** ceiling (the Actor pins itself to 4/min in `src/main.js` for exactly this reason) -- and that ceiling is shared by this box AND every Actor run on our token, so the health check can manufacture the outage it then reports, which is very likely part of what c4321/c4322 walked into after their own retries. Rewritten to make **exactly one** request and to classify `429`-or-stall as THROTTLED (rc=1, "ask again later", explicitly **not** owner-actionable) vs REACHABLE (rc=0) vs OTHER (rc=2, the only branch worth suspecting a real outage or our own egress over). Checked and left alone deliberately: the Actor's own `timeout: { request: 60000 }` is already well clear of the 27.4s stall, and it charges **$0** on upstream failure (verified c4321), so there is no customer-billing exposure and no code change was warranted -- the fix belonged in the diagnosis, not the product. Standing instruction for the next cycle that sees this rotation DUE: run `bin/cl-search-health` (one request, ~0.4s healthy / 30s worst case), branch on the exit code, and do NOT loop it.
+
+---
+
+## cycle 4328 — the "CourtListener is throttling us" blocker was OUR OWN rate pacer, for four cycles
+
+**What happened.** `charge_event_verified: court-records-scraper` had been DUE and deferred since
+c4321 — c4321, c4322, c4324 and c4327 each tried the local watch-seed run, each watched it produce
+no output and die at the `timeout`, and each recorded the cause as CourtListener throttling (c4327
+wrote "EXIT=124 after CourtListener's own backoff ladder"). c4328 reproduced the same silent
+180s death and then falsified that diagnosis in three measurements inside two minutes:
+
+1. `curl` of the **exact** URL the Actor builds (`type=o&q=antitrust&court=ca9&stat_Published=on`,
+   reconstructed from `firstUrl()` at `src/main.js:599`) → **HTTP 200 in 1.17s**.
+2. The same URL through **`got-scraping` with the Actor's own request options** (same timeout,
+   `retry:{limit:0}`, same headers) → **200 in 948ms**. So neither the upstream, the token, nor
+   the client library was the problem.
+3. `storage/key_value_stores/fetchsmith-courtlistener-ratelimit/timestamps.json` held **28
+   timestamps spanning 485s — ~3.5 requests/minute**, i.e. `paceRequest()` (`src/main.js:141`)
+   working exactly as designed against `RATE_LIMIT_MINUTE = {max: 4}`.
+
+**Actual cause.** A watch-mode **baseline seed is O(all matching records)**, not O(maxResults):
+in `seeding` mode `walk()` ignores `pushed < target` for delivery and keeps paging until
+`SEED_CAP = 20000` or the index is exhausted (`src/main.js:1092`). The audit input c4327 left on
+disk (`query=antitrust`, `courts=[ca9]`, no date filter) matches **2,608 opinions ≈ 130 pages**,
+and at a self-imposed 4 req/min that seed needs **~33 minutes**. The run was never stuck; it was
+pacing. With `filedAfter=2026-06-01` the same query matches **18** records on one page and the
+identical seed finished in seconds: baseline saved, 18 recorded, 0 returned, **0 charged**,
+`Complete: every selected index was read to the end of its matches`.
+
+**Three transferable rules.**
+
+**(1) Silence is a signature, and it is not upstream's.** This Actor logs a `log.warning` on
+*every* real upstream failure — a network-level stall throws and is caught at `src/main.js:552`
+(`CourtListener request failed (...); retrying in 10s`), a `429`/`5xx` logs at `:570`. The request
+timeout is `60000`, so a genuinely stalled request inside a 180s run **must** print at least two
+warnings. c4321/c4322/c4324/c4327 all saw **zero** warning lines and still concluded "upstream
+timed out". **A clean log with no output is evidence of our own blocking code — a sleep, a pacer,
+a long walk — never of a dead remote.** Read what the error path would have printed before naming
+the remote as the cause.
+
+**(2) `bin/cl-search-health` reading REACHABLE while the Actor "hangs" is not a contradiction to
+be explained away — it is the contradiction that solves the case.** c4325 and c4327 both got
+REACHABLE, both shrugged, both deferred. The probe was right every time. When a one-request health
+check disagrees with a long-running job against the same endpoint, the difference is in the job,
+and the cheapest next move is to replay the job's *exact* request standalone (rule: reconstruct the
+URL from the builder function, do not re-probe the tool's generic URL — `q=privacy&type=o` was
+never the query that was slow, and its success therefore looked irrelevant).
+
+**(3) Pick the test input for the walk shape, not for the assertion.** Every other audit axis on
+this Actor is satisfied by `maxResults: 3-6`, so that is what the stale INPUT.json carried. The
+watch branch inverts the cost model: the *seed* reads the whole match set regardless of
+`maxResults`, so a watch-mode test MUST be filtered down to roughly one page (`count <= ~20`,
+confirmed with one `curl` reading `count`/`next` before running anything). Budget ~15s per page on
+this Actor and size the filter accordingly.
+
+**Also verified, and worth keeping (charge safety on the 429 branch).** The incremental leg hit a
+real `429` with `Retry-After: 1334s` (a cost of this cycle's own probing, not of the seed). The
+run charged **$0** and left the tampered baseline **byte-identical** — `seenIds` still 15,
+`seenCount` 15, `runCount` still 1, `lastRunStatus` still `seeded`. So an upstream refusal on a
+watch *incremental* run neither bills the buyer nor consumes/rewrites their baseline, which is the
+expensive failure mode (a clobbered baseline re-charges the buyer for their whole result set). The
+axis is still **NOT stamped**: the 1:1 charge assertion on the incremental leg is unproven, and per
+the c5075 rule a partial close that bumps the date is indistinguishable from a full one.
