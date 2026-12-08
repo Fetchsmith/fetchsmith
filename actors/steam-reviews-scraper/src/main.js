@@ -694,6 +694,22 @@ const parseAppId = (s) => (s.match(/\/app\/(\d+)/)?.[1] || s.match(/^\d{1,8}$/)?
 const iso = (t) => (t ? new Date(Number(t) * 1000).toISOString() : null);
 const cents = (v) => (typeof v === 'number' ? Math.round(v) / 100 : null);
 
+// Steam's appdetails returns `required_age` as a NUMBER for unrated/0-age games but as a
+// STRING for age-gated ones -- measured live 2026-12-08 (cycle 4340): appId 1145360 (Hades)
+// and 413150 (Stardew Valley) both give `0` (int), appId 292030 (The Witcher 3) gives `"17"`.
+// dataset_schema.json declares requiredAge as number,null, so passing the raw value through
+// made Apify reject the whole pushItems batch with a 400 schema-validation-error, which is
+// UNCAUGHT and kills the run: any dataType:"games" run touching a single age-gated game died,
+// and because chargeAndPush() charges BEFORE pushData() the buyer was billed for the row that
+// never landed (c4340 repro: 3 games in, 1 row pushed, {result:2} charged, status FAILED).
+// Coerce; keep null for anything non-numeric rather than inventing an age. `weighted_vote_score`
+// (line ~764) already had this exact treatment -- this field was the one that was missed.
+const num = (v) => {
+  if (v == null || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+
 function gameRow(appId, d, summary, players, owners) {
   const price = d?.price_overview ?? null;
   return {
@@ -706,7 +722,7 @@ function gameRow(appId, d, summary, players, owners) {
     priceCurrency: price?.currency ?? null,
     price: cents(price?.final),
     priceInitial: cents(price?.initial),
-    discountPercent: price?.discount_percent ?? null,
+    discountPercent: num(price?.discount_percent),
     releaseDate: d?.release_date?.date ?? null,
     comingSoon: d?.release_date?.coming_soon ?? null,
     developers: d?.developers ?? null,
@@ -714,19 +730,19 @@ function gameRow(appId, d, summary, players, owners) {
     genres: d?.genres?.map?.((g) => g.description) ?? null,
     categories: d?.categories?.map?.((c) => c.description) ?? null,
     platforms: d?.platforms ? Object.keys(d.platforms).filter((k) => d.platforms[k]) : null,
-    metacriticScore: d?.metacritic?.score ?? null,
-    requiredAge: d?.required_age ?? null,
+    metacriticScore: num(d?.metacritic?.score),
+    requiredAge: num(d?.required_age),
     shortDescription: d?.short_description ?? null,
     website: d?.website ?? null,
     headerImage: d?.header_image ?? null,
     supportedLanguages: d?.supported_languages ?? null,
     dlcCount: d?.dlc?.length ?? null,
     // review score summary comes from the reviews endpoint, not appdetails
-    reviewScore: summary?.review_score ?? null,
+    reviewScore: num(summary?.review_score),
     reviewScoreDesc: summary?.review_score_desc ?? null,
     totalReviews: summary?.total_reviews ?? null,
-    totalPositive: summary?.total_positive ?? null,
-    totalNegative: summary?.total_negative ?? null,
+    totalPositive: num(summary?.total_positive),
+    totalNegative: num(summary?.total_negative),
     positivePercent: summary?.total_reviews
       ? Math.round((summary.total_positive / summary.total_reviews) * 1000) / 10
       : null,
