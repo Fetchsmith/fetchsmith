@@ -203,10 +203,19 @@ def main():
     elif argv:
         only = argv[0]
 
+    fleet_reg = {t["slug"]: t for t in json.load(open(f"{R}/actors/registry.json"))["tools"]}
+    # terms_blocked (cycle 4344) excluded (cycle 4345, NEW c4344a): canary()'s normal path is
+    # a pre-compute HTTP 400 ($0, no run, no upstream call), but an ACCEPTED bogus value
+    # (gotcha 2/3) starts a real run that executes the Actor's code against the upstream
+    # source before the immediate abort lands -- a narrow but real path to collecting from a
+    # source already filed CLEARLY PROHIBITS. Do not clear a terms_blocked flag for this.
     slugs = sorted(d for d in os.listdir(R + "/actors")
                    if d != "_template"
-                   and os.path.exists(f"{R}/actors/{d}/.actor/input_schema.json"))
+                   and os.path.exists(f"{R}/actors/{d}/.actor/input_schema.json")
+                   and not fleet_reg.get(d, {}).get("terms_blocked"))
     if only:
+        if fleet_reg.get(only, {}).get("terms_blocked"):
+            sys.exit(f"refusing: {only} is terms_blocked ({fleet_reg[only].get('terms_blocked_reason')})")
         if only not in slugs:
             sys.exit(f"no such Actor with an input schema: {only}")
         slugs = [only]

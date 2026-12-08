@@ -26,8 +26,16 @@ user = httpx.get(f"{API}/users/me", headers=H).json()["data"]["username"]
 reg = json.load(open("/root/agent/actors/registry.json")).get("tools", [])
 
 
+reg_by_slug = {t["slug"]: t for t in reg}
+
+
 def live_slugs():
-    return [t["slug"] for t in reg if t.get("status") in ("live", "beta")]
+    # terms_blocked (cycle 4344) excluded here too (cycle 4345, NEW c4344a): this is the
+    # SAME shape as the actor-health bug -- a no-arg invocation iterates every live/beta
+    # Actor and starts a REAL run against each, which would collect from a source whose
+    # own terms this fleet has already filed CLEARLY PROHIBITS on. Do not clear a
+    # terms_blocked flag to make this list longer.
+    return [t["slug"] for t in reg if t.get("status") in ("live", "beta") and not t.get("terms_blocked")]
 
 
 def start_run(slug):
@@ -50,6 +58,10 @@ def poll_run(run_id):
 
 
 def cmd_default(slugs):
+    blocked = [s for s in slugs if reg_by_slug.get(s, {}).get("terms_blocked")]
+    for s in blocked:
+        print(f"{s:32} SKIPPED terms_blocked: {reg_by_slug[s].get('terms_blocked_reason')}")
+    slugs = [s for s in slugs if s not in blocked]
     runs = {s: start_run(s) for s in slugs}
     out = {}
     for s, r in runs.items():
@@ -76,6 +88,8 @@ def cmd_default(slugs):
 
 
 def cmd_concurrent(slug, n, pattern):
+    if reg_by_slug.get(slug, {}).get("terms_blocked"):
+        sys.exit(f"refusing: {slug} is terms_blocked ({reg_by_slug[slug].get('terms_blocked_reason')})")
     print(f"Launching {n} concurrent empty-input runs of {slug}...")
     runs = [start_run(slug) for _ in range(n)]
     ids = [r["id"] for r in runs if r.get("id")]

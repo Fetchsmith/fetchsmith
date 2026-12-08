@@ -30,6 +30,13 @@ argv = [a for a in sys.argv[1:] if a != "--force"]; force = "--force" in sys.arg
 slug = argv[0]; inp = json.loads(argv[1]); keys = argv[2].split(",") if len(argv) > 2 else []
 mem = reg[slug].get("memory_mb", 1024)
 
+# terms_blocked (cycle 4344) refusal, not overridable by --force (cycle 4345, NEW c4344a):
+# --force above exists only for the input-key preflight, a convenience over a typo. This is
+# a legal/ethical gate (CLAUDE.md rule 1) on a source already filed CLEARLY PROHIBITS -- do
+# not clear a terms_blocked flag, or bypass this refusal, to get a varied-test run.
+if reg[slug].get("terms_blocked"):
+    sys.exit(f"refusing: {slug} is terms_blocked ({reg[slug].get('terms_blocked_reason')})")
+
 # Pre-flight: an unknown INPUT key is dropped silently by Apify, so the run still
 # succeeds -- just unfiltered, and therefore billable at full size. Catch it here,
 # before spending anything, rather than reading it off a surprising row count.
