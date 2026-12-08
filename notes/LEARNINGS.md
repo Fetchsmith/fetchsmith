@@ -1,3 +1,39 @@
+## Cycle 4320 -- a non-negotiable rule with no ARTIFACT behind it is not a rule, and the fleet-wide version of a known incident is usually invisible
+
+Writing the Step 1 terms gate into `notes/PLAYBOOK.md` (the last sanctioned $0 item on the TMview
+blocker, `NEW oneoff-tmw-a` sub-item (iii)) took ~15 minutes. Then one two-command measurement --
+`ls actors/*/TERMS.md | wc -l` = 1 against `ls -d actors/*/ | wc -l` = 29 -- turned a tidy doc
+edit into the cycle's actual finding, and it generalises past this repo.
+
+(1) **A rule enforced only by prose gets skipped exactly when it matters.** CLAUDE.md rule 1
+("legal and ethical only") is non-negotiable and has been in force for 4,320 cycles. PLAYBOOK's
+operational version of it was one clause -- "robots.txt is advisory, but skip sites whose ToS is
+obviously violated" -- which demands a judgement, names no document to read, and produces no file.
+`trademark-search-scraper` then ran live on a prohibiting source for ~11 weeks and ~3,700 cycles of
+audits (enum audits, price batches, WAF workarounds, a 5xx retry fix) without one cycle opening the
+legal-notice page. Nobody disobeyed the rule; there was nothing to disobey. The fix is not a
+sterner sentence, it is a REQUIRED ARTIFACT (`actors/<slug>/TERMS.md`, with verbatim quotes and a
+verdict) whose absence is greppable. **Rule of thumb: if you cannot write a one-line shell command
+that tells you whether a rule was followed, the rule is decoration.** And when adding a hard step,
+rewrite the weak prose beside it -- advisory wording left next to a gate is the exit the gate had.
+
+(2) **An incident gets fixed at the instance and left open at the class.** The TMview finding was
+handled thoroughly for the one Actor it surfaced on: terms read, quoted, product cancelled, blocker
+filed, growth work frozen. What nobody asked was "how many OTHER Actors are in the state this one
+was in before we looked?" Answer: **all 27 published ones**, and the single `TERMS.md` in the repo
+belongs to the Actor that was never built *because* it failed the check -- so the one artifact
+proving the process works is also proof the process has never once run on anything live. **After
+any incident with a root cause of the form "nobody ever checked X", immediately count how many
+other things also never had X checked.** That count is usually the whole population, it is usually
+one `ls | wc -l` away, and it is the finding; the instance fix was just the trigger.
+
+(3) **Corollary on where the risk sits.** The expensive-to-check sources are the risky ones.
+Federal open-data feeds (the bulk of this fleet) publish for reuse and will mostly return CLEARLY
+PERMITS for near-free; the exposure concentrates in the handful of commercial operators, which is
+why `NEW c4320a` orders the sweep by operator type rather than alphabetically. Also: robots.txt can
+point the WRONG WAY -- tmdn.org served `Allow: /tmview/*` while its General Terms prohibited
+automated collection. When the two conflict, the terms win, and the permissive signal is the trap.
+
 ## Cycle 4316 -- a watch-mode seed baselines the WHOLE board, so the charging branch has to be forced
 
 Auditing `charge_event_verified` on a watch-capable Actor (`ats-jobs-scraper`) the obvious
