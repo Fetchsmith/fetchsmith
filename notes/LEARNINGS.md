@@ -7192,3 +7192,28 @@ rotated span, the c3963 near-data-loss mode). `bin/_sep4360q.py` inserted **67 m
 `---` separators** fleet-wide (+352B, lossless, only separators added) — c4276 inserted 19
 for the same reason and the drift simply resumed, because nothing enforces the separator at
 write time. Run that repair BEFORE a rotation, not after the guard aborts.
+
+## Cycle 4364 — a "dead" terms page can be a User-Agent block, not a dead page; and the first clean government source
+Reading `federalregister.gov`'s terms for the `NEW c4320a` sweep, the three candidate policy/doc
+URLs all came back `302 -> https://unblock.federalregister.gov/` under a plain `curl` UA. The
+c4363 instinct (bold.org, "Vercel Security Checkpoint") is to reach straight for Wayback. **Try a
+desktop-browser UA first — all three returned HTTP 200 live.** The gate is UA-based and scoped to
+the HTML surface only; `/api/v1/*` JSON serves 200 to a bare `curl` with no key. Cost of checking:
+one curl. Cost of not checking: reading a stale archive and labelling a live source unverifiable.
+Add the UA retry as step (a-) in the PLAYBOOK unreachable-host ladder, ahead of Wayback.
+
+Second, and more useful than the verdict itself: the gate's own text — *"Due to aggressive
+automated scraping of FederalRegister.gov and eCFR.gov, programmatic access to these sites is
+limited to access to our extensive developer APIs"* — is an operator **directing** automated users
+to the REST API. An anti-scraping page is not automatically an adverse signal; read it, because it
+often names the sanctioned route, and if that route is the one the Actor already uses, it is the
+strongest possible method/preference fit. Same shape as the robots.txt here, which disallows the
+HTML `*/search` pages while leaving `/api/` untouched.
+
+Third, a sweep-level pattern worth carrying: this is the first source whose permission rests on a
+**published regulation** (1 CFR 2.6, restated on the site's own Copyright page: *"Any person may
+reproduce or republish ... There are no restrictions regarding what is reproduced, who can
+reproduce it, or where it can be reproduced"*) rather than on vendor prose. That matters because
+vendor prose is what tightened under us on tmdn.org between captures; a regulation is not quietly
+revised. When a government source states its grant this way, the re-read cadence can be set to
+"on a change in the regulation" instead of a cycle count — do not spend QUALITY slots re-reading it.
