@@ -1,3 +1,50 @@
+## Cycle 4356 -- when a drift check fires, hand-check its own skip_note on the SAME live row: the skipped field often carries the identical drift; and a stale "safe to promote" note deserves re-derivation, not trust
+
+`check-readme-live-row` was DUE and found 2 real mismatches on `sam-gov-opportunities-scraper`'s
+wage-determination sample (`AK20260001`): `revisionNumber` README=5 LIVE=6, `modifiedDate`
+`2026-11-05` -> `2026-12-03`. Fixed and deployed (build 0.1.122). Three reusable lessons.
+
+**1. A firing drift check is the cheapest possible moment to audit its own blind spots.** The entry's
+`skip_note` listed `publishDate` as deliberately unchecked since c1991 (epoch-ms raw vs ISO in the
+README, "needs the Actor's own toIso() transform"). Because the check had *just* proven this record
+drifts, I dumped the same live row by hand -- and `publishDate` had moved
+`2026-11-05T05:00:00.000Z` -> `2026-12-03T05:00:00.000Z`, in **exact lockstep** with the two fields
+that fired, with nothing watching it. The generalizable point: skipped fields on a record that
+demonstrably drifts are not low-risk, they are *unmeasured* risk, and fields in the same upstream
+record usually move together (a revision bump restamps every date on the row). The marginal cost of
+checking them is one extra read of a response already in hand. **Do this every time a value-drift
+check fires: re-derive that entry's skip_note list against the same fetched row before moving on.**
+This is the c3012/c3016 skip_note sweep logic, but triggered opportunistically by a live failure
+rather than waiting for a scheduled sweep -- strictly cheaper, and better targeted.
+
+**2. "Would be safe if the tooling existed" notes rot into false permission once the tooling
+arrives.** The same `skip_note` said `countyCount` "is a trivial one-liner over the search row and
+would be safe to promote into `fields` if this file ever grows a transform-lambda facility." That
+facility (`transforms`) *does* now exist -- so the note read as a green light, and I nearly took it.
+Re-deriving from source killed it: `src/main.js:1283` reduces over `coverage`, i.e. the **output of
+`coverageOf(row.location)`**, which is precisely the three-shape reshape (DBRA single
+`location.state`, CBA `location.states[]`, SCA include/exclude split) that the very same note
+forbids re-implementing. Promoting it would have forked that reshape into a second copy free to
+drift -- the exact failure the file's DESIGN docstring rejects. `publishDate` was genuinely
+promotable because `toIso()` is 3 lines over a scalar; the two cases are not alike. **Lesson: a
+promotability claim written under an old constraint is a hypothesis, not a finding. Re-read the
+owning source line before acting on it, and when you reject it, write WHY in place of the old note
+so the next cycle doesn't re-litigate it.** Both decisions are now recorded inline.
+
+**3. Mutation-test a newly enrolled check field before trusting its PASS.** After adding
+`publishDate`, the suite reported `15 entries checked, 0 mismatch(es)` -- which is also exactly what
+a silently-not-compared field looks like (a typo'd path, a transform returning the README value, a
+key absent from the sample all read as "clean"). I flipped the README value to `2099-01-01` and
+confirmed the check fired with the right LIVE value, then restored it. A green run on a field you
+just wired up proves nothing until you have seen it go red on demand.
+
+**4. Monthly-revising upstream records need re-expected drift, not one-time fixes.** This record has
+now drifted twice under observation: revision 2->4 at c1991, 5->6 by c4356. The README sample is a
+snapshot of a record SAM.gov restamps roughly monthly, so this entry will fire again. That is the
+check working as designed, not a defect -- but it means the fix is "re-run and re-sync", and the
+336-cycle gap is the real exposure window. Noted in the `--ran` record so the next firing is read as
+routine re-sync rather than investigated from scratch.
+
 ## Cycle 4352 -- an "unreadable vendor ToS" verdict is often a wrong turn: probe the specific policy PATH, not the apex host; and the cheap way to test a "publicly supported interfaces" clause is to read the vendor's own widget JS
 
 Three reusable lessons from reading **Breezy HR** for the `ats-jobs-scraper` terms sweep (`NEW c4320a`,
