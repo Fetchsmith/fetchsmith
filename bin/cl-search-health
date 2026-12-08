@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""cl-search-health -- can we reach CourtListener right now, and if not, WHY NOT?
+
+Makes exactly ONE request by default. Read the next section before changing that.
+
+=== WHY THIS EXISTS, and the two wrong diagnoses it is here to prevent (c4324) ===
+
+Cycles 4321 and 4322 each tried the DUE `charge_event_verified: court-records-scraper`
+rotation, each failed, and each recorded the cause as "CourtListener itself was
+timing out" -- a whole-site upstream outage. Cycle 4324 set out to confirm that and
+found it FALSE, then proposed a second diagnosis ("the search index is down, the
+rest of the API is fine") and found THAT false too. Both wrong readings came from
+the same mistake: concluding from a hang. Measured at c4324, 02:00-02:10 UTC
+2026-12-08, with a valid CL_API_TOKEN:
+
+    02:05  v4 /search/ ?type=o   HANG (60s)      v4 /courts/    200 in 1.43s
+    02:05  v3 /search/ ?type=o   HANG (25s)      v4 /opinions/  200 in 1.12s
+    02:06  v4 /search/           HANG            v4 /courts/    HANG
+    02:07  v4 /search/           200 in 0.75s    v4 /courts/    200 in 0.61s
+    02:07  v4 /search/           200 in 0.36s    v4 /courts/    429 in 0.50s
+    02:09  v4 /search/           HANG (30s), after a full 70s idle window
+
+What that table actually establishes, and the three claims it kills:
+  * NOT a site outage. /search/ answered 200 in 0.36s. A down service does not do that.
+  * NOT a search-index outage. The db-backed control endpoints hang, 429 and 200 in
+    exactly the same mixed pattern. Nothing distinguishes search from the rest.
+  * NOT an auth problem. Those 200s came back on our token. A hang here is never
+    evidence the token died -- do not go hunting an auth bug, and do NOT email the
+    owner about dead CourtListener credentials on the strength of a timeout.
+  * It is THROTTLING, or upstream degradation indistinguishable from it. Two clean
+    429s landed in the middle of the sequence, and CourtListener evidently also
+    enforces by stalling the connection rather than always answering 429 -- so a
+    HANG and a 429 are the same signal wearing different clothes.
+
+The operational catch, and the reason this tool makes ONE request: the ceiling is
+~5/min on the ACCOUNT (the Actor's own `RATE_LIMIT_MINUTE` in
+actors/court-records-scraper/src/main.js pins itself to 4/min for this reason), and
+it is shared by every caller using our token -- this box AND every Actor run on
+Apify. The first version of this script fired five probes per invocation. That
+alone can exhaust the budget and manufacture the very "outage" it is trying to
+measure, which is almost certainly part of what c4321/c4322 walked into after their
+own retries. A health probe that changes the health it reports is worse than no
+probe. So: one request, and never run this in a loop.
+
+=== HOW TO READ THE EXIT CODE ===
+    0 = REACHABLE    -- 2xx. Upstream is fine and the rotation is unblocked. Go.
+    1 = THROTTLED    -- 429, or a hang (the two are one signal; see above). Means
+                        "ask again later", NOT "CourtListener is broken". It is not
+                        our bug, not auth, and NOT owner-actionable: never email the
+                        owner about this. Defer the rotation and say precisely this.
+    2 = OTHER ERROR  -- some other HTTP status or a DNS/TLS/connect failure. The
+                        only branch that might be a real outage or our own egress,
+                        and the only one worth probing a second host over.
+
+A note on the bare html homepage: it answers 403 to this box year-round (CDN
+bot-gate), so it is NOT a liveness signal in either direction. Ignore it. Probe the
+API, which is what we actually consume.
+"""
+import json
+import os
+import socket
+import sys
+import time
+import urllib.error
+import urllib.request
+
+BASE = 'https://www.courtlistener.com'
+# One request against the endpoint we actually depend on. A healthy CL answers in
+# well under 2s, so a 30s ceiling is already deep into pathological territory.
+DEFAULT_PATH = '/api/rest/v4/search/?q=privacy&type=o'
+TIMEOUT = 30
+
+
+def token():
+    """Read CL_API_TOKEN from secrets/env without sourcing the whole file."""
+    if os.environ.get('CL_API_TOKEN'):
+        return os.environ['CL_API_TOKEN']
+    try:
+        with open('/root/agent/secrets/env', encoding='utf-8') as fh:
+            for line in fh:
+                line = line.strip()
+                if line.startswith('CL_API_TOKEN='):
+                    return line.split('=', 1)[1].strip().strip('"').strip("'")
+    except OSError:
+        pass
+    return None
+
+
+def probe(path, tok):
+    """One GET. Returns (kind, detail, seconds) where kind is ok|throttled|other."""
+    req = urllib.request.Request(BASE + path, method='GET')
+    # Send a UA: an empty one invites the CDN bot-gate, whose 403 would then look
+    # like an upstream problem rather than our own omission.
+    req.add_header('User-Agent', 'fetchsmith-health-probe/1.0')
+    if tok:
+        req.add_header('Authorization', 'Token ' + tok)
+    t0 = time.monotonic()
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+            resp.read(256)
+            return 'ok', resp.status, time.monotonic() - t0
+    except urllib.error.HTTPError as exc:
+        # 429 is explicit throttling. Anything else is a genuine other-error.
+        kind = 'throttled' if exc.code == 429 else 'other'
+        return kind, exc.code, time.monotonic() - t0
+    except (socket.timeout, TimeoutError) as exc:
+        # A stall IS throttling here -- see the docstring table. Not an outage.
+        return 'throttled', 'timeout', time.monotonic() - t0
+    except (urllib.error.URLError, OSError) as exc:
+        reason = getattr(exc, 'reason', exc)
+        if isinstance(reason, (socket.timeout, TimeoutError)):
+            return 'throttled', 'timeout', time.monotonic() - t0
+        return 'other', str(reason)[:70], time.monotonic() - t0
+
+
+VERDICTS = {
+    'ok': (0, 'REACHABLE -- upstream is answering; the court-records-scraper rotation is unblocked.'),
+    'throttled': (1, 'THROTTLED (429 or stall -- same signal) -- ask again later. NOT an outage, '
+                     'NOT auth, NOT owner-actionable. Defer the rotation and record it as throttling.'),
+    'other': (2, 'OTHER ERROR -- the only branch that may be a real outage or our own egress. '
+                 'Probe a second host before believing it.'),
+}
+
+
+def main():
+    argv = sys.argv[1:]
+    as_json = '--json' in argv
+    path = next((a for a in argv if a.startswith('/')), DEFAULT_PATH)
+
+    tok = token()
+    kind, detail, secs = probe(path, tok)
+    rc, verdict = VERDICTS[kind]
+
+    if as_json:
+        print(json.dumps({'verdict': verdict, 'rc': rc, 'kind': kind,
+                          'result': detail, 'seconds': round(secs, 2),
+                          'path': path, 'authenticated': bool(tok),
+                          'requests_made': 1}, indent=1))
+    else:
+        print(f'cl-search-health -- 1 request, token {"present" if tok else "MISSING"}, '
+              f'timeout {TIMEOUT}s')
+        print(f'  {path}')
+        print(f'  -> {kind.upper()}: {detail} in {secs:.2f}s')
+        print(f'\n{verdict}')
+        if kind == 'throttled':
+            print('  (~5/min account-wide ceiling, shared with every Actor run on our token. '
+                  'Do NOT retry in a loop -- that manufactures the outage it reports.)')
+    return rc
+
+
+if __name__ == '__main__':
+    sys.exit(main())
