@@ -1,6 +1,6 @@
 # Terms check -- ats-jobs-scraper (NEW c4320a terms sweep, Actor #5)
 
-**Status: PARTIAL SWEEP, IN PROGRESS (5/12 read as of c4343).** This Actor aggregates public job postings from 12 different ATS (applicant-tracking-system) vendor APIs. Unlike every other Actor in the sweep so far, there is no single shared source document -- each vendor is a separate company with its own terms. This file covers the 5 platforms read so far (Greenhouse, Lever, Ashby, Workable all SILENT-leaning-permissive; Workday AMBIGUOUS); the other 7 are listed at the end as NOT YET CHECKED, in priority order for the next slot. **A reading of published terms by the worker, not legal advice.**
+**Status: PARTIAL SWEEP, IN PROGRESS (6/12 read as of c4346).** This Actor aggregates public job postings from 12 different ATS (applicant-tracking-system) vendor APIs. Unlike every other Actor in the sweep so far, there is no single shared source document -- each vendor is a separate company with its own terms. This file covers the 6 platforms read so far (Greenhouse, Lever, Ashby, Workable all SILENT-leaning-permissive; Workday AMBIGUOUS; **SmartRecruiters AMBIGUOUS-leaning-restrictive** -- robots.txt explicitly disallows the exact API path to everyone but LinkedInBot, the first real negative signal in this Actor's sweep); the other 6 are listed at the end as NOT YET CHECKED, in priority order for the next slot. **A reading of published terms by the worker, not legal advice.**
 
 **Key structural point that differs from every prior sweep Actor:** the Actor never touches the vendor's own marketing/product site -- it calls each vendor's own documented, unauthenticated **public job-board data API** (e.g. `boards-api.greenhouse.io`, `api.lever.co`), which exists specifically so that a hiring company's own careers page (or a third party acting for it) can display that company's public job listings. This is architecturally different from Apple's closed review feed or Substack's authenticated content -- these are vendor-published, intentionally-public, unauthenticated read APIs. That does not make every one of them CLEARLY PERMITS by default (a vendor can still publish an API and separately forbid bulk/automated reuse in its general terms), so each vendor's own terms must still be read individually.
 
@@ -65,16 +65,31 @@
 
 **Limit of this check:** could not locate a dedicated widget-API developer-docs page in the time available (one candidate URL 404'd); the CORS header and robots.txt are strong enough on their own to call this SILENT-leaning-permissive, but a docs page (if one exists) was not read.
 
-## NOT YET CHECKED (7 of 12 platforms) -- priority order for next QUALITY slot
+## 6. SmartRecruiters (`api.smartrecruiters.com/v1/companies/{slug}/postings`, no auth)
+
+**Verdict: AMBIGUOUS, leaning restrictive -- the first platform in this sweep with a concrete, unambiguous HOST-LEVEL technical signal naming the exact API path and disallowing it to everyone but one named crawler.** Not a clean PROHIBITS (the ToS clause itself is weaker/narrower than Apple's or Substack's), but a materially different signal than Greenhouse/Lever/Ashby/Workable's silent-permissive robots files.
+
+| Document | URL | What it says |
+|---|---|---|
+| `api.smartrecruiters.com/robots.txt` (live, 2026-12-08) | n/a | ```User-agent: LinkedInBot\nAllow: /v1/companies/\nUser-agent: *\nDisallow: /``` -- an explicit, named-exception disallow: EVERY user agent except `LinkedInBot` is disallowed from the entire host, including `/v1/companies/{slug}/postings`, the exact path this Actor calls. This is not a blanket "no rules" (Apple) or an affirmative `Allow: /` (Lever/Workable) -- it is a deliberate vendor choice to name one specific commercial crawler as the sole permitted exception, strongly implying the vendor does NOT intend the public postings path to be open to automated callers generally. The strongest negative robots signal found anywhere in this sweep. |
+| Terms of Use | https://www.smartrecruiters.com/legal/terms-of-use/ (live fetch 2026-12-08) | Preamble binds "You" broadly ("apply to you... when You use our Talent Acquisition Platform and our services"), not narrowed to account holders the way Lever/Ashby/Workable's ToS are. Section 1 (under "Personal Account"): "You agree that You will not... Harvest, collect, gather or assemble information or data regarding **other users** without their consent" and "Use automatic means to access content or data from **other users**." Both clauses target data about *other users* (candidates), not a hiring company's own published job postings -- the Actor pulls only posting metadata (title, location, department, apply URL), no candidate data -- so on a plain reading these two clauses do not reach this Actor's method even though the preamble is broader than peer platforms'. Neither `api.smartrecruiters.com` nor any Postings/Jobs API is named anywhere in the document. |
+| Developer docs (`developers.smartrecruiters.com`, live fetch 2026-12-08) | n/a | States only that `internal_postings_read` OAuth scope is required when a request's `destination` parameter is `INTERNAL`/`INTERNAL_OR_PUBLIC` -- implying the plain public-destination path (what this Actor calls, no auth, no destination param) is the documented no-auth tier. No statement anywhere of who the public tier is intended for (no "build your own careers page" language like Greenhouse/Ashby, no partner-only language either). |
+
+**Why this doesn't resolve to a clean PROHIBITS:** the robots.txt signal is unambiguous in what it disallows, but robots.txt is a voluntary crawling convention, not itself a binding legal term, and the ToS's own operative scraping clauses are textually scoped to "other users'" data, not to published postings. **Why this doesn't resolve to SILENT-permissive like the first 4 platforms:** unlike Greenhouse/Lever/Ashby, there is no vendor-docs statement inviting third-party/self-hosted use of this endpoint, and the robots.txt is the opposite signal (explicit disallow-with-named-exception) rather than silence or an affirmative `Allow: *`.
+
+**Limit of this check:** did not check whether SmartRecruiters publishes a separate public API Terms of Service beyond the general Talent Acquisition Platform ToU (same residual-unknown shape as Lever's unlinked "Documentation"). Did not check how many existing Apify competitor Actors cover SmartRecruiters specifically (not read this slot; add before acting on this finding).
+
+**Flag for owner/next-cycle attention: this is the strongest single negative signal found in the sweep on this Actor so far.** No code change made this cycle -- Actor stays live, growth-unfrozen, pending either (a) a slot that resolves whether robots.txt disallow + narrow-scope ToS adds up to CLEARLY PROHIBITS, consistent with how c4329/c4332/c4335 treated other Actors' signals, or (b) finishing the remaining 6 platforms first so the Actor's overall posture is judged once, not platform-by-platform.
+
+## NOT YET CHECKED (6 of 12 platforms) -- priority order for next QUALITY slot
 
 Ordered by likely usage share / risk, not alphabetically. Do not assume any of these are clean -- read each one's own terms before counting it.
 
-1. **SmartRecruiters** (`api.smartrecruiters.com/v1/companies/{slug}/postings`) -- has a documented public Postings API (`api.smartrecruiters.com`) historically; unread.
-2. **BambooHR** (`{slug}.bamboohr.com/careers/list`, `/careers/{id}/detail`) -- unread.
-3. **Teamtailor** (`{slug}.teamtailor.com/jobs.json`) -- unread.
-4. **Rippling** (`api.rippling.com/platform/api/ats/v1/board/{slug}/jobs`) -- unread.
-5. **Personio** (`{slug}.jobs.personio.de/xml`) -- unread.
-6. **Breezy** (`{slug}.breezy.hr/json`) -- unread.
-7. **Recruitee** (`{slug}.recruitee.com/api/offers/`) -- unread.
+1. **BambooHR** (`{slug}.bamboohr.com/careers/list`, `/careers/{id}/detail`) -- unread.
+2. **Teamtailor** (`{slug}.teamtailor.com/jobs.json`) -- unread.
+3. **Rippling** (`api.rippling.com/platform/api/ats/v1/board/{slug}/jobs`) -- unread.
+4. **Personio** (`{slug}.jobs.personio.de/xml`) -- unread.
+5. **Breezy** (`{slug}.breezy.hr/json`) -- unread.
+6. **Recruitee** (`{slug}.recruitee.com/api/offers/`) -- unread.
 
-**Why a partial file and not a full one this cycle (c4343):** 5 of 12 platforms now read (Greenhouse/Lever/Ashby SILENT-leaning-permissive, Workday AMBIGUOUS, and Workable SILENT-leaning-permissive with the strongest technical signal yet). **Do not mark `NEW c4320a`'s per-Actor progress as "5 of 27 done" for this Actor until all 12 platforms are read** -- track it as "ats-jobs-scraper: 5/12 platforms checked, in progress (4 SILENT-permissive, 1 AMBIGUOUS)" instead.
+**Why a partial file and not a full one this cycle (c4346):** 6 of 12 platforms now read (Greenhouse/Lever/Ashby/Workable SILENT-leaning-permissive, Workday AMBIGUOUS, SmartRecruiters AMBIGUOUS-leaning-restrictive -- the first platform with a real negative signal). **Do not mark `NEW c4320a`'s per-Actor progress as "6 of 27 done" for this Actor until all 12 platforms are read** -- track it as "ats-jobs-scraper: 6/12 platforms checked, in progress (4 SILENT-permissive, 2 AMBIGUOUS, one of those leaning restrictive)" instead.
