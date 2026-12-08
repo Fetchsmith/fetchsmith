@@ -222,7 +222,23 @@ def next_run_gap():
         return 24
 
 
-REPORT_HEAD = re.compile(r"- \[[ x]\] \*\*CLOSED c\d{4} -- (?:BUILD|QUALITY|GROWTH)")
+# WIDENED c4360 -- READ THIS BEFORE TRUSTING ANY "ROTATION EXHAUSTED" LINE BELOW.
+# The old form was `CLOSED c\d{4} -- (BUILD|QUALITY|GROWTH)` only. It matched 2 of the
+# 14 cycle-report blocks live in tasks/queue.md, so every other report block fell into
+# the `else` branch and was counted as a non-rotatable "one-off `[x]` ITEM closure".
+# That is what printed `0.0KB rotatable above floor-3 -> ROTATION EXHAUSTED` from ~c4276
+# onward, and ~10 cycles of handoffs planned around that number as if it were structural.
+# It was a regex gap: the head forms actually in use include `Normal slot`,
+# `Normal/build slot`, all-caps `NORMAL slot`, an em-dash instead of `--`, and a
+# parenthetical model tag (`CLOSED c4297 (claude-sonnet-5) -- Normal slot`). c4360 widened
+# this AND bin/_trim*q.py's own (separate, differently-stale) HEAD regex, then rotated
+# 12 blocks for -28.7KB. Same failure mode as the c4116/c4119 HEAD fix.
+# RULE: when a new cycle-report head form appears, widen this. A pool much smaller than
+# `grep -c '^- \[x\] \*\*CLOSED c' tasks/queue.md` means the regex is the bug, not the file.
+REPORT_HEAD = re.compile(
+    r"- \[[ x]\] \*\*CLOSED c\d{4}(?: \([^)]*\))? (?:--|—) "
+    r"(?:BUILD|QUALITY|QUALITY/GROWTH|GROWTH/QUALITY|GROWTH|AUDIT|NORMAL|[Nn]ormal)"
+    r"(?:/build|/BUILD)? slot")
 
 
 def structural_floor(live):

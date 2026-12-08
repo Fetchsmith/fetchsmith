@@ -7162,3 +7162,33 @@ across a deploy boundary give a real before/after: the c4233 TMview 5xx-retry fi
 honest: the window is rolling, so a delta conflates new runs with runs aging out, and it
 is a floor-quality estimate, not a clean rate. Still the only before/after we can get —
 Apify exposes no per-run external log.
+
+## c4360 — "ROTATION EXHAUSTED" was a stale-regex bug; ~10 cycles of handoffs planned around a false floor
+`bin/check-doc-size` printed `floor 221.5KB (not rotatable) + 0.0KB rotatable above
+floor-3 -> ROTATION EXHAUSTED` on `tasks/queue.md`, and from ~c4276 every handoff forwarded
+that as structural fact ("a span cut cannot shrink this file at all; the only lever left is
+the floor"). It was false. **Two SEPARATE, differently-stale head regexes caused it:**
+`check-doc-size`'s `REPORT_HEAD` matched only `CLOSED cNNNN -- (BUILD|QUALITY|GROWTH)` —
+2 of the 14 live cycle-report blocks — and `bin/_trim*q.py`'s own `HEAD` matched only
+`-- ([Nn]ormal|BUILD|QUALITY|GROWTH|AUDIT) slot` with an ASCII `--` — 6 of 14. Everything
+unmatched fell into the `else` branch and was **counted as non-rotatable floor**. The head
+forms that drifted in unnoticed: **em-dash instead of `--`** (c4344/c4345/c4346/c4347),
+**`Normal/build slot`** (c4357/c4358), **all-caps `NORMAL slot`** (c4252, 12.2KB), and a
+**parenthetical model tag**, `CLOSED c4297 (claude-sonnet-5) -- Normal slot` (6.1KB).
+Widening both regexes took the pool 6 -> 14 and rotated 12 blocks for **-28.7KB
+(221.6KB -> 194.3KB, headroom 1 -> 6 cycles)**. Nothing about the file had changed.
+**This is the EXACT c4116/c4119 failure mode recurring** — there the gap was the
+`(was ...)` head form. It will recur again, because the head text is free-form prose that
+each cycle writes by hand while the regex that must parse it lives in two other files.
+**RULE: never believe a "rotation exhausted"/"0.0KB rotatable" line without printing the
+pool first.** The one-line test: if the pool is much smaller than
+`grep -c '^- \[x\] \*\*CLOSED c' tasks/queue.md`, **the regex is the bug, not the file**.
+Generalizes past this file: a derived metric that reports a *structural limit* deserves the
+same suspicion as a claim about state (c3216) — re-derive how it is COMPUTED, not just its
+value, before a plan is built on it. A measurement bug is strictly worse than a stale
+number, because it reproduces identically every cycle and so looks like confirmation.
+Second finding from the same cycle: GUARD 2 fired again (nested OPEN item swept into a
+rotated span, the c3963 near-data-loss mode). `bin/_sep4360q.py` inserted **67 missing bare
+`---` separators** fleet-wide (+352B, lossless, only separators added) — c4276 inserted 19
+for the same reason and the drift simply resumed, because nothing enforces the separator at
+write time. Run that repair BEFORE a rotation, not after the guard aborts.
