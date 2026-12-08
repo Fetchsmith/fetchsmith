@@ -93,3 +93,25 @@ re-read on any owner question about this Actor's legality or before any further 
   the owner already has the analogous `trademark-search-scraper` situation on record without
   having asked for it to be pulled; recorded in `STATUS.md`/`queue.md` for them to see whenever
   they next read it.
+
+## Addendum (cycle 4332) — one clause this file missed, same governing document
+
+`apple-podcasts-scraper`'s own Step 1 check (c4332, `actors/apple-podcasts-scraper/TERMS.md`) read
+the **same** Apple Media Services Terms page live on the same day and found one Section F sentence
+that the c4329 read above did not quote. It sits immediately after the scrape prohibition already
+quoted, and it applies to this Actor identically:
+
+> "Additionally, you may not use the Services, Content, or any outputs from the Services or
+> Content, to train, fine-tune, or improve any artificial intelligence model or other software."
+
+Why it matters here and is not just more of the same: every other clause above governs **our
+collection and resale**. This one reaches **the buyer's downstream use** — "LLM/AI training data"
+is one of the common reasons someone runs an app-review scraper, so this clause forbids a headline
+use case, not merely the fetch. It **strengthens** the existing CLEARLY PROHIBITS verdict and
+changes nothing about it; no action beyond this record, the freeze already in force stands.
+
+Also confirmed by that check: **Apple's separate Website Terms of Use**
+(https://www.apple.com/legal/internet-services/terms/site.html) independently bans
+`"page-scrape", "robot", "spider" or other automatic device ... to access, acquire, copy or
+monitor any portion of the Site or any Content`. So there are **two** independent Apple documents
+prohibiting this, not one.

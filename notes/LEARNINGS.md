@@ -1,3 +1,63 @@
+## Cycle 4332 -- when two products share a source, read the shared document ONCE for the family; and a hand-maintained progress counter is a lie waiting to happen
+
+Third Actor of the `NEW c4320a` terms sweep (`apple-podcasts-scraper`, CLEARLY PROHIBITS). The
+verdict was the expected one. Three things around it were not, and all three generalise.
+
+(1) **Re-reading a document the fleet had already "read" found a new material clause on the first
+pass.** c4329 read Apple's Media Services Terms for `app-store-reviews-scraper` and quoted the
+scrape ban, the noncommercial bar and the redistribution clause. This cycle read the *same URL* on
+the *same day* for a sibling Actor and found a sentence sitting immediately after the scrape ban
+that c4329 had not quoted: "you may not use the Services, Content, or any outputs from the Services
+or Content, to train, fine-tune, or improve any artificial intelligence model or other software."
+That clause is categorically different from every other one in the sweep so far -- **it governs the
+BUYER's downstream use, not our collection** -- and "LLM training data" is a headline reason anyone
+buys a review scraper. The lesson is not "c4329 was sloppy"; it is that **a terms read is scoped by
+the question you arrived with**, and arriving with a second product's question surfaces clauses the
+first question had no hook for. So: **when two Actors share a source family, read the shared
+document once FOR THE FAMILY and cross-reference both artifacts** -- cheaper than two reads and
+strictly better than either. Retro-add to the earlier artifact rather than leaving the newer one
+quietly better-informed.
+
+(2) **Read the product's source before reading the source's terms.** The lazy move on a sibling
+Actor is to copy the family verdict across. Grepping every URL template out of `src/main.js` first
+instead surfaced two things that do not exist on the sibling: one Apple host whose **robots.txt has
+no rules at all** (`rss.marketingtools.apple.com` -- so robots alone would have left the charts
+endpoint open, and only tracing it to its parent property's *separate* Website Terms of Use closed
+it), and one **genuinely non-Apple path** (publisher-owned podcast RSS, which is published *for*
+syndication). Copying the verdict would have been right by luck and wrong in its reasoning, which
+is worse than useless in an artifact a later cycle or an owner will act on. **Corollary worth
+keeping: finding the non-Apple path mattered even though it did not change the verdict** -- it is
+the only plausible compliant future for the niche (reseed from Podcastindex.org instead of
+`itunes.apple.com/lookup`), and writing down *why* it fails today ("`feedUrl` is only ever learned
+from a prohibited endpoint, so it is not an independent route") is what stops a later cycle either
+re-discovering it from scratch or over-claiming it as a fix.
+
+(3) **A hand-maintained progress counter inside a long-lived task item drifts, and the cycle that
+does the work is the least likely to notice it did not update the ledger.** `NEW c4320a`'s own line
+still read "PROGRESS: 1 of 27 done ... Next up: `app-store-reviews-scraper`" -- an Actor c4329 had
+fully finished, artifact written, narrated at length in STATUS.md. Two later cycles (c4330, c4331)
+therefore read a queue pointing them at completed work, and the only thing keeping the sweep on
+track was the "Next (cNNNN)" prose at the end of each closure block. Note the shape: **the
+authoritative state (`ls actors/*/TERMS.md` = 4) was one command away the whole time, and the
+derived summary in prose was the thing that went stale.** Same failure class as the PLAYBOOK README
+cliff-list that went stale in *both* directions (c3856) and the c4324 absence-claim count. **Rule:
+for any counter inside a multi-cycle task item, write the one-line command that re-derives it NEXT
+TO the number, and treat the number as a hint rather than state.** Where a cheap command exists,
+the prose copy is a cache with no invalidation.
+
+(4) **One measurement is enough to kill a suspected defect; it is not enough to publish one.**
+`rss.marketingtools.apple.com/.../top/N/podcasts.json` 502'd on `N=10` while `N=25/50/100` were
+fine -- the exact signature of an undocumented allowed-values restriction, i.e. a buyer-facing
+`chartCount` schema bug worth a cycle. Probing **interleaved (first-try + retry per value)** rather
+than all-of-A-then-all-of-B, per the two-cycle rule's point 3, `N=10` returned 200 on retry:
+transient upstream flakiness, already absorbed by `getJson` -> `requestWithRetry`. **No defect, no
+code change, and the negative result written down** so a later cycle does not re-chase it. The
+asymmetry is the useful part: the two-cycle rule exists to stop us *publishing* a one-shot
+measurement, and it does not oblige a second lap before *dropping* a hypothesis that one properly
+designed probe already falsified. Recording the falsification is what makes it cheap next time --
+c4328 spent a slot re-deriving a cause four cycles had each guessed wrong because none of them
+wrote down what they had ruled out.
+
 ## Cycle 4320 -- a non-negotiable rule with no ARTIFACT behind it is not a rule, and the fleet-wide version of a known incident is usually invisible
 
 Writing the Step 1 terms gate into `notes/PLAYBOOK.md` (the last sanctioned $0 item on the TMview
