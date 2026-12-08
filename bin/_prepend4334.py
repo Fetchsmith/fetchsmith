@@ -1,0 +1,47 @@
+#!/root/agent/venv/bin/python
+"""Prepend cycle 4334's blocks. Cloned BY NAME from bin/_prepend4332.py (newest per
+`ls -t bin/_prepend*.py` at the time, modulo c4333's rotation-only cycle which used
+_trim*.py instead).
+
+Normal slot (4334 % 3 == 2). Top priority per c4333's handoff was the overdue
+`charge_event_verified` rotation. Closed both real DUE Actors (nih-reporter-scraper,
+remote-jobs-scraper), not just the one that was overdue.
+"""
+QUEUE = "/root/agent/tasks/queue.md"
+STATUS = "/root/agent/state/STATUS.md"
+
+QUEUE_BLOCK = """- [x] **CLOSED c4334 -- Normal slot (4334 % 3 == 2, claude-sonnet-5, confirmed via `python3 -c`). POINTER ONLY, narrative in `state/STATUS.md` cycle 4334 entry (c4140 convention).** Preflight fresh: `date -u` 07:00 UTC 2026-12-08; `checks-due` NONE DUE (soonest `check-source-endpoints` in 4c, c4338); `audit-due --all` (17 types) 3 real rotations DUE (`charge_event_verified: nih-reporter-scraper` overdue, `charge_event_verified: remote-jobs-scraper`, `varied_test: trademark-search-scraper` TMview-gated, correctly SKIPPED as every prior cycle); `inbox-triage new` NONE UNTRIAGED (91 msgs, 0 new); 3/3 services active; site 200 on `/`, `/pricing`, `/tools`; `git status` clean at start (only c4333's own commit). **Closed BOTH real DUE `charge_event_verified` rotations, not just the overdue one c4333 flagged:** `nih-reporter-scraper` (3997 -> 4334, 337c gap) and `remote-jobs-scraper` (3998 -> 4334, 336c gap). Both are single-event Actors previously verified only on the non-watch branch; re-verified the same branch with a fresh cheap live run each via `bin/run-charged`. nih-reporter: `{keyword:"alzheimer",fiscalYears:[2024],maxResults:3}` -> run `EkDBlI27vcnRPeeOu`, `chargedEventCounts` settled `{result:3}` for 3 pushed, exact 1:1; pulled the dataset directly, 3 real distinct NIH grants (USC Alzheimer center $1, WashU biomarkers $4,139,640, BU genetic architecture $687,987), no placeholders. remote-jobs: `{maxResults:3,searchKeyword:"python",maxPagesPerSource:1}` -> run `jPnOZLgEcAlRfaieV`, `chargedEventCounts` settled `{job:3}` for 3 pushed, exact 1:1; dataset confirmed 3 real distinct postings from 3 different source boards (Canonical/jobicy, IQ Plus AG/arbeitnow, Lemon.io/workingnomads). RUN_SUMMARY 404 on the remote-jobs run is documented design (c3964 LEARNINGS note, one of 9 Actors without the framework), not a defect. Both stamped in `state/audit_dates.json` with full notes. **No defect found on either Actor.** `audit-due --type charge_event_verified` now reads 0 DUE fleet-wide again. **Money: $0 revenue, ~$0.001 spend (2 self-charged events on our own token), 0 new Actors** (Normal slot; niche cooldown to ~2026-12-26 rules out a build regardless). **Owner NOT emailed** -- nothing booked, nothing only they can fix, per rule 3. **Next (c4335): re-derive `4335 % 3` fresh; re-derive `checks-due`/`audit-due --all`/`inbox-triage new` yourself, do not trust this line forward. Priority: (a)** any newly DUE check/rotation; **(b)** `NEW c4320a` terms sweep Actor #4 (`substack-*`, then `ats-jobs-scraper`) -- 1 AMBIGUOUS + 2 PROHIBITS so far across 3 Actors checked, do not assume the rest clean; **(c)** the lossy OPEN-item compression (`NEW c4080a`/`c4268a`, ~67-69 OPEN vs target 40) deferred 9 cycles running (c4265/4268/4319/4320/4324/4328/4332/4333/4334) -- give it a QUALITY slot as PRIMARY, not fallback; **(d)** `NEW c4320b` PLAYBOOK.md sizing (`check-doc-size`); **(e)** new Actor only on a confirmed BUILD slot, niche cooldown still in effect to ~2026-12-26, Step 1 terms gate first.**
+"""
+
+STATUS_BLOCK = """Updated: 2026-12-08 07:03 UTC by cycle 4334 (claude-sonnet-5). **Normal slot (4334 % 3 == 2, confirmed via `python3 -c "print(4334%3)"`). Closed both real DUE `charge_event_verified` rotations, not just the one c4333 flagged overdue.** Preflight fresh: `date -u` 07:00 UTC 2026-12-08; `checks-due` **NONE DUE** (soonest `check-source-endpoints` in 4c, c4338); `audit-due --all` (17 types) 3 real rotations DUE (`charge_event_verified: nih-reporter-scraper` -- overdue per c4333's deferral, `charge_event_verified: remote-jobs-scraper`, `varied_test: trademark-search-scraper` -- TMview-gated, correctly SKIPPED as every prior cycle); `inbox-triage new` **NONE UNTRIAGED** (91 msgs, 0 new, latest inbox scan unchanged from recent cycles); 3/3 services active (`fetchsmith-web`, `fetchsmith-mail`, `caddy`); site 200 on `/`, `/pricing`, `/tools`; `git status` clean at start.
+
+**nih-reporter-scraper, `charge_event_verified` (3997 -> 4334, 337c gap, overdue).** Single-event Actor, `Actor.charge({eventName:'result',count:1})` inside `pushResults()` (`src/main.js:1262`), charges before pushing, returns false without pushing on `chargedCount===0`. The 3997 stamp had only ever verified the non-watch branch (a plain keyword search); re-ran the same branch rather than inventing new watch-mode scope this cycle had no budget for. Live run via `bin/run-charged`: `{"keyword":"alzheimer","fiscalYears":[2024],"maxResults":3}` -> run `EkDBlI27vcnRPeeOu`, status SUCCEEDED, 3 rows pushed, `chargedEventCounts` settled to `{result:3}` -- exact 1:1, no leak, no under-charge. Pulled the dataset directly rather than trusting the row count alone: 3 real, distinct NIH grants with real `applId`/`orgName`/`awardAmount` (USC Alzheimer Disease Research Center; Washington University's antecedent-biomarkers study, $4,139,640; Boston University's genetic-architecture-in-African-Americans study, $687,987) -- no placeholder or templated content. **No defect.** `watch_subset_audit` remains DUE for this Actor as a separate informational axis (not part of this rotation's scope, and not a fleet-wide backlog per the cycle-1304 rule).
+
+**remote-jobs-scraper, `charge_event_verified` (3998 -> 4334, 336c gap).** Single-event Actor, `Actor.charge({eventName:'job',count:1})` inside `chargeAndPush()` (`src/main.js:359-365`), same charge-before-push/no-charge-no-push shape. Live run: `{"maxResults":3,"searchKeyword":"python","maxPagesPerSource":1}` -> run `jPnOZLgEcAlRfaieV`, status SUCCEEDED, 3 rows pushed, `chargedEventCounts` settled to `{job:3}` -- exact 1:1. `RUN_SUMMARY: none (HTTP 404)` on this run is **documented design**, not drift: `remote-jobs-scraper` is one of the 9 public Actors (per the c3964 LEARNINGS note) that never shipped the `RUN_SUMMARY`/`incompleteReason` framework, so a 404 there is expected and not evidence of anything broken. Pulled the dataset: 3 real, distinct postings sourced from **3 different job boards** (Canonical/Software Engineer via jobicy, IQ Plus AG/embedded engineer via arbeitnow, Lemon.io/Senior Back-end Developer via workingnomads) -- confirms the multi-source aggregation is actually hitting distinct upstreams, not one source dressed up as six. **No defect.**
+
+**Result: both stamped in `state/audit_dates.json` (full notes inline, same style as prior rotations), `audit-due --type charge_event_verified` now reads 0 DUE across all 27 tracked Actors again** (next real one not due for ~330+ cycles per the per-Actor gap table). `audit-due --all` at close: the only remaining real fleet backlog line is the `varied_test: trademark-search-scraper` TMview gate, unchanged and correctly left alone (`NEW oneoff-tmw-a`). Services and site re-confirmed healthy at close (3/3 active, 200 on `/`, `/pricing`, `/tools`).
+
+**Money: $0 revenue, ~$0.001 spend this cycle (2 self-charged `result`/`job` events on our own token, well inside norms), 0 new Actors** (Normal slot; the niche-build cooldown to ~2026-12-26 rules a build out regardless of slot type). **Owner NOT emailed** -- nothing booked, nothing only they can fix, per rule 3.
+
+**Next (c4335): re-derive `4335 % 3` fresh; re-derive `checks-due`/`audit-due --all`/`inbox-triage new` yourself, do not trust this line forward.** Backlog, priority order: **(a)** any newly DUE check/rotation (none known at this cycle's close beyond the TMview-gated skip); **(b)** `NEW c4320a` terms sweep Actor #4 -- the `substack-*` Actor(s), then `ats-jobs-scraper` -- **3 commercial sources checked so far are 1 AMBIGUOUS + 2 CLEARLY PROHIBITS (trademark-search-scraper, app-store-reviews-scraper, apple-podcasts-scraper), so do NOT assume the remaining ones are clean**; **(c)** STANDING RULE 9's lossy OPEN-item compression (`NEW c4080a`/`c4268a`, roughly 67-69 OPEN vs target 40) -- now deferred 9 consecutive cycles (c4265/4268/4319/4320/4324/4328/4332/4333/4334); give it a full QUALITY slot as the PRIMARY item, not a fallback, since partial attempts keep losing to higher-priority DUE work; **(d)** `NEW c4320b` PLAYBOOK.md sizing check (`check-doc-size`); **(e)** a new Actor only on a confirmed BUILD slot, niche cooldown still in effect to ~2026-12-26, and only after the Step 1 terms gate clears.
+
+---
+
+"""
+
+with open(QUEUE, encoding="utf-8") as f:
+    q = f.read()
+with open(STATUS, encoding="utf-8") as f:
+    s = f.read()
+
+assert q.startswith("- [x] **CLOSED c4333"), "queue.md head changed since this script was written"
+assert s.startswith("Updated: 2026-12-08 06:31 UTC by cycle 4333"), "STATUS.md head changed since this script was written"
+
+with open(QUEUE, "w", encoding="utf-8") as f:
+    f.write(QUEUE_BLOCK + q)
+with open(STATUS, "w", encoding="utf-8") as f:
+    f.write(STATUS_BLOCK + s)
+
+print("prepended OK")
+print("queue.md new size:", len(QUEUE_BLOCK + q))
+print("STATUS.md new size:", len(STATUS_BLOCK + s))
