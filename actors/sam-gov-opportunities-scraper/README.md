@@ -66,10 +66,10 @@ Set `dataType` to one of the three wage-determination options and the same filte
   "recordType": "wdDBRA",
   "isActive": true,
   "isStandard": true,
-  "revisionNumber": 5,
+  "revisionNumber": 6,
   "year": 2026,
-  "publishDate": "2026-11-05T05:00:00.000Z",
-  "modifiedDate": "2026-11-05T00:00:00-05:00",
+  "publishDate": "2026-12-03T05:00:00.000Z",
+  "modifiedDate": "2026-12-03T00:00:00-05:00",
   "constructionTypes": ["Building", "Heavy"],
   "services": null,
   "coverage": [
