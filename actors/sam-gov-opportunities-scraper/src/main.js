@@ -52,9 +52,10 @@ function attachmentDownloadUrl(resourceId) {
 //   index=sca  -> Service Contract Act wage determinations (`_type: wdSCA`, 2,666)
 //   index=cfda -> CFDA assistance listings -- grants/loans/direct-payment programs
 //                 (`_type: assistanceListing`, 7,392, ~2,871 active)
-//   index=ei   -> exclusions (federal debarment/suspension list, `_type: exclusion`, 168,673 total
-//                 -- but see the MANDATORY classification filter below; this Actor never serves the
-//                 79% of that index that names private individuals)
+//   index=ei   -> exclusions (federal debarment/suspension list, `_type: exclusion`, 169,246 total
+//                 re-verified live 2026-12-08, originally 168,673 -- but see the MANDATORY
+//                 classification filter below; this Actor never serves the 79% of that index that
+//                 names private individuals)
 // `index=dbra` was NOT in cycle 703's scoping (it guessed `dba`/`wdol`/`davisbacon`, all 400) --
 // `wd` alone is CBA-only, so shipping just `wd` would have silently omitted the Davis-Bacon set,
 // which is the one construction contractors actually need. One index per run on purpose: the
@@ -981,17 +982,22 @@ function buildSearchUrl(page, size) {
         const params = new URLSearchParams({
             index: SEARCH_INDEX, responseType: 'json',
             page: String(page), size: String(size),
-            // MANDATORY, NON-NEGOTIABLE (CLAUDE.md rule 1 / cycle 708 finding). 133,478 of the
-            // 168,673 rows on this index (79%) are `classification.code: "Individual"` -- a named
+            // MANDATORY, NON-NEGOTIABLE (CLAUDE.md rule 1 / cycle 708 finding). 133,995 of the
+            // 169,246 rows on this index (79%) are `classification.code: "Individual"` -- a named
             // private person with a home city/state/zip. Shipping those would be a PII-harvesting
             // product. This param is hard-coded into the REQUEST -- never fetch-then-filter, which
             // would still pull and briefly hold the person rows -- and there is no input anywhere
-            // in this Actor that can widen or remove it. Verified live (cycle 708/709): the four
-            // classification values partition the index exactly to the row (Individual 133,478 +
-            // Special Entity Designation 25,586 + Firm 8,287 + Vessel 1,322 = 168,673), comma-join
-            // is a true OR (`Firm,Vessel` -> 9,609 = 8,287+1,322), and an unrecognised value fails
-            // CLOSED (`classification=Nonsense` -> 0) -- so this is safe to rely on, not a
-            // coincidence of the current data.
+            // in this Actor that can widen or remove it. Verified live (cycle 708/709, re-verified
+            // live cycle 4336 / 2026-12-08): the four classification values partition the index
+            // exactly to the row (Individual 133,995 + Special Entity Designation 25,548 + Firm
+            // 8,381 + Vessel 1,322 = 169,246, residual 0; originally 133,478 + 25,586 + 8,287 +
+            // 1,322 = 168,673), the 3-value org gate returns exactly the sum of its own three
+            // families (35,251), comma-join is a true OR (`Firm,Vessel` -> 9,609 = 8,287+1,322),
+            // and an unrecognised value fails CLOSED (`classification=Nonsense` -> 0) -- so this
+            // is safe to rely on, not a coincidence of the current data. 1,628 cycles after the
+            // original measurement no NEW classification bucket has appeared, which is the drift
+            // that would matter here: a fifth value would sit outside the gate's 3-value OR and
+            // silently stop being delivered.
             classification: 'Firm,Vessel,Special Entity Designation',
         });
         if (keyword) params.set('q', keyword);

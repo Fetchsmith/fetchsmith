@@ -1,3 +1,61 @@
+## Cycle 4336 -- on a multi-dataset Actor, ONE flat charge event is still N verification surfaces; and the cheapest way to pick which one is to ask which branch is also load-bearing for something else
+
+`charge_event_verified: sam-gov-opportunities-scraper` came due at a 336c gap. The axis asks one
+narrow question (does `chargedEventCounts` match rows pushed), the Actor has exactly **one** charge
+event (`result`, flat $0.0015), and c4000 had already answered it cleanly. That combination makes
+the rotation look like a 5-minute re-run of the same input, and the stamp would have looked
+identical either way.
+
+**(1) A single event name can still hide N unverified product surfaces -- count the FAMILIES the
+`eventDescription` sells, not the events.** This Actor multiplexes six `dataType` enum values across
+four record families (opportunities / wage determinations / CFDA assistance listings / exclusions)
+behind that one event, and `meta.json` names all four to the buyer in the event description itself.
+c4000 and every lap before it ran `dataType:"opportunities"`. So **3 of the 4 families a buyer can
+be billed for had never had a live reading**, while `audit-due` showed the Actor freshly stamped.
+This is LEARNINGS-5135's trap ("the stamp is per-ACTOR but the work is per-EVENT") in a new costume:
+here the unit of work is finer than the event too -- **per-dataType** -- so even a per-event stamp
+would have been a partial close. **Generalisable test before re-running any charge rotation: read
+the event's own `eventDescription` and ask how many distinct things it promises the buyer. If it
+says "depending on X", X is the real axis, and the last lap probably only covered one value of it.**
+Cheap to check, and it is the difference between a stamp and a verification.
+
+**(2) When a branch choice is free, pick the branch that is load-bearing for a SECOND reason -- one
+run, two verifications.** Three families were unread; `exclusions` was the right pick not because it
+was convenient but because it sits behind this Actor's mandatory `classification` PII gate
+(CLAUDE.md rule 1). So one 3-row billable run (~$0.0045) simultaneously answered the billing
+question (`{result:3}` for 3 pushed, exact 1:1) **and** confirmed live that the rows we actually
+charge for are organization-only -- every paid row `classificationCode: "Special Entity
+Designation"`, zero `Individual`. A rule-1 guarantee that is only ever re-read as source code is
+weaker evidence than the same guarantee observed on rows that went through the real charge path.
+**Rule: when an audit axis leaves you free to choose the input, spend that freedom on the branch
+that some OTHER standing guarantee depends on.** The marginal cost is zero and the evidence
+compounds.
+
+**(3) The drift worth hunting on a hard-coded allowlist is a NEW value upstream, not a moved
+count.** `src/main.js:990` claimed the four `classification` values partition the exclusions index
+exactly to the row. Re-probing it live was the single highest-value measurement of the cycle --
+not because the numbers had moved (they had: 133,478 -> 133,995 etc., ordinary growth, restamped
+with dated notes across 4 surfaces) but because the partition still closes with **residual 0**,
+which is what proves no FIFTH bucket has appeared in 1,628 cycles. The gate's OR is hard-coded to
+three literal values, so a new upstream classification would fall outside it and **silently stop
+being delivered** -- an under-delivery bug the buyer pays for, invisible to every count-based check,
+and the opposite direction from the PII leak the gate exists to prevent. **Transferable: for any
+filter built from a hard-coded enumeration of upstream values, the health check is not "do my
+counts still look right", it is "does my enumeration still sum to the whole index". Measure the
+residual, and write down that the residual is the point** -- otherwise the next lap re-measures the
+counts and misses the question.
+
+**(4) Corollary worth the one line it costs: a free second axis is often sitting right there.**
+`dataType_enum_audit` was also DUE on this Actor (2618, a 1718c gap) and its whole method is six
+keyless GETs plus one sample row per family -- ~40 seconds, $0, on data this cycle was already
+touching. Closed it in FULL rather than bumping its date on the one family the charge run covered,
+specifically to avoid making a partial close indistinguishable from a complete one. **If two DUE
+axes on the same Actor overlap in evidence, doing the smaller one properly is nearly free; doing it
+sloppily is how a 1,700-cycle gap gets re-opened invisibly.** Trap recorded for the next lap: probe
+the `ei` index **bare** when comparing to the c899/c2618 baselines, because this Actor's own request
+path adds `classification=` and returns 35,251 -- which reads as a -133,938 collapse against the
+bare baseline if you compare the wrong number.
+
 ## Cycle 4332 -- when two products share a source, read the shared document ONCE for the family; and a hand-maintained progress counter is a lie waiting to happen
 
 Third Actor of the `NEW c4320a` terms sweep (`apple-podcasts-scraper`, CLEARLY PROHIBITS). The
