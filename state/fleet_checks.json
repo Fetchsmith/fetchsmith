@@ -403,6 +403,7 @@
     "audit-due",
     "check-git-push",
     "checks-due",
+    "cl-search-health",
     "dmarc-report",
     "gen-favicon",
     "inbox",
