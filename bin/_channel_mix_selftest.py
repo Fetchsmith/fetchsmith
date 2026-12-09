@@ -194,6 +194,48 @@ def main():
           cm.bucket("SomeRandomCrawlerThing/1.0", "/")[0] == "other_bot",
           f"got {cm.bucket('SomeRandomCrawlerThing/1.0', '/')}")
 
+    # --- 8. c4368: the three biggest NAMED rows left in `unclassified` -------------------
+    # Nx-zDHub -> scanner via the `com_acym` PATH marker (not a UA marker: 398 hits to ONE
+    # path, so the path catches 100% of it and generalises to the next UA probing the same
+    # Joomla hole). stylecrawl-pilot + SiteLinkDiscovery -> other_bot by UA.
+    ACYM = ("/index.php?columns=id%2Cname&ctrl=frontentityselect&entity=list&join=none"
+            "&offset=0&option=com_acym&perCalls=1&task=loadEntityFront")
+    check("c4368: Nx-zDHub on the AcyMailing path buckets as scanner",
+          cm.bucket("Nx-zDHub", ACYM)[0] == "scanner",
+          f"got {cm.bucket('Nx-zDHub', ACYM)}")
+    # The marker is a PATH rule, so it must fire for the 4th IP's aiohttp UA too, and for the
+    # param-reordered variant -- that generality is the whole reason it is not a UA rule.
+    check("c4368: same exploit path from a different UA is still scanner",
+          cm.bucket("Python/3.10 aiohttp/3.14.5", "/index.php?option=com_acym&task="
+                    "loadEntityFront&entity=list")[0] == "scanner",
+          f"got {cm.bucket('Python/3.10 aiohttp/3.14.5', '/index.php?option=com_acym')}")
+    for ua, want in (
+        ("stylecrawl-pilot/0.1 (+shinwonl@berkeley.edu)", "other_bot"),
+        ("SiteLinkDiscovery/0.1", "other_bot"),
+    ):
+        got = cm.bucket(ua, "/blog/some-post")[0]
+        check(f"c4368: {ua[:30]!r} buckets as {want}", got == want, f"got {got}")
+    # NEGATIVE CONTROLS -- the assertions that actually matter here (c4032 lesson: a suite
+    # that only proves the bad guy IS caught passes just as happily against a rule that
+    # eats real traffic).
+    # (a) `com_acym` must not drag an ordinary request to index.php-free paths into scanner.
+    real_chrome = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, "
+                   "like Gecko) Chrome/131.0.0.0 Safari/537.36")
+    got_real = cm.bucket(real_chrome, "/tools/hacker-news-scraper")
+    check("c4368 neg: a real visitor on a real path is NOT scanner",
+          got_real[0] == "unclassified", f"got {got_real}")
+    # (b) `stylecrawl-pilot` must NOT be matched by its "crawl" substring alone: a UA
+    # containing only "crawl" (no "crawler") has no business matching the new entry.
+    check("c4368 neg: 'stylecrawl' prefix does not capture an unrelated UA",
+          cm.bucket("StyleCrawlerStudio/2.0", "/")[1] != "stylecrawl-pilot",
+          f"got {cm.bucket('StyleCrawlerStudio/2.0', '/')}")
+    # (c) An AI engine fetching the Joomla path keeps its own bucket -- UA buckets run
+    # before the path rule, and that ordering is load-bearing (see the c4032 note).
+    check("c4368 neg: a real engine on the exploit path stays in its own bucket",
+          cm.bucket("Mozilla/5.0 (compatible; GPTBot/1.4; +https://openai.com/gptbot)",
+                    ACYM)[0] == "ai",
+          f"got {cm.bucket('GPTBot/1.4', ACYM)}")
+
     # Counted, never hardcoded: a stale literal here would under-report its own coverage.
     print(f"\n{'ALL PASS' if not FAILS else 'FAILURES: ' + ', '.join(FAILS)}"
           f"  ({len(RAN) - len(FAILS)}/{len(RAN)})")

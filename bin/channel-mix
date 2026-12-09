@@ -147,6 +147,28 @@ OTHER_BOT = [  # SEO/backlink/monitoring/directory crawlers -- neither a buyer n
                   # /company/team, /imprint...) that mostly don't exist on this site -- a
                   # lead-generation scraper hunting for staff names, textbook "neither a
                   # buyer nor a channel".
+    "stylecrawl-pilot",
+                  # c4368: 190 hits/7d, the 2nd-biggest `unclassified` row. Self-identifies
+                  # with a contact address (`stylecrawl-pilot/0.1 (+shinwonl@berkeley.edu)`)
+                  # -- an academic/research pilot crawl. ONE IP (35.209.131.214, GCP), ONE
+                  # distinct hour, 190 requests to 190 DISTINCT paths, **0 404s** (135x 200,
+                  # 27x 206, 28x 302). Starts at /robots.txt then walks the whole site graph
+                  # once: every /tools/<slug>, /blog/<slug> and 28 /static/* asset fetches.
+                  # NOT AI: it fetches /static/* (so unlike the answer engines it renders
+                  # pages) but shows zero per-query behaviour -- a single breadth-first pass,
+                  # same test that kept shapbot/keenablebot out of AI above. A politely
+                  # self-identified one-shot research crawl is textbook OTHER_BOT.
+    "sitelinkdiscovery",
+                  # c4368: 71 hits/7d. 13 distinct paths, and EVERY one is a feed/sitemap
+                  # discovery endpoint probed ~6x each -- /feed.xml, /feed/, /rss, /rss.xml,
+                  # /atom.xml, /sitemap.xml, /sitemap_index.xml, /sitemap.txt, /wp-sitemap.xml,
+                  # /robots.txt, /. It never requests a content page and never fetches
+                  # /static/*. Same feed-poller reading as the `lumonews` entry above.
+                  # DELIBERATELY NOT `scanner` despite 44 IPs for 71 hits (a distributed
+                  # shape) and 17 404s: the 404s are just the feed paths this site does not
+                  # serve, and not one requested path is an exploit or secret path, so it
+                  # fails the SCANNER_PATH intent bar ("intent is unambiguous"). Distribution
+                  # alone is not evidence of malice -- bucket on what it ASKS FOR.
     "headlesschrome", "bot", "crawler", "spider",  # generic catch-alls LAST
 ]
 # c4032a: measured but NOT added below the catch-alls above (too little evidence, same bar
@@ -174,6 +196,25 @@ SCANNER_PATH = [
     "eval-stdin", "/vendor/", "/cgi-bin/", "/shell", "/boaform", "/actuator", "/solr/",
     "/autodiscover", "/owa/", "/.env", "/.git/", "/.aws", "/.ssh", "/.svn", "/.vscode",
     "/.ds_store",
+    "com_acym",
+                  # c4368: Joomla AcyMailing component data-disclosure probe
+                  # (`/index.php?option=com_acym&ctrl=frontentityselect&task=loadEntityFront
+                  # &entity=list&columns=id,name...`), which dumps subscriber lists on a
+                  # vulnerable install. 398 hits/7d under the self-declared UA `Nx-zDHub`,
+                  # 3 IPs in ONE /24 (45.138.12.40/41/44), 65 distinct hours -- it was the
+                  # 3rd-biggest `unclassified` row this window.
+                  # WHY SCANNER_PATH AND NOT SCANNER_UA, even though it names itself: the
+                  # c3020 note above puts a self-naming scanner in SCANNER_UA only when its
+                  # dictionary is too WIDE for a path marker (TLM-Audit-Scanner: 1497
+                  # distinct paths). This fleet is the opposite extreme -- 398 hits to
+                  # exactly ONE path -- so the path marker catches 100% of it, and it also
+                  # generalises: the next UA to probe the same Joomla hole is caught too.
+                  # FALSE-POSITIVE AUDIT (bar above, re-run if you touch this): over the
+                  # ENTIRE 125,873-line log history, 401 requests match, **0 returned 200**
+                  # (205x 308, 196x 404), across just 2 distinct URIs (same exploit, params
+                  # reordered) and 4 IPs. The 4th IP sends `Python/3.10 aiohttp/3.14.5` --
+                  # tooling, not a browser. This site is FastAPI and serves no `index.php`
+                  # and no Joomla, so no real page can collide with the marker.
 ]
 # Scanners that NAME THEMSELVES in the UA (cycle 3020). SCANNER_PATH cannot catch these:
 # their dictionaries are so wide that almost no request repeats a marker -- the fleet found
