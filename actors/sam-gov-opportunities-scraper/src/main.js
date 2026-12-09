@@ -1996,11 +1996,29 @@ if (watchMode) {
 let pushed = 0;
 let chargeLimitReached = false;
 const isPPE = Actor.getChargingManager().getPricingInfo().isPayPerEvent;
+// `pushResult()` had no local try/catch around the charged push: a throw from `Actor.pushData()`
+// (e.g. a platform hiccup) was fully uncaught here, with no outer try/catch anywhere in this
+// top-level script either -- it would crash the whole process before RUN_SUMMARY/the webhook/
+// Actor.exit() ever ran, losing an already-charged row completely unseen. Apify exposes no in-run
+// way to reverse a settled charge, so the only fix is to catch the throw here and stop cleanly --
+// same shape already shipped fleet-wide (federal-register-scraper/grants-gov-scraper/nih-reporter-
+// scraper/etc.). Only guards the PPE branch: the non-PPE branch below never charges, so a crash
+// there is not the charged-but-lost-row risk this fix targets.
+let pushCrashError = null;
 async function pushResult(item) {
     if (isPPE) {
         const r = await Actor.charge({ eventName: 'result', count: 1 });
         if (r.chargedCount === 0) { chargeLimitReached = true; return false; }
-        await Actor.pushData(item); pushed += 1;
+        try {
+            await Actor.pushData(item); pushed += 1;
+        } catch (err) {
+            pushCrashError = `This run was charged for 1 result that then failed to save `
+                + `(${err.message}). Apify settles a charge the instant it is made with no in-run way `
+                + `to reverse it, so this charge cannot be undone here -- if it needs reviewing, `
+                + `contact Apify support from this Actor's page in Apify Console. Stopping the run now `
+                + `rather than risk this happening again unseen.`;
+            return false;
+        }
         if (r.eventChargeLimitReached) chargeLimitReached = true;
         return !r.eventChargeLimitReached && pushed < maxResults;
     }
@@ -2289,6 +2307,20 @@ if (!seeding) {
     } else if (rowsNotReached > 0) {
         markIncomplete('max-results', `maxResults=${maxResults} reached; ${rowsNotReached} already-fetched row(s) were not delivered`);
     }
+}
+
+// Deliberately bypasses markIncomplete()'s first-write-wins guard rather than calling it: a push
+// crash can arrive AFTER an earlier same-walk cause already set incompleteReason (e.g. charge-limit
+// or max-results, both set just above from counters evaluated once the push loop already broke) --
+// same shape c4403 found live on nih-reporter-scraper via fault injection, where the guard silently
+// kept the earlier cause and buried the charge-loss detail. A charged-but-lost row outranks every
+// other cause this run could report, however it was discovered, so this one overwrites
+// unconditionally. (pushCrashError only ever sets inside the `!seeding` walk above, so it can never
+// collide with the seedFailure path computed just below.)
+if (pushCrashError) {
+    complete = false;
+    incompleteReason = 'upstream-error';
+    incompleteDetail = pushCrashError;
 }
 
 // A SEED walk cut short by SAM.gov not answering (`upstream-error`) or quitting early before its
@@ -2609,8 +2641,11 @@ if (webhookUrl) {
         // Cycle 3928 webhook-outcome fields: without these a FAILED run's webhook payload looked
         // identical in shape to a SUCCEEDED one, leaving a consumer to infer failure only from a
         // missing POST (if the fail happens before this block) or from reading the Console by hand.
-        failed: willFailMessage !== null,
-        errorMessage: willFailMessage !== null ? seedFailure : null,
+        // pushCrashError and willFailMessage are mutually exclusive in practice (the former only
+        // ever sets on the real `!seeding` walk, the latter only on a `seeding` run), but
+        // pushCrashError is checked first since it is the more severe/specific cause.
+        failed: willFailMessage !== null || pushCrashError !== null,
+        errorMessage: pushCrashError ?? (willFailMessage !== null ? seedFailure : null),
         statusMessage: lastStatusMessage,
     };
     try {
@@ -2638,6 +2673,13 @@ if (webhookUrl) {
 // schema `maxLength`) are both caller/upstream-controlled and unbounded, same bug class as the
 // rest of the fleet's clamp-reservation sweep -- handled by the reservation inside
 // `clampStatusMessage` at the build site above.
-if (willFailMessage !== null) await Actor.fail(willFailMessage);
+// pushCrashError and willFailMessage are mutually exclusive in practice (the former only ever
+// sets on the real `!seeding` walk, the latter only on a `seeding` run), but pushCrashError is
+// checked first since it is the more severe/specific cause.
+if (pushCrashError) {
+    await Actor.fail(pushCrashError);
+} else if (willFailMessage !== null) {
+    await Actor.fail(willFailMessage);
+}
 
 await Actor.exit();
