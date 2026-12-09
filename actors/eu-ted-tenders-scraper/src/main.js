@@ -563,12 +563,32 @@ let pushed = 0;
 // below can tell a charge-limit stop apart from a maxResults stop.
 let chargeLimitReached = false;
 const isPPE = Actor.getChargingManager().getPricingInfo().isPayPerEvent;
+// The page-walk loop that calls pushResult() (below, ~line 901) has no outer try/catch, so a
+// throw from Actor.pushData() -- e.g. a dataset API timeout, the exact c4348 shape measured live
+// on google-news-scraper and reproduced live on federal-register-scraper at c4394 -- would
+// otherwise propagate uncaught and crash the process. Here that is worse than on a plain
+// scraper: it would skip saveWatchRecord() below too, so the notices this run already CHARGED
+// for would not be recorded as delivered and the next watch run would bill the buyer for them a
+// second time (the h287 hazard, see the deferred Actor.fail() at the very bottom). Apify exposes
+// no in-run way to reverse a settled charge (c4390), so the only fix is to catch the throw here
+// and stop cleanly -- same shape already shipped on steam-reviews-scraper /
+// app-store-reviews-scraper / google-news-scraper / federal-register-scraper.
+let pushCrashError = null;
 async function pushResult(item) {
   if (isPPE) {
     const r = await Actor.charge({ eventName: 'result', count: 1 });
     if (r.eventChargeLimitReached) chargeLimitReached = true;
     if (r.chargedCount === 0) return false;
-    await Actor.pushData(item); pushed += 1;
+    try {
+      await Actor.pushData(item); pushed += 1;
+    } catch (err) {
+      pushCrashError = `This run was charged for 1 notice that then failed to save to the dataset `
+        + `(${err.message}). Apify settles a charge the instant it is made with no in-run way to `
+        + `reverse it, so this charge cannot be undone here -- if it needs reviewing, contact Apify `
+        + `support from this Actor's page in Apify Console. Stopping the run now rather than risk `
+        + `this happening again unseen.`;
+      return false;
+    }
     return !r.eventChargeLimitReached && pushed < maxResults;
   }
   await Actor.pushData(item); pushed += 1;
@@ -1039,7 +1059,14 @@ let willFailMessage = null;
 // above. NOTE this is NOT the same as the `error` payload field below: that one also reports a
 // non-fatal main-walk time-budget stop (a SUCCEEDED run) and has never covered `httpError` at all.
 let failErrorMessage = null;
-if (seedError) {
+// First branch on purpose: a charged row that never reached the dataset is a BILLING fault, and
+// it outranks every upstream/caps cause below because it is the only one the buyer is out of
+// pocket for. Mutually exclusive with seedError in practice (a seeding walk pushes no rows), but
+// it can co-occur with apiErrorMessage/httpError, and in that case this is the message to show.
+if (pushCrashError) {
+  failErrorMessage = 'charged row failed to save to the dataset';
+  willFailMessage = clampStatusMessage(pushCrashError);
+} else if (seedError) {
   failErrorMessage = seedError;
   willFailMessage = clampStatusMessage(
     `The watch baseline could not be completed: ${seedError}.`,
@@ -1110,13 +1137,22 @@ const maxResultsReached = !sourceErrored && !timeBudgetStopped && !chargeLimitRe
 const complete = !sourceErrored && !timeBudgetStopped && !chargeLimitReached && !maxResultsReached;
 const incompleteReason = complete
   ? null
-  : (sourceErrored ? 'source-error'
+  // 'upstream-error' rather than the generic 'source-error' so a pipeline can tell the
+  // charge-then-push-crash shape apart from a TED-side failure: same reason string the other
+  // four fixed Actors (google-news/steam/app-store/federal-register) report for this cause.
+  : (pushCrashError ? 'upstream-error'
+    : sourceErrored ? 'source-error'
     : timeBudgetStopped ? 'time-budget'
       : chargeLimitReached ? 'charge-limit'
         : 'max-results');
 const incompleteDetail = complete
   ? null
-  : (sourceErrored
+  // The full buyer-facing prose, not the short `failErrorMessage`: RUN_SUMMARY is the only
+  // machine-readable record that a settled charge went undelivered, so the no-reversal /
+  // contact-support disclosure belongs in it and not just in the console statusMessage.
+  : (pushCrashError
+    ? pushCrashError
+    : sourceErrored
     ? failErrorMessage
     : timeBudgetStopped
       ? `the run approached its platform time limit after ${pushed} notice(s) over ${page - 1} page(s) (totalNoticeCount ${Number.isFinite(total) ? total : 'unknown'})`
@@ -1170,7 +1206,10 @@ if (webhookUrl) {
     // Non-null means the walk was cut short (by TED or the run's own time budget) and, unless
     // it was only a non-fatal main-walk time-budget stop, this run will exit FAILED. The rows
     // in the dataset are real and were charged for; there are simply more that were not reached.
-    error: seedError ?? (apiErrorMessage ? `TED API error: ${apiErrorMessage}` : null)
+    // pushCrashError first, same priority as the willFailMessage chain and RUN_SUMMARY above:
+    // a charged-but-undelivered row is the cause a webhook consumer most needs to see.
+    error: (pushCrashError ? 'charged row failed to save to the dataset' : null)
+      ?? seedError ?? (apiErrorMessage ? `TED API error: ${apiErrorMessage}` : null)
       ?? (timeBudgetStopped ? 'run approached its platform time limit; results are partial' : null),
     timeBudgetStopped,
     // The run OUTCOME, which `error` above does not give you: `error` is non-null on a
