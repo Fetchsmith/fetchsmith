@@ -154,7 +154,10 @@ const withIgnored = (msg) => (ignoredSuffix
 // array, [] when clean). This Actor never had a RUN_SUMMARY at all until now (c2427) -- added
 // as its own scoped KV write, not folded into detection, since the array itself already existed.
 async function writeRunSummary() {
-  await Actor.setValue('RUN_SUMMARY', { ignoredInputs });
+  await Actor.setValue('RUN_SUMMARY', {
+    ignoredInputs,
+    ...(pushCrashError ? { complete: false, incompleteReason: 'upstream-error', incompleteDetail: pushCrashError } : {}),
+  });
 }
 
 // Posts that come back without an article body are cheaper for us (no per-post detail request)
@@ -172,11 +175,23 @@ let postsWithCommentsWithheld = 0;
 const filtersActive = audienceFilter !== 'all' || contentType !== 'all' || !!publishedAfter || !!publishedBefore
   || minReactionCount != null || minCommentCount != null || minRestackCount != null || minWordCount != null || maxWordCount != null;
 
+let pushCrashError = null;
 async function pushResult(item, eventName = 'result') {
   if (isPPE) {
     const r = await Actor.charge({ eventName, count: 1 });
     if (r.chargedCount === 0) return false; // budget exhausted: never push unpaid items
-    await Actor.pushData(item); pushed += 1;
+    // The charge above has already settled and cannot be reversed in-run (checked against
+    // Apify's own platform docs, c4390) — so a push crash here must not propagate uncaught
+    // (that kills the process before RUN_SUMMARY/Actor.fail ever run, losing the record of a
+    // row we were paid for) and must not be silently swallowed either. Stop cleanly instead.
+    try {
+      await Actor.pushData(item);
+    } catch (e) {
+      pushCrashError = `A row was charged (event "${eventName}") but failed to save to the dataset: ${e.message}. `
+        + 'This charge has already settled and cannot be reversed in-run — if you were billed for a row you did not receive, contact Apify support referencing this run.';
+      return false;
+    }
+    pushed += 1;
     return !r.eventChargeLimitReached && pushed < maxResults;
   }
   await Actor.pushData(item); pushed += 1;
@@ -981,8 +996,9 @@ if (leaderboardOnly) {
       + (notes.length ? ` NOTE — this result is incomplete: ${notes.join('; ')}.` : ''),
     ));
   }
+  if (pushCrashError) await Actor.setStatusMessage(pushCrashError); // takes priority: a crash matters regardless of how many rows already landed
   await writeRunSummary();
-  await Actor.exit();
+  if (pushCrashError) await Actor.fail(pushCrashError); else await Actor.exit();
 }
 // A publication can be reached by handle and by custom domain, and can sit in two categories.
 const seenOrigins = new Set();
@@ -1130,6 +1146,7 @@ if (!publicationTargets.length && !postTargets.length) {
   }
 }
 
+if (pushCrashError) await Actor.setStatusMessage(pushCrashError); // takes priority: a crash matters regardless of how many rows already landed
 log.info(`Done. Pushed ${pushed} items.`);
 await writeRunSummary();
-await Actor.exit();
+if (pushCrashError) await Actor.fail(pushCrashError); else await Actor.exit();
