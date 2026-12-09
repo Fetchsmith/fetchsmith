@@ -1,6 +1,6 @@
 {
   "name": "apple-podcasts-scraper",
-  "version": "0.1.53",
+  "version": "0.1.54",
   "type": "module",
   "description": "Apple Podcasts episodes, reviews and search scraper",
   "dependencies": {
