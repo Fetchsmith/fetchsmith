@@ -748,11 +748,27 @@ function normalizePI(d) {
 let pushed = 0;
 let chargeLimitReached = false;
 const isPPE = Actor.getChargingManager().getPricingInfo().isPayPerEvent;
+// The walk loop below has no outer try/catch, so a throw from Actor.pushData() (e.g. a dataset
+// API timeout, the exact c4348 shape measured live on google-news-scraper) would otherwise
+// propagate uncaught and crash the process before RUN_SUMMARY ever gets written -- losing the
+// charged-but-undelivered row unseen. Apify exposes no in-run way to reverse a settled charge
+// (c4390), so the only fix is to catch the throw here and stop cleanly, same shape already
+// shipped on steam-reviews-scraper/app-store-reviews-scraper/google-news-scraper.
+let pushCrashError = null;
 async function pushResult(item) {
     if (isPPE) {
         const r = await Actor.charge({ eventName: 'result', count: 1 });
         if (r.chargedCount === 0) return false;
-        await Actor.pushData(item); pushed += 1;
+        try {
+            await Actor.pushData(item); pushed += 1;
+        } catch (err) {
+            pushCrashError = `This run was charged for 1 result that then failed to save to the dataset `
+                + `(${err.message}). Apify settles a charge the instant it is made with no in-run way to `
+                + `reverse it, so this charge cannot be undone here -- if it needs reviewing, contact Apify `
+                + `support from this Actor's page in Apify Console. Stopping the run now rather than risk `
+                + `this happening again unseen.`;
+            return false;
+        }
         if (r.eventChargeLimitReached) chargeLimitReached = true;
         return !r.eventChargeLimitReached && pushed < maxResults;
     }
@@ -1013,6 +1029,10 @@ function markIncomplete(reason, detail = null) {
     incompleteReason = reason;
     incompleteDetail = detail;
 }
+// Checked first, ahead of every other cause: a push-after-charge crash matters regardless of
+// how many rows already landed, and markIncomplete's "first write wins" guard would otherwise
+// let a less specific cause (e.g. max-results, hit moments later in the same loop) mask it.
+if (pushCrashError) markIncomplete('upstream-error', pushCrashError);
 if (seeding) {
     if (runState.failed) {
         markIncomplete(
@@ -1090,8 +1110,10 @@ if (!complete) {
     await Actor.setStatusMessage(clampStatusMessage(`Pushed ${pushed.toLocaleString('en-US')} document(s).`, unknownAgencyNote()));
 }
 
-// The watch-baseline failure at the bottom of this file is the ONLY path on which this run ends
-// FAILED, and it is deliberately deferred to the very last statement (h287) -- i.e. after the
+// The watch-baseline failure and a pushCrashError (set above, the c4348 charge-then-push-crash
+// shape -- mutually exclusive in practice, since pushResult()/pushCrashError only run on the
+// `!seeding` walk while this baseline failure only fires `seeding`) are the two paths on which
+// this run ends FAILED, and both are deliberately deferred to the very last statement (h287) -- i.e. after the
 // webhook POST below. So its message is BUILT here, before the webhook, and only *sent* down
 // there: without this, a webhook consumer received a body byte-identical to a clean baseline's
 // and could not tell a dead baseline from a good one (c3928, same defect fixed on
@@ -1135,8 +1157,8 @@ if (webhookUrl) {
         // FAILED. Deliberately NOT the same thing as `summary.failed` below (that is the walk-level
         // "at least one API request errored" flag, which is true on plenty of runs that still
         // SUCCEED with every row they did get already charged and delivered).
-        failed: willFailMessage !== null,
-        errorMessage: willFailMessage !== null ? (runState.lastError ?? 'unknown API error') : null,
+        failed: willFailMessage !== null || pushCrashError !== null,
+        errorMessage: pushCrashError ?? (willFailMessage !== null ? (runState.lastError ?? 'unknown API error') : null),
         // Verbatim clamped text of the status the Console carries for this run, including the
         // not-yet-sent failure message built just above.
         statusMessage: lastStatusMessage,
@@ -1167,6 +1189,7 @@ if (webhookUrl) {
 // rows), so failing is free -- and failing loudly, instead of exiting 0 with an unsaved
 // baseline, stops a scheduled run from quietly reading "seeded" and moving on to incremental.
 // Message already built above the webhook block (see there for why); this only sends it.
-if (willFailMessage !== null) await Actor.fail(willFailMessage);
+if (pushCrashError) await Actor.fail(pushCrashError);
+else if (willFailMessage !== null) await Actor.fail(willFailMessage);
 
 await Actor.exit();
