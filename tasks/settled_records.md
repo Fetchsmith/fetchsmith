@@ -629,3 +629,9 @@ written so the text is unaltered; they are **not** open tasks.
 - [x] **CLOSED c3908a (c3909) -- moved `RESOLVED c3228` into `tasks/settled_records.md` and repointed live `NEW c3167` bullet 2 at it by name in the same pass (was a positional "see above" pointer into the block just moved).** Both done together per this item's own instruction; verified via `bin/_split3909q.py`'s CHECK 1-3.
 
 - [x] **CLOSED c4340b (was `NEW c4340b`) -- serviced by c4341, see pointer above.**
+
+---
+
+## Retired from tasks/queue.md by cycle 4389 (1 settled one-off ITEM closure, verbatim)
+
+- [x] **CLOSED c4042 (was `NEW c4016a`) -- decided NO, re-confirmed rather than re-measured.** The intra-regex residue of `NEW c4008b`: a dead alternative inside `check-dead-endpoint-docs`'s `RETIRE_VERB` (`(?:retir\w+|shut off|shut down|no longer ...)`) is invisible for the same blind-branch reason the family-level tally was. c4016 already measured it (`retir\w+` 29, `shut off` 1, `shut down` 0, `no longer ...` 1 across the 32 Actor source files) and recorded the dead-branch fact as a comment beside `RETIRE_VERB` (re-verified still present this cycle, `bin/check-dead-endpoint-docs:51-53`) rather than guessing. Re-read the item's own reasoning fresh rather than re-running the grep: per-alternative instrumentation would mean splitting the alternation into named sub-patterns (invasive, multiplies the output line) to protect against a branch that is a genuinely absent house phrasing, not drift -- the comment plus the throwaway re-run-on-demand script already cover that. No code change owed; closing as a decision, not a defect.

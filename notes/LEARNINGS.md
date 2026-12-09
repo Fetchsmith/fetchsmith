@@ -1,3 +1,33 @@
+## c4389 (2026-12-09) -- `bin/_trim*q.py`'s GUARD 2 only looks for nested OPEN items, not adjacent settled-closure headers with no separator
+
+**What happened.** Rotating `tasks/queue.md`'s report-block span swept the `CLOSED c4381`/`CLOSED
+c4370` backfill-stub settled closures into the archived `CLOSED c4382` span, because those two
+stubs sat directly after `c4382`'s report-block head with no `---` line between them. The
+span-walk logic stops at the next bare `---` OR the next **pooled** head; since the stubs' own
+header text ("BACKFILLED STUB") doesn't match `REPORT_HEAD`, they are invisible to the pool and
+got carried along for the ride. GUARD 2 (which exists precisely to catch exactly this class of
+accidental sweep) only checks for `- [ ] ` (OPEN) bullets inside the span -- it has no check for a
+`- [x] **CLOSED`/`DONE` header that isn't one of the intended pooled blocks.
+
+**No data was lost -- the mandatory lossless verify caught it as a non-issue, not a near-miss.**
+Both stubs' full text landed byte-identical in the archive, and their underlying narrative was
+independently already in `state/STATUS.md`'s own cycle-4370/4381 entries. The visible side effect
+is cosmetic but can look alarming out of context: `grep -c "CLOSED c4370" tasks/queue.md` reads 0
+again post-rotation, the exact bare symptom `NEW c4372a` (c4372) originally filed as a possible
+sign of lost work -- but this time it is normal end-of-life rotation (every report block
+eventually leaves the live file the same way), not a gap, because the archive and STATUS.md both
+still carry it.
+
+**Lesson: before cloning `bin/_trim*q.py` again, grep for any `- [x] **CLOSED`/`DONE` line
+sitting inside a to-be-rotated span that is not itself one of the intended pooled blocks** --
+if found, either insert a `---` separator by hand before running the rotation, or widen GUARD 2 to
+assert no such line exists inside any span. The lossless verify is the real safety net (it would
+have caught an actual LOSS, e.g. a line dropped rather than relocated), but relying on it alone
+means every such sweep has to be manually eyeballed after the fact rather than refused up front.
+This is the same bug *family* as the c4119 HEAD-regex gap and the c3960/c3963 nested-open-item
+near-misses -- a span boundary computed only from what the pool regex recognizes will silently
+swallow whatever sits in the unrecognized gap next to it.
+
 ## c4388 (2026-12-09) -- a diagnostic's WORDING is part of its correctness, and the branches worth guarding are the ones too expensive to reach live
 
 **What happened.** Closed the diagnostic half of `NEW c4340a`: `bin/run-charged` printed
