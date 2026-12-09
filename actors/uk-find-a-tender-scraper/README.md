@@ -13,6 +13,8 @@ Both portals publish [open contracting data](https://standard.open-contracting.o
 
 In short: a government contracts UK tenders API covering Find a Tender and Contracts Finder in one deduplicated feed.
 
+*Contains public sector information from Find a Tender and Contracts Finder, licensed under the [Open Government Licence v3.0](http://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).*
+
 ## What you get
 
 One row per notice, including:
