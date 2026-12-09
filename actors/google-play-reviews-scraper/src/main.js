@@ -496,6 +496,13 @@ let chargeLimitHit = false; // the buyer's own pay-per-event charge limit was ex
 // star-rating/reply state to record alongside the id so the NEXT run can diff against it; the
 // caller has already decided (via watchVerdict) that this row is worth delivering, so the
 // "already seen" short-circuit below only catches rows the caller did not classify.
+// A throw from Actor.pushData() here (e.g. a dataset API timeout, the c4348 shape measured live
+// on google-news-scraper) used to propagate out of pushResult uncaught by any purpose-built
+// handler -- it was swallowed by the generic per-app `catch (e)` at the two pushResult call
+// sites (709/851 below), which files it into `erroredApps`/`sourceErrored`, indistinguishable
+// from "reviews() fetch failed". That silently hides the fact that this row was ALREADY CHARGED
+// before the throw, same shape already shipped on federal-register-scraper/grants-gov-scraper.
+let pushCrashError = null;
 async function pushResult(item, watchId = null, metaCode = META_UNKNOWN) {
   if (watchMode && watchId != null && appSeeding) {
     watchSeen.add(String(watchId));
@@ -506,7 +513,17 @@ async function pushResult(item, watchId = null, metaCode = META_UNKNOWN) {
   if (isPPE) {
     const r = await Actor.charge({ eventName: 'result', count: 1 });
     if (r.chargedCount === 0) return false;
-    await Actor.pushData(item);
+    try {
+      await Actor.pushData(item);
+    } catch (err) {
+      pushCrashError = `This run was charged for 1 result that then failed to save to the dataset `
+        + `(${err.message}). Apify settles a charge the instant it is made with no in-run way to `
+        + `reverse it, so this charge cannot be undone here -- if it needs reviewing, contact Apify `
+        + `support from this Actor's page in Apify Console. Stopping the run now rather than risk `
+        + `this happening again unseen.`;
+      stop = true;
+      return false;
+    }
     pushed += 1;
     if (watchMode && watchId != null) { watchSeen.add(String(watchId)); watchMeta.set(String(watchId), decodeMeta(metaCode)); }
     if (r.eventChargeLimitReached) chargeLimitHit = true;
@@ -1046,25 +1063,30 @@ const maxResultsReached = pushed >= maxResults;
 const seedCapReached = watchMode && seeding && watchSeen.size >= SEED_CAP;
 const sourceErrored = erroredApps.length > 0;
 const depthCapped = depthCappedApps.length > 0;
+const pushCrashed = pushCrashError !== null;
 const complete = !maxResultsReached && !chargeLimitHit && !timeBudgetExceeded
-  && !seedCapReached && !sourceErrored && !depthCapped;
+  && !seedCapReached && !sourceErrored && !depthCapped && !pushCrashed;
 // Enum values are the fleet's own names where one already exists for the same cause (measured
 // fresh this cycle across every Actor that already carries RUN_SUMMARY: 'time-budget' x7,
-// 'max-results' x2, 'charge-limit' x1, 'seed-cap' x1, 'source-error' x1 -- all reused verbatim
-// below). 'depth-cap' is this Actor's own cause (the per-app maxReviewsPerApp fetch-depth cap,
-// distinct from the top-level maxResults cap) and has no existing fleet name to reuse.
+// 'max-results' x2, 'charge-limit' x1, 'seed-cap' x1, 'source-error' x1, 'upstream-error' x3 --
+// all reused verbatim below). 'depth-cap' is this Actor's own cause (the per-app
+// maxReviewsPerApp fetch-depth cap, distinct from the top-level maxResults cap) and has no
+// existing fleet name to reuse. 'upstream-error' (the pushCrashError charge-then-save-crash
+// shape) is checked first -- a charged-but-unsaved row is the most severe of these causes.
 const incompleteReason = complete
   ? null
-  : maxResultsReached ? 'max-results'
-    : chargeLimitHit ? 'charge-limit'
-      : timeBudgetExceeded ? 'time-budget'
-        : seedCapReached ? 'seed-cap'
-          : sourceErrored ? 'source-error'
-            : 'depth-cap';
+  : pushCrashed ? 'upstream-error'
+    : maxResultsReached ? 'max-results'
+      : chargeLimitHit ? 'charge-limit'
+        : timeBudgetExceeded ? 'time-budget'
+          : seedCapReached ? 'seed-cap'
+            : sourceErrored ? 'source-error'
+              : 'depth-cap';
 // Several causes can be true at once (e.g. one app errors while another hits its depth cap in the
 // same run) -- spell out every cause that actually fired rather than making a pipeline re-derive
 // them from the booleans below.
 const incompleteDetails = [];
+if (pushCrashed) incompleteDetails.push(pushCrashError);
 if (maxResultsReached) incompleteDetails.push(`reached the maxResults cap of ${maxResults}${maxResultsAtCeiling ? ` (this Actor's ceiling -- split the request across runs)` : ''}`);
 if (chargeLimitHit) incompleteDetails.push("reached the run's pay-per-event charge limit");
 if (timeBudgetExceeded) incompleteDetails.push('ran out of time before every app could be fetched');
@@ -1125,11 +1147,11 @@ if (webhookUrl) {
     actorRunId: env.actorRunId ?? null,
     defaultDatasetId: env.defaultDatasetId ?? null,
     finishedAt: new Date().toISOString(),
-    // Every Actor.fail() site (input validation and the watch-lock guard, all well above this
-    // point) exits before the webhook block is ever reached, so a run that ends FAILED never
-    // POSTs at all -- failed/errorMessage are structurally always false/null on every body sent.
-    failed: false,
-    errorMessage: null,
+    // Every OTHER Actor.fail() site (input validation and the watch-lock guard) exits before the
+    // webhook block is ever reached, so only the pushCrashError fail below (which runs AFTER this
+    // block, same ordering as grants-gov-scraper) can make a POSTed body describe a FAILED run.
+    failed: pushCrashError !== null,
+    errorMessage: pushCrashError,
     statusMessage: lastStatusMessage,
     pushed,
     watchLabel: watchMode ? watchLabel : null,
@@ -1159,6 +1181,14 @@ if (webhookUrl) {
   } catch (err) {
     log.warning(`webhookUrl POST failed (${err.message}); run result is unaffected.`);
   }
+}
+
+// Checked last, after RUN_SUMMARY/webhook are both written, same ordering as
+// grants-gov-scraper/federal-register-scraper's fix for this shape. Actor.fail()'s message
+// becomes the run's status message (overwriting lastStatusMessage) and process.exit()s, so the
+// Actor.exit() below is unreachable on this branch -- left in place, same as the rest of the fleet.
+if (pushCrashError) {
+  await Actor.fail(pushCrashError);
 }
 
 await Actor.exit();
