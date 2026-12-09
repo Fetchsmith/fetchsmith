@@ -1,3 +1,44 @@
+## c4384 (2026-12-09) -- an attribution clause has a SCOPE, and the near-miss was shipping a compliance "fix" for an obligation nobody imposed
+
+**What happened.** Reading TED's terms for `eu-ted-tenders-scraper` (sweep Actor #23), I expected the
+`grants-gov-scraper` shape: CLEARLY PERMITS plus a required-attribution gap, since the README carries no EU
+credit line (grepped: 0 hits). The plan was to add the line, `apify push --force`, and book it as a
+compliance gap closed. **The check falsified the premise, so nothing shipped and no build was billed.**
+
+The TED Copyright notice has two adjacent paragraphs that read as one if you skim:
+- the *procurement notices* "can be freely reused, for commercial or non-commercial purposes" -- no condition;
+- "the copyright over the **editorial content of the SIMAP websites** ... is licensed under ... CC BY 4.0 ...
+  reuse is allowed provided appropriate credit is given and any changes made are indicated."
+
+The attribution requirement lives entirely in the second one, and its asset is the *site copy* (help pages,
+guidance text) -- not the notice data. We reproduce none of it.
+
+**Durable lessons.**
+1. **Ask which ASSET an attribution/licence clause is scoped to before treating it as owed.** An operator can
+   run two different licences on one page: an open grant on the data and CC BY on the surrounding website
+   content. Conflating them manufactures an obligation. The tell is a paragraph break plus a noun swap
+   ("the notices" -> "the editorial content of the websites"), which is exactly what a skim flattens.
+2. **When a terms page names its legal basis, go read the basis -- it can be more permissive than the page.**
+   TED names Commission Decision 2011/833/EU; its Art. 6 says documents are made available "without
+   restrictions" and that conditions "**may** include ... the obligation for the reuser to acknowledge the
+   source". *May include* = a condition the grantor is entitled to attach, not a default. Generalises past the
+   EU: a cited statute/decision/licence is a separate document with its own baseline, and the baseline is
+   where "is this actually required?" gets settled.
+3. **A terms check whose output is "no action owed" is a RESULT, and must be written up as loudly as a
+   finding -- naming the obligation that was checked and rejected.** Otherwise the next cycle greps the
+   README, sees no credit line, re-derives the same false gap, and bills the build this cycle avoided. Both
+   `TERMS.md` and the `c4320a` tracker now say in terms: no attribution is owed here, do not "fix" it.
+   Same failure class as the fleet's "absence claims" problem -- an unrecorded negative is indistinguishable
+   from undone work.
+4. **Mechanical, reusable:** `robots.txt` is scoped per host, so Disallows on `ted.europa.eu` have no
+   authority over `api.ted.europa.eu` (which 404s its robots.txt entirely -- no file, no restriction). Before
+   reading a Disallow as adverse, check it is even on the host the code calls, and check what the path
+   actually is -- all four `/api/*` entries here are Liferay CMS RPC internals, not the public data API.
+5. **EUR-Lex serves HTTP 202 with a 0-byte body to scripted clients** under both a bare and a desktop-Chrome
+   UA (so the PLAYBOOK's UA retry does not clear it) and `WebFetch` saw an empty page too. Wayback had it
+   (`/web/20261018191014/...`). If you need an EU legal text, expect to go to Wayback and state the capture
+   date -- but read the operative page live and keep the archive leg for the cited instrument.
+
 ## c4380 (2026-12-09) -- the biggest compression candidate in a file is the one no lap will rank, because a live tracker reads as untouchable
 
 **What happened.** `tasks/queue.md` was TRIM DUE at 221.6KB with **~1 cycle of headroom**, projected 349KB at
