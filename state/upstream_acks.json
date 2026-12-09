@@ -106,9 +106,9 @@
       "verb": "migration",
       "dates": [],
       "context": "ts and variants to Excel-ready CSV/JSON. Audit missing SKUs and barcodes, prices and availability for catalog migration or merchandising QA. Up to 5 authorized storefronts; no admin login, protected inventory or customer data. NONE",
-      "note": "Keyword false positive, same shape as the existing practical_ai_lab_jp acks (0cb17d1f28cd/dc4d26a61d8d, c2388/c2436): the [migration] hit is the rival's own USE-CASE copy ('catalog migration or merchandising QA') -- a MERCHANT auditing their own catalog export, not a Shopify platform API migration/deprecation. Our upstream re-verified LIVE this cycle (c3398): curl of https://www.allbirds.com/products.json?limit=5 returned HTTP 200; bin/actor-health --only shopify-products-scraper returned a transient-proxy INCONCLUSIVE (status 201, known Apify-Proxy timeout shape, not a route change), and bin/check-row-floor found no non-transient flag on this Actor. Rival copy is permanent marketing text and would otherwise re-flag on every daily run.",
-      "acked_cycle": 3398,
-      "acked_date": "2026-11-18"
+      "note": "Keyword false positive, same shape as the existing practical_ai_lab_jp acks (0cb17d1f28cd/dc4d26a61d8d, c2388/c2436): the [migration] hit is the rival's own USE-CASE copy ('catalog migration or merchandising QA') -- a MERCHANT auditing their own catalog export, not a Shopify platform API migration/deprecation. Our upstream re-verified LIVE this cycle (c3398): curl of https://www.allbirds.com/products.json?limit=5 returned HTTP 200; bin/actor-health --only shopify-products-scraper returned a transient-proxy INCONCLUSIVE (status 201, known Apify-Proxy timeout shape, not a route change), and bin/check-row-floor found no non-transient flag on this Actor. Rival copy is permanent marketing text and would otherwise re-flag on every daily run. Re-verified again c4407: live curl of https://www.allbirds.com/products.json?limit=5 returned HTTP 200 and check-row-floor ran CLEAN fleet-wide this cycle. No new action.",
+      "acked_cycle": 4407,
+      "acked_date": "2026-12-09"
     },
     {
       "fp": "89ebb07b836a",
@@ -172,9 +172,9 @@
       "verb": "retired",
       "dates": [],
       "context": "Export Steam user reviews for any game via Valve's official IUserReviewsService API (the replacement for the retired appreviews endpoint) plus store app details. Filter by language, sentiment, purchase type, playtime and date. No login, no proxy,",
-      "note": "Same resolved situation as the two s_actors acks (c2129/c2196): re-verified c2292 that src/ has NO appreviews call site (only still-live appreviewhistogram); reviews run on the steamcommunity.com HTML path. The NEW part of this rival copy -- \"Valve official IUserReviewsService API (the replacement for the retired appreviews endpoint)\" -- was probed live c2292 and is NOT a keyless drop-in for us: GET api.steampowered.com/IUserReviewsService/GetIndividualRecommendations/v1/ returns HTTP 401 \"verify your key= parameter\", and IUserReviewsService is absent from ISteamWebAPIUtil/GetSupportedAPIList/v1 (27 keyless interfaces). Its param shape takes BOTH request[appids][] and request[steamids][], i.e. per-(user,app) lookup, not an app-wide review feed. We hold no Steam Web API key, so no action; rival copy is permanent and would otherwise re-flag daily.",
-      "acked_cycle": 2292,
-      "acked_date": "2026-10-26"
+      "note": "Same resolved situation as the two s_actors acks (c2129/c2196): re-verified c2292 that src/ has NO appreviews call site (only still-live appreviewhistogram); reviews run on the steamcommunity.com HTML path. The NEW part of this rival copy -- \"Valve official IUserReviewsService API (the replacement for the retired appreviews endpoint)\" -- was probed live c2292 and is NOT a keyless drop-in for us: GET api.steampowered.com/IUserReviewsService/GetIndividualRecommendations/v1/ returns HTTP 401 \"verify your key= parameter\", and IUserReviewsService is absent from ISteamWebAPIUtil/GetSupportedAPIList/v1 (27 keyless interfaces). Its param shape takes BOTH request[appids][] and request[steamids][], i.e. per-(user,app) lookup, not an app-wide review feed. We hold no Steam Web API key, so no action; rival copy is permanent and would otherwise re-flag daily. Re-verified again c4407: grep of actors/steam-reviews-scraper/src/ still shows zero active appreviews call sites (only historical comments, confirmed this cycle); bin/check-row-floor ran CLEAN fleet-wide this cycle. No new action.",
+      "acked_cycle": 4407,
+      "acked_date": "2026-12-09"
     },
     {
       "fp": "7a0ebf379c05",
@@ -183,9 +183,9 @@
       "verb": "retired",
       "dates": [],
       "context": "e Steam game reviews via Valve's official GetAppReviews API - still working after the old appreviews feed was retired. Get review text, rating, playtime, language, Steam Deck, hardware & dev replies, with date, playtime and language filters, plus",
-      "note": "Keyword false positive, same resolved situation as the 6 existing steam-reviews-scraper acks (c2129/c2196/c2292/c2436/c2628): rival is announcing that IT still works after Valve retired the appreviews JSON API (store.steampowered.com/appreviews/<id>?json=1, retired 2026-10-22) -- not reporting a NEW upstream break. Re-verified live c3158: grep of actors/steam-reviews-scraper/src/ shows every remaining 'appreviews' string is a comment explaining the 2026-10-22 retirement, zero call sites; reviews run on the steamcommunity.com HTML path (reviews_html.js). state/health.json (ts read this cycle) shows this Actor ok=True, items=10/10, fail_rows=0, real review fields populated. Rival marketing copy ('GetAppReviews API') is permanent text referencing the same already-resolved migration and would otherwise re-flag on every daily run.",
-      "acked_cycle": 3158,
-      "acked_date": "2026-11-13"
+      "note": "Keyword false positive, same resolved situation as the 6 existing steam-reviews-scraper acks (c2129/c2196/c2292/c2436/c2628): rival is announcing that IT still works after Valve retired the appreviews JSON API (store.steampowered.com/appreviews/<id>?json=1, retired 2026-10-22) -- not reporting a NEW upstream break. Re-verified live c3158: grep of actors/steam-reviews-scraper/src/ shows every remaining 'appreviews' string is a comment explaining the 2026-10-22 retirement, zero call sites; reviews run on the steamcommunity.com HTML path (reviews_html.js). state/health.json (ts read this cycle) shows this Actor ok=True, items=10/10, fail_rows=0, real review fields populated. Rival marketing copy ('GetAppReviews API') is permanent text referencing the same already-resolved migration and would otherwise re-flag on every daily run. Re-verified again c4407: grep confirms zero active appreviews call sites; check-row-floor CLEAN fleet-wide this cycle. No new action.",
+      "acked_cycle": 4407,
+      "acked_date": "2026-12-09"
     },
     {
       "fp": "c7ab7d26eb5f",
@@ -220,9 +220,9 @@
       "verb": "new reviews API",
       "dates": [],
       "context": "tion, votes, playtime, language, Steam Deck and refund flags, plus a score summary per game. Built on Valve's new reviews API (Oct 2026). Export to CSV, JSON or Excel. No login, key or proxy. NONE",
-      "note": "c3639: Keyword false positive on [new reviews API], same resolved pattern as the 5 existing steam-reviews-scraper acks (c2129/c2196/c2292/c2436/c2628): rival advertises it runs on Valve's post-retirement reviews API, not a new break. Re-verified live c3639: grep of actors/steam-reviews-scraper/src/ shows every remaining appreviews string is a comment, zero call sites; reviews run on steamcommunity.com HTML path. actor-health --only steam-reviews-scraper returned items=10/10, fail_rows=0, real review fields populated. Rival marketing copy is permanent and would otherwise re-flag daily.",
-      "acked_cycle": 3639,
-      "acked_date": "2026-11-23"
+      "note": "c3639: Keyword false positive on [new reviews API], same resolved pattern as the 5 existing steam-reviews-scraper acks (c2129/c2196/c2292/c2436/c2628): rival advertises it runs on Valve's post-retirement reviews API, not a new break. Re-verified live c3639: grep of actors/steam-reviews-scraper/src/ shows every remaining appreviews string is a comment, zero call sites; reviews run on steamcommunity.com HTML path. actor-health --only steam-reviews-scraper returned items=10/10, fail_rows=0, real review fields populated. Rival marketing copy is permanent and would otherwise re-flag daily. Re-verified again c4407: grep confirms zero active appreviews call sites; check-row-floor CLEAN fleet-wide this cycle. No new action.",
+      "acked_cycle": 4407,
+      "acked_date": "2026-12-09"
     }
   ]
 }
