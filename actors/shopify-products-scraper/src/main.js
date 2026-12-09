@@ -517,6 +517,64 @@ const http = async (url, extraHeaders) => {
   }
   return res;
 };
+// Courtesy robots.txt check (`NEW c4373a`): fetched and cached once per origin, so a store that
+// customizes its own robots.txt to disallow a path we'd otherwise fetch gets that URL skipped
+// instead of fetched anyway. This is a good-citizenship opt-out, not a contract requirement --
+// Shopify's ToS never ties a merchant's robots.txt to the platform terms -- and only the
+// `User-agent: *` group is honored, since we never declare a specific bot token. Confirmed live
+// 2026-12-09: most Shopify-default robots.txt files (allbirds.com, brooklinen.com) carry no such
+// restriction, but a minority of merchants customize it (gymshark.com disallows
+// `/collections/*/products*`, which pattern-matches this Actor's own collection-products.json
+// call shape). Deliberately a simplified parser (longest-match wins, first-wins on an exact tie)
+// -- good enough for a courtesy opt-out, not a claim of full robots.txt-spec compliance.
+const ROBOTS_MAX_MS = 5000;
+const robotsCache = new Map(); // origin -> wildcard-group rules[], or null (no restriction / unreadable -- fail open)
+function compileRobotsRule(type, pattern) {
+  const anchored = pattern.endsWith('$');
+  const body = anchored ? pattern.slice(0, -1) : pattern;
+  const re = new RegExp(`^${body.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}${anchored ? '$' : ''}`);
+  return { type, re, specificity: body.length };
+}
+async function robotsRulesFor(origin) {
+  if (robotsCache.has(origin)) return robotsCache.get(origin);
+  let rules = null;
+  if (remainingMs() > ROBOTS_MAX_MS + MIN_REQUEST_MS) {
+    try {
+      const res = await gotScraping({ url: `${origin}/robots.txt`, timeout: { request: ROBOTS_MAX_MS }, retry: { limit: 0 }, proxyUrl: await proxyUrlFor(), headers: { accept: 'text/plain,*/*' }, signal: AbortSignal.timeout(ROBOTS_MAX_MS) });
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        let agents = [];
+        let groupHasRule = false;
+        const parsed = [];
+        for (const line of res.body.split('\n')) {
+          const m = line.replace(/#.*/, '').trim().match(/^(user-agent|disallow|allow)\s*:\s*(.*)$/i);
+          if (!m) continue;
+          const [, field, value] = m;
+          if (/^user-agent$/i.test(field)) {
+            if (groupHasRule) { agents = []; groupHasRule = false; }
+            agents.push(value.trim().toLowerCase());
+          } else if (value.trim() && agents.includes('*')) {
+            groupHasRule = true;
+            parsed.push(compileRobotsRule(field.toLowerCase(), value.trim()));
+          } else {
+            groupHasRule = true;
+          }
+        }
+        rules = parsed.length ? parsed : null;
+      }
+    } catch { /* unreadable robots.txt -- fail open, this is a courtesy check, not the core fetch */ }
+  }
+  robotsCache.set(origin, rules);
+  return rules;
+}
+async function robotsDisallows(origin, pathname) {
+  const rules = await robotsRulesFor(origin);
+  if (!rules) return false;
+  let best = null;
+  for (const r of rules) {
+    if (r.re.test(pathname) && (!best || r.specificity > best.specificity)) best = r;
+  }
+  return best?.type === 'disallow';
+}
 const textOf = (html) => (html ? cheerio.load(html).text().replace(/\s+/g, ' ').trim() : null);
 
 // A 200 carrying `{"products":[]}` is ambiguous: it is exactly what a genuinely empty store or a
@@ -981,6 +1039,7 @@ const erroredStoreReasons = new Map();
 const emptyStores = []; // request succeeded but Shopify returned zero products for this URL
 const filteredOutStores = []; // products existed but onlyAvailable removed all of them
 const badUrls = []; // storeUrls entry wasn't even a parseable http(s) URL -- never reached Shopify
+const robotsBlockedStores = []; // this store's own robots.txt disallows the resolved path -- skipped as a courtesy, never reached
 // One structured record per input URL, so a machine reading this run can tell the outcomes apart
 // WITHOUT parsing the English status message. Zero rows has at least six different causes here —
 // endpoint disabled, genuinely empty collection, filters removed everything, every product already
@@ -1007,6 +1066,12 @@ for (const raw of storeUrls) {
     continue;
   }
   rawForEndpoint.set(ep.url, raw);
+  if (await robotsDisallows(ep.origin, new URL(ep.url).pathname)) {
+    log.warning(`${ep.origin}: skipping ${ep.url} -- this store's own robots.txt disallows this path for all crawlers (a courtesy opt-out, not required by Shopify's terms).`);
+    robotsBlockedStores.push(ep.origin);
+    sourceOutcomes.push(sourceSummary(raw, ep.origin, 'robotsBlocked', { reason: "this store's robots.txt disallows this path" }));
+    continue;
+  }
   let outcome = 'ok';
   let outcomeReason = null;
   let got = 0;
@@ -1274,7 +1339,7 @@ if (duplicateProducts) {
 }
 log.info(`Done. Pushed ${pushed} products.`);
 const timeBudgetNote = timeBudgetExceeded ? ' Stopped early: approaching the run time limit — reduce storeUrls / maxProductsPerStore to get a complete run.' : '';
-if (watchMode && pushed === 0 && !erroredStores.length && !badUrls.length && !timeBudgetExceeded) {
+if (watchMode && pushed === 0 && !erroredStores.length && !badUrls.length && !robotsBlockedStores.length && !timeBudgetExceeded) {
   await Actor.setStatusMessage(clampStatusMessage(watchSeededThisRun
     ? `Baseline run for watch "${watchLabel}": recorded ${watchSeededThisRun} products, returned 0, charged 0. Re-run under the same label to get only what changed.`
     : `Watch "${watchLabel}": no changes since the last run (${watchUnchanged} products unchanged, 0 charged).`));
@@ -1294,16 +1359,18 @@ if (watchMode && pushed === 0 && !erroredStores.length && !badUrls.length && !ti
       ? `products were found but the filter${activeFilters.length === 1 ? '' : 's'} you set (${activeFilters.join(' / ')}) removed all of them`
       : emptyStores.length
         ? `Shopify returned zero products for: ${emptyStores.join(', ')}`
-        // Reached only when badUrls is the SOLE outcome (every other storeUrls entry would have
-        // landed in erroredStores/filteredOutStores/emptyStores above) -- without this clause the
-        // branch above falls through to an empty emptyStores.join('') and claims Shopify returned
-        // zero products for a store it never actually contacted.
-        : `none of your storeUrls entries were a parseable http(s) URL: ${badUrls.join(', ')}`;
+        : robotsBlockedStores.length
+          ? `these stores' own robots.txt disallows the requested path, so they were skipped as a courtesy: ${robotsBlockedStores.join(', ')}`
+          // Reached only when badUrls is the SOLE outcome (every other storeUrls entry would have
+          // landed in erroredStores/filteredOutStores/emptyStores/robotsBlockedStores above) --
+          // without this clause the branch above falls through to an empty emptyStores.join('')
+          // and claims Shopify returned zero products for a store it never actually contacted.
+          : `none of your storeUrls entries were a parseable http(s) URL: ${badUrls.join(', ')}`;
   await Actor.setStatusMessage(clampStatusMessage(`No products returned — ${why}. See the log for details.`));
 } else if (pushed === 0 && timeBudgetExceeded) {
   await Actor.setStatusMessage(clampStatusMessage(`No products returned before the run approached its time limit.${timeBudgetNote}`));
-} else if (emptyStores.length || filteredOutStores.length || erroredStores.length || badUrls.length || notReachedStores.length || timeBudgetExceeded) {
-  await Actor.setStatusMessage(clampStatusMessage(`Pushed ${pushed} products. Issues: ${[...emptyStores.map((s) => `${s} (empty)`), ...filteredOutStores.map((s) => `${s} (filtered out)`), ...erroredStores.map((s) => `${s} (error)`), ...badUrls.map((s) => `${s} (not a valid URL)`), ...notReachedStores.map((s) => `${s} (not reached — run stopped early, see RUN_SUMMARY)`)].join(', ')}.${timeBudgetNote}`));
+} else if (emptyStores.length || filteredOutStores.length || erroredStores.length || badUrls.length || robotsBlockedStores.length || notReachedStores.length || timeBudgetExceeded) {
+  await Actor.setStatusMessage(clampStatusMessage(`Pushed ${pushed} products. Issues: ${[...emptyStores.map((s) => `${s} (empty)`), ...filteredOutStores.map((s) => `${s} (filtered out)`), ...erroredStores.map((s) => `${s} (error)`), ...badUrls.map((s) => `${s} (not a valid URL)`), ...robotsBlockedStores.map((s) => `${s} (robots.txt disallowed)`), ...notReachedStores.map((s) => `${s} (not reached — run stopped early, see RUN_SUMMARY)`)].join(', ')}.${timeBudgetNote}`));
 }
 
 // The same per-URL outcomes as the webhook, written to the run's default key-value store so a
@@ -1320,7 +1387,7 @@ const runComplete = sourceOutcomes.length ? (sourceOutcomes.every((s) => s.compl
 const STATUS_REASON = {
   badUrl: 'bad-url', notReached: 'not-reached', error: 'source-request-failed',
   empty: 'empty-source', filteredOut: 'filtered-out', watchBaselined: 'watch-baselined',
-  watchNoChanges: 'watch-no-changes', duplicate: 'duplicate-source',
+  watchNoChanges: 'watch-no-changes', duplicate: 'duplicate-source', robotsBlocked: 'robots-disallowed',
 };
 const firstShort = runComplete === false ? sourceOutcomes.find((s) => s.complete !== true) : null;
 const shortSources = sourceOutcomes.filter((s) => s.complete !== true).length;
@@ -1397,6 +1464,7 @@ if (webhookUrl) {
     erroredStores,
     emptyStores,
     filteredOutStores,
+    robotsBlockedStores,
     notReachedStores,
     complete: runSummary.complete,
     sourcesIncomplete: runSummary.sourcesIncomplete,
