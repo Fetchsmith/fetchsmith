@@ -78,11 +78,24 @@ let pushed = 0;
 // declared inside the try block and is out of scope by the time the status-message branches
 // run, so record it here (cycle 2340, for the partial-success message at the end of the file).
 let chargeCapReached = false;
+// The charge below has already settled and cannot be reversed in-run (checked against Apify's
+// own platform docs, c4390) -- so a push crash here must not propagate uncaught (that would kill
+// the process before the RUN_SUMMARY/Actor.fail at the end of the file ever run, losing the
+// record of a row we were paid for) and must not be silently swallowed either. Stop cleanly
+// instead (same pushCrashError shape as federal-register-scraper/substack-scraper, NEW c4394a).
+let pushCrashError = null;
 async function pushResult(item) {
   if (isPPE) {
     const r = await Actor.charge({ eventName: 'result', count: 1 });
     if (r.chargedCount === 0) { chargeCapReached = true; return false; }
-    await Actor.pushData(item); pushed += 1;
+    try {
+      await Actor.pushData(item);
+    } catch (e) {
+      pushCrashError = `A row was charged (event "result") but failed to save to the dataset: ${e.message}. `
+        + 'This charge has already settled and cannot be reversed in-run -- if you were billed for a row you did not receive, contact Apify support referencing this run.';
+      return false;
+    }
+    pushed += 1;
     if (r.eventChargeLimitReached) chargeCapReached = true;
     return !r.eventChargeLimitReached && pushed < maxResults;
   }
@@ -621,14 +634,21 @@ function sinceDateNote() {
     + 'See RUN_SUMMARY.ignoredInputs.';
 }
 
-// --- Zero-row explanation (cycle 1756) ----------------------------------------------------
-// Until now a complete run that delivered 0 rows set no statusMessage at all, so the Console
-// and the API both showed a bare "Succeeded" against an empty dataset and every cause above
-// lived only in the run log. Name the cause THIS run observed, most specific first -- claiming
-// an unobserved cause is the defect cycles 483/484 fixed elsewhere in the fleet. Only causes
-// reachable on a run that gets this far are listed: the catch block exits via `Actor.fail()`,
-// so a thrown error never arrives here (same structure as eu-ted-tenders-scraper, cycle 1755).
-if (!pushed) {
+// A pushCrashError takes priority over every other status-message branch below: a crash matters
+// regardless of how many rows already landed, and whichever of the zero-row/partial-success
+// causes would otherwise apply is now moot (NEW c4394a, same priority rule as federal-register-
+// scraper/substack-scraper).
+if (pushCrashError) {
+  log.warning(pushCrashError);
+  await Actor.setStatusMessage(clampStatusMessage(pushCrashError));
+} else if (!pushed) {
+  // --- Zero-row explanation (cycle 1756) --------------------------------------------------
+  // Until now a complete run that delivered 0 rows set no statusMessage at all, so the Console
+  // and the API both showed a bare "Succeeded" against an empty dataset and every cause above
+  // lived only in the run log. Name the cause THIS run observed, most specific first -- claiming
+  // an unobserved cause is the defect cycles 483/484 fixed elsewhere in the fleet. Only causes
+  // reachable on a run that gets this far are listed: the catch block exits via `Actor.fail()`,
+  // so a thrown error never arrives here (same structure as eu-ted-tenders-scraper, cycle 1755).
   // Two fragments, not one shared phrase: the sentences below put the word "filing(s)" in
   // different places, and a single `form 4 for AAPL` blob reads as "2 form 4 for AAPL filing(s)"
   // in half of them. Keep the noun with its own sentence.
@@ -800,8 +820,15 @@ if (!pushed) {
 // Machine-readable sibling of the note above (fleet convention, cf. substack-scraper c2427):
 // a scheduled caller reading runs over the API should not have to regex a prose status message
 // to find out an input was dropped. Always written, always an array, so `[]` is a positive
-// "nothing was ignored" signal rather than an absent key.
-await Actor.setValue('RUN_SUMMARY', { ignoredInputs: sinceDateInvalid ? ['sinceDate'] : [] });
+// "nothing was ignored" signal rather than an absent key. The complete/incompleteReason/
+// incompleteDetail triple is the same fleet-standard shape pushCrashError feeds elsewhere
+// (NEW c4394a) -- absent entirely on a clean run, so an existing `!RUN_SUMMARY.incompleteReason`
+// check downstream keeps working unchanged.
+await Actor.setValue('RUN_SUMMARY', {
+  ignoredInputs: sinceDateInvalid ? ['sinceDate'] : [],
+  ...(pushCrashError ? { complete: false, incompleteReason: 'upstream-error', incompleteDetail: pushCrashError } : {}),
+});
 
 log.info(`Done. Pushed ${pushed} results.`);
-await Actor.exit();
+if (pushCrashError) await Actor.fail(pushCrashError);
+else await Actor.exit();
