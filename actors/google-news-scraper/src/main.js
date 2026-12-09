@@ -316,11 +316,29 @@ const isPPE = Actor.getChargingManager().getPricingInfo().isPayPerEvent;
 // from "Google had nothing for them" unless these are tracked and surfaced below.
 let chargeLimitReached = false;
 let maxResultsReached = false;
+// NEW c4340a fleet class, audited here c4391: Actor.charge() settles before Actor.pushData() is
+// even attempted, so a throw from pushData (the c4348 live repro on THIS Actor -- run
+// i6HJAXUL7rean4tNM, charged 3/pushed 2 -- was exactly this, Apify's own dataset API timing out
+// after the charge settled) would otherwise propagate uncaught out of the feed loop below, which
+// has no outer try/catch, crashing the process before RUN_SUMMARY ever gets written. Apify
+// exposes no in-run way to reverse a settled charge (confirmed c4390 against the platform docs),
+// so the only thing left to do is stop cleanly instead of losing the charged-but-undelivered row
+// unseen -- same fix as steam-reviews-scraper/app-store-reviews-scraper's chargeAndPush().
+let pushCrashError = null;
 async function pushResult(item) {
   if (isPPE) {
     const r = await Actor.charge({ eventName: 'result', count: 1 });
     if (r.chargedCount === 0) { chargeLimitReached = true; return false; } // user's budget exhausted: never push unpaid items
-    await Actor.pushData(item); pushed += 1;
+    try {
+      await Actor.pushData(item); pushed += 1;
+    } catch (err) {
+      pushCrashError = `This run was charged for 1 result that then failed to save to the dataset `
+        + `(${err.message}). Apify settles a charge the instant it is made with no in-run way to `
+        + `reverse it, so this charge cannot be undone here -- if it needs reviewing, contact Apify `
+        + `support from this Actor's page in Apify Console. Stopping the run now rather than risk `
+        + `this happening again unseen.`;
+      return false;
+    }
     if (r.eventChargeLimitReached) { chargeLimitReached = true; return false; }
     if (pushed >= maxResults) { maxResultsReached = true; return false; }
     return true;
@@ -749,25 +767,29 @@ const windowEmptyForQueries = invertedWindow && queries.length > 0;
 // Same shape for the self-cancelling domain filter (cycle 4348): siteSuffix is only appended by
 // searchUrl(), so topic/RSS feeds are unaffected and this is only a cause when queries exist.
 const sitesEmptyForQueries = sitesCancelled && queries.length > 0;
-const complete = !maxResultsReached && !chargeLimitReached && !timeBudgetExceeded
+const complete = !pushCrashError && !maxResultsReached && !chargeLimitReached && !timeBudgetExceeded
   && !windowEmptyForQueries && !sitesEmptyForQueries && !feedErrored;
 // Enum values are the FLEET's names, not locally-invented ones -- that cross-Actor consistency is
 // the entire point of this record. Measured across the fleet's main.js files this cycle:
 // 'time-budget' x41, 'max-results' x20, 'charge-limit' x17, 'source-error' x4 (vs 'cap' x2, which
 // is the minority spelling in trademark-search-scraper and deliberately NOT copied here).
 // 'inverted-window' is the one genuinely Actor-specific value: `erroredFeeds` below names which
-// feeds produced a 'source-error'.
+// feeds produced a 'source-error'. 'upstream-error' (pushCrashError, checked first -- it halts the
+// run outright, unlike every other cause here) is the same enum name steam-reviews-scraper /
+// app-store-reviews-scraper use for their own chargeAndPush() crash bucket (c4390).
 const incompleteReason = complete
   ? null
-  : maxResultsReached ? 'max-results'
-    : chargeLimitReached ? 'charge-limit'
-      : timeBudgetExceeded ? 'time-budget'
-        : windowEmptyForQueries ? 'inverted-window'
-          : sitesEmptyForQueries ? 'site-filter-cancelled'
-            : 'source-error';
+  : pushCrashError ? 'upstream-error'
+    : maxResultsReached ? 'max-results'
+      : chargeLimitReached ? 'charge-limit'
+        : timeBudgetExceeded ? 'time-budget'
+          : windowEmptyForQueries ? 'inverted-window'
+            : sitesEmptyForQueries ? 'site-filter-cancelled'
+              : 'source-error';
 // The one named cause above is the dominant one; several can be true at once, so spell out every
 // cause that actually fired rather than making a pipeline re-derive them from the booleans.
 const incompleteDetails = [];
+if (pushCrashError) incompleteDetails.push(pushCrashError);
 if (maxResultsReached) incompleteDetails.push(`reached the maxResults cap of ${maxResults}${maxResultsAtCeiling ? ` (this Actor's ceiling -- split the queries across runs)` : ''}`);
 if (chargeLimitReached) incompleteDetails.push("reached the run's pay-per-result charge/budget limit");
 if (timeBudgetExceeded) incompleteDetails.push('ran out of time before every feed was attempted');
@@ -813,7 +835,13 @@ await Actor.setValue('RUN_SUMMARY', {
   decodeDisabled,
 });
 
-if (pushed === 0 && chargeLimitReached) {
+if (pushCrashError) {
+  // Takes priority over every branch below: it halts the run regardless of how many items had
+  // already pushed cleanly before the crash, and Actor.fail() (not Actor.exit()) below is what
+  // actually marks this run FAILED -- the other branches all end in a successful run.
+  log.error(pushCrashError);
+  await Actor.setStatusMessage(`Pushed ${pushed} item${pushed === 1 ? '' : 's'} — ${pushCrashError}`);
+} else if (pushed === 0 && chargeLimitReached) {
   await Actor.setStatusMessage(`No articles returned — the run's pay-per-result charge/budget limit was reached before any article could be charged.${skippedPhrase} Raise the run's max charge limit to get results.${windowNote}`);
 } else if (pushed === 0 && feeds.length && !timeBudgetExceeded) {
   // Each feed lands in exactly one of these three buckets (or pushes successfully), so they never
@@ -856,4 +884,4 @@ if (pushed === 0 && chargeLimitReached) {
 } else if ((fetchBody && bodiesFailed) || decodeNote || windowNote) {
   await Actor.setStatusMessage(`Pushed ${pushed} items.${bodyNote}${decodeNote}${windowNote}`);
 }
-await Actor.exit();
+if (pushCrashError) await Actor.fail(pushCrashError); else await Actor.exit();
