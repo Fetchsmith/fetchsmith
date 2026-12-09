@@ -514,11 +514,27 @@ let unenrichedChartEntries = 0;
 let rssItemsWithoutExplicit = 0;
 let keepGoing = true;
 const isPPE = Actor.getChargingManager().getPricingInfo().isPayPerEvent;
+// Every one of this file's 8 pushResult() call sites funnels through here, so fixing it once
+// covers all of them -- including the two (dataType "podcasts" by-id, "publisher") that sit
+// inside an outer try/catch and would otherwise have mislabeled a push crash as an ordinary Apple
+// lookup failure (CLASSIFICATION TRAP, same shape as google-play-reviews-scraper/c4405). The other
+// 6 sites have no wrapper at all, so an unguarded throw there would crash the whole process before
+// RUN_SUMMARY/the status message/the webhook ever ran -- NEW c4394a roster, Class A.
+let pushCrashError = null;
 async function pushResult(item) {
   if (isPPE) {
     const r = await Actor.charge({ eventName: 'result', count: 1 });
     if (r.chargedCount === 0) return false; // user's budget exhausted: never push unpaid items
-    await Actor.pushData(item); pushed += 1;
+    try {
+      await Actor.pushData(item); pushed += 1;
+    } catch (err) {
+      pushCrashError = `This run was charged for 1 result that then failed to save to the dataset `
+        + `(${err.message}). Apify settles a charge the instant it is made with no in-run way to `
+        + `reverse it, so this charge cannot be undone here -- if it needs reviewing, contact Apify `
+        + `support from this Actor's page in Apify Console. Stopping the run now rather than risk `
+        + `this happening again unseen.`;
+      return false;
+    }
     return !r.eventChargeLimitReached && pushed < maxResults;
   }
   await Actor.pushData(item); pushed += 1; // non-PPE run (e.g. developer test): no charging
@@ -1573,6 +1589,15 @@ if (willFailMessage !== null) {
   // Skip the whole cascade below: it assumes a baseline that was actually saved, and this run's
   // baseline was deliberately NOT saved (see the h289 comment above). lastStatusMessage was already
   // set by clampStatusMessage when willFailMessage was built, which is what the webhook payload reads.
+} else if (pushCrashError !== null) {
+  // Same skip-the-cascade reasoning as the willFailMessage branch above: every cause bucket below
+  // (failedIds/emptyIds/depthCapped/...) describes a clean walk that merely found or filtered
+  // nothing, and would misreport an already-charged, now-lost row as one of those instead of what
+  // it actually is. pushCrashError can never coexist with willFailMessage -- the only path that
+  // sets the latter (watch-seed) never calls pushResult() at all (see the `if (seeding) { ...;
+  // continue; }` guard above pushEpisodeRows' own pushResult call). Set directly, not via
+  // clampStatusMessage: this site's own slice is 1000 chars wide, not the helper's 500.
+  lastStatusMessage = pushCrashError.slice(0, 1000);
 } else if (watchMode && seeding) {
   // Same NOTE on the seed run: this message's "run it again later to get only what's new" promise is
   // exactly what a maxReleaseDate bound makes impossible, and the seed is the run the buyer watches.
@@ -1686,6 +1711,9 @@ if (dataType === 'episodes' || dataType === 'charts') {
     unknownDurationKept,
     rssItemsWithoutExplicit,
     unenrichedChartEntries,
+    // Machine-readable counterpart to the pushCrashError status message below -- null on every
+    // normal run, the charge/no-reversal detail on the rare run a dataset write threw mid-walk.
+    pushCrashError,
   });
 }
 
@@ -1711,10 +1739,11 @@ if (webhookUrl) {
     episodeSources: dataType === 'episodes' ? episodeSources : null,
     // Run outcome, not the walk-level "some request errored" signal the fields above already cover
     // (episodesComplete can be false on a SUCCEEDED run that merely got truncated). failed/errorMessage
-    // are only ever set by the hoisted watch-seed-failure path above (every other Actor.fail() site in
-    // this file fires before any of this code runs, so it never reaches the webhook at all).
-    failed: willFailMessage !== null,
-    errorMessage: willFailMessage !== null ? failErrorMessage : null,
+    // are only ever set by the hoisted watch-seed-failure path or a mid-walk push crash above (every
+    // other Actor.fail() site in this file fires before any of this code runs, so it never reaches
+    // the webhook at all; the two are mutually exclusive, see the pushCrashError comment above).
+    failed: willFailMessage !== null || pushCrashError !== null,
+    errorMessage: pushCrashError ?? (willFailMessage !== null ? failErrorMessage : null),
     statusMessage: lastStatusMessage,
   };
   try {
@@ -1736,4 +1765,5 @@ if (webhookUrl) {
 }
 
 if (willFailMessage !== null) await Actor.fail(willFailMessage);
+else if (pushCrashError !== null) await Actor.fail(pushCrashError);
 await Actor.exit();
