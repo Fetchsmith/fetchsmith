@@ -564,6 +564,13 @@ let pushed = 0;
 let keepGoing = true;
 let chargeLimitReached = false; // Actor.charge()'s own per-event charge limit, not maxResults (h250)
 let seedCapHit = false;         // watch seeding stopped at SEED_CAP before the whole match set was recorded
+// Set when Actor.pushData() throws AFTER Actor.charge() already settled (NEW c4340a): that charge
+// cannot be reversed in-run (Apify exposes no undo-charge API -- confirmed against the platform
+// docs, which point an affected buyer at Apify support instead), so the only thing left to do is
+// stop cleanly instead of letting the throw escape uncaught and skip RUN_SUMMARY/the watch baseline
+// save below (this file has no outer try/catch around either main loop, unlike ats-jobs-scraper/
+// remote-jobs-scraper's "defer the failure to the end" pattern -- see h250 at the runError site).
+let pushCrashError = null;
 const isPPE = Actor.getChargingManager().getPricingInfo().isPayPerEvent;
 // Charges and pushes with no "already delivered" guard — used both by pushResult (a genuinely new
 // id, never seen before) and directly by the recommendationChanged branch above (an id that IS
@@ -572,7 +579,16 @@ async function chargeAndPush(item, watchId = null, metaCode = META_UNKNOWN) {
   if (isPPE) {
     const r = await Actor.charge({ eventName: 'result', count: 1 });
     if (r.chargedCount === 0) return false; // user's budget exhausted: never push unpaid items
-    await Actor.pushData(item); pushed += 1;
+    try {
+      await Actor.pushData(item); pushed += 1;
+    } catch (err) {
+      pushCrashError = `This run was charged for 1 result that then failed to save to the dataset `
+        + `(${err.message}). Apify settles a charge the instant it is made with no in-run way to `
+        + `reverse it, so this charge cannot be undone here -- if it needs reviewing, contact Apify `
+        + `support from this Actor's page in Apify Console. Stopping the run now rather than risk `
+        + `this happening again unseen.`;
+      return false;
+    }
     if (watchMode && watchId != null) { watchSeen.add(watchId); watchMeta.set(watchId, decodeMeta(metaCode)); }
     if (r.eventChargeLimitReached) chargeLimitReached = true;
     return !r.eventChargeLimitReached && pushed < maxResults;
@@ -1246,8 +1262,9 @@ if (filteredOutOnly.length) {
   zeroCauses.push(`every review Steam returned was removed by your ${filterLabel} for: ${filteredOutOnly.join(', ')}`);
 }
 
-let runError = null;
-if (pushed === 0 && (upstreamDegraded.length || fetchFailed.length)) {
+let runError = pushCrashError;
+if (runError) log.error(runError);
+if (!runError && pushed === 0 && (upstreamDegraded.length || fetchFailed.length)) {
   const faultCauses = [];
   if (upstreamDegraded.length) {
     faultCauses.push(`Steam's review API returned incomplete responses (success, but no reviews and `

@@ -419,6 +419,13 @@ const FREE_REVIEWS_PER_RUN = 10;
 // immediately, so it can be re-ordered by rating before delivery. Reset per pair (see the main
 // pair loop below) -- buffering globally would let one huge app dominate memory/ordering.
 let pairBuffer = [];
+// Set when Actor.pushData() throws AFTER Actor.charge() already settled (NEW c4340a): that charge
+// cannot be reversed in-run (Apify exposes no undo-charge API -- confirmed against the platform
+// docs, which point an affected buyer at Apify support instead), so the only thing left to do is
+// stop cleanly instead of letting the throw escape uncaught -- this file has no outer try/catch
+// around its main pair loop, so an uncaught throw here would skip the deferred-failure handling
+// (runError/RUN_SUMMARY/the watch baseline save) that the storefrontError branch below relies on.
+let pushCrashError = null;
 async function chargeAndPush(item, watchId = null, metaCode = META_UNKNOWN) {
   if (isPPE) {
     if (pushed < FREE_REVIEWS_PER_RUN) {
@@ -428,7 +435,16 @@ async function chargeAndPush(item, watchId = null, metaCode = META_UNKNOWN) {
     }
     const r = await Actor.charge({ eventName: 'result', count: 1 });
     if (r.chargedCount === 0) return false; // user's budget exhausted: never push unpaid items
-    await Actor.pushData(item); pushed += 1;
+    try {
+      await Actor.pushData(item); pushed += 1;
+    } catch (err) {
+      pushCrashError = `This run was charged for 1 result that then failed to save to the dataset `
+        + `(${err.message}). Apify settles a charge the instant it is made with no in-run way to `
+        + `reverse it, so this charge cannot be undone here -- if it needs reviewing, contact Apify `
+        + `support from this Actor's page in Apify Console. Stopping the run now rather than risk `
+        + `this happening again unseen.`;
+      return false;
+    }
     if (watchMode && watchId != null) { watchSeen.add(watchId); watchMeta.set(watchId, decodeMeta(metaCode)); }
     if (r.eventChargeLimitReached) chargeLimitHit = true;
     return !r.eventChargeLimitReached && pushed < maxResults;
@@ -1433,8 +1449,9 @@ for (const app of apps) {
 // saveWatchRecord() below, so those charged review ids never reach the baseline and the next
 // scheduled run delivers and charges for every one of them again. The run still ends FAILED --
 // the failure just happens at the end of the file, after the baseline is persisted.
-let runError = null;
-if (pairsAttempted > 0 && storefrontErrorPairs.length === pairsAttempted) {
+let runError = pushCrashError;
+if (runError) log.error(runError);
+if (!runError && pairsAttempted > 0 && storefrontErrorPairs.length === pairsAttempted) {
   runError = (
     `Every app/storefront pair in this run failed (${storefrontErrorPairs.join(', ')}): ${storefrontErrorMessages.join(' ')} `
     + (pushed === 0
