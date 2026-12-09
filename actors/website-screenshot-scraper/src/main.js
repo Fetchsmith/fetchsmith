@@ -172,11 +172,26 @@ let chargeLimitStopped = false;
 const cm = Actor.getChargingManager();
 const isPPE = cm.getPricingInfo().isPayPerEvent;
 let pushed = 0;
+// The charge settles BEFORE the row is saved, so a dataset-push crash leaves the buyer billed for
+// a row they never received (the live c4348/c4394 shape, NEW c4394a). It must not propagate as an
+// uncaught rejection either: both callers do `return pushResult({...})` WITHOUT `await`, so the
+// rejection skips their own catch (verified -- `return p` resolves after the try block exits,
+// unlike `return await p`) and lands in the outer catch at the bottom of this file, whose
+// `Actor.fail()` ends the process before the status message and RUN_SUMMARY below ever run. Stop
+// cleanly instead, same pushCrashError shape as sec-insider-trades-scraper/federal-register-scraper.
+let pushCrashError = null;
 async function pushResult(item) {
   if (isPPE) {
     const r = await Actor.charge({ eventName: 'result', count: 1 });
     if (r.chargedCount === 0) return false;
-    await Actor.pushData(item); pushed += 1;
+    try {
+      await Actor.pushData(item);
+    } catch (e) {
+      pushCrashError = `A row was charged (event "result") but failed to save to the dataset: ${e.message}. `
+        + 'This charge has already settled and cannot be reversed in-run -- if you were billed for a row you did not receive, contact Apify support referencing this run.';
+      return false;
+    }
+    pushed += 1;
     return !r.eventChargeLimitReached;
   }
   await Actor.pushData(item); pushed += 1;
@@ -466,7 +481,12 @@ try {
         const keepGoing = compareUrl
           ? await compareOne(browser, urls[i], i)
           : await captureOne(browser, { url: urls[i], rawHtml: null }, i);
-        if (!keepGoing) { log.info('Charge limit reached, stopping.'); chargeLimitStopped = true; break; }
+        // `false` now means one of two different things, so check the crash first -- labelling a
+        // charged-row save failure as "charge limit reached" would hide it from the buyer.
+        if (!keepGoing) {
+          if (pushCrashError) { log.error(pushCrashError); break; }
+          log.info('Charge limit reached, stopping.'); chargeLimitStopped = true; break;
+        }
       }
     }
   } finally {
@@ -512,7 +532,17 @@ const ignoredUnique = [...new Set(ignoredInputs)];
 const ignoredSuffix = ignoredUnique.length
   ? ` Ignored this run (cannot be honored together with the mode you ran): ${ignoredUnique.join(', ')} -- see the log for why.`
   : '';
-if (pushed === 0) {
+// A pushCrashError takes priority over every branch below: the buyer was billed for a row that
+// never landed, and that matters regardless of how many other captures succeeded. Note it does NOT
+// go through `causes`/`failedCaptures` -- those claim "you are charged only for successful
+// captures", which is exactly the thing that is not true on this path.
+if (pushCrashError) {
+  const crashMessage = pushed
+    ? `${pushed} capture(s) delivered, but ${pushCrashError}${ignoredSuffix}`
+    : `${pushCrashError}${ignoredSuffix}`;
+  log.warning(crashMessage);
+  await Actor.setStatusMessage(crashMessage.slice(0, 1000));
+} else if (pushed === 0) {
   const why = causes.length ? causes.join('. Also, ') : 'no target produced an image';
   const zeroRowMessage = `0 successful captures: ${why}.${ignoredSuffix}`;
   log.warning(zeroRowMessage);
@@ -526,7 +556,15 @@ if (pushed === 0) {
   log.warning(cleanMessage);
   await Actor.setStatusMessage(cleanMessage.slice(0, 1000));
 }
-if (ignoredUnique.length) await Actor.setValue('RUN_SUMMARY', { ignoredInputs: ignoredUnique });
+// Previously written only when something was ignored, so a crashed run left no machine-readable
+// record at all. The complete/incompleteReason/incompleteDetail triple is the fleet-standard shape.
+if (ignoredUnique.length || pushCrashError) {
+  await Actor.setValue('RUN_SUMMARY', {
+    ignoredInputs: ignoredUnique,
+    ...(pushCrashError ? { complete: false, incompleteReason: 'upstream-error', incompleteDetail: pushCrashError } : {}),
+  });
+}
 
 log.info(`Done. Pushed ${pushed} results.`);
-await Actor.exit();
+if (pushCrashError) await Actor.fail(pushCrashError);
+else await Actor.exit();
