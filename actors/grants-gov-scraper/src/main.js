@@ -1038,6 +1038,13 @@ const THIN_EVENT = 'opportunity-thin';
 let pushed = 0;
 let thinCharged = 0;
 const isPPE = Actor.getChargingManager().getPricingInfo().isPayPerEvent;
+// The walk below has no outer try/catch, so a throw from Actor.pushData() (e.g. a dataset API
+// timeout, the c4348 shape measured live on google-news-scraper) would otherwise propagate
+// uncaught and crash the process before RUN_SUMMARY ever gets written -- losing the
+// charged-but-undelivered row unseen. Apify exposes no in-run way to reverse a settled charge
+// (c4390), so the only fix is to catch the throw here and stop cleanly, same shape already
+// shipped on federal-register-scraper/steam-reviews-scraper/app-store-reviews-scraper.
+let pushCrashError = null;
 async function pushResult(item) {
     const eventName = item[ENRICHED] ? 'result' : THIN_EVENT;
     // Both of these end the walk with matching opportunities still unvisited, so both are
@@ -1053,7 +1060,15 @@ async function pushResult(item) {
             return false;
         }
         if (eventName === THIN_EVENT) thinCharged += 1;
-        await Actor.pushData(item); pushed += 1;
+        try {
+            await Actor.pushData(item); pushed += 1;
+        } catch (err) {
+            pushCrashError = `This run was charged for 1 ${eventName === THIN_EVENT ? 'thin ' : ''}result that then failed to save `
+                + `to the dataset (${err.message}). Apify settles a charge the instant it is made with no in-run way to `
+                + `reverse it, so this charge cannot be undone here -- if it needs reviewing, contact Apify support from `
+                + `this Actor's page in Apify Console. Stopping the run now rather than risk this happening again unseen.`;
+            return false;
+        }
         if (r.eventChargeLimitReached) markIncomplete('charge-limit', 'Stopped by the run\'s maximum-cost limit before the match set was exhausted; raise it to get the rest.');
         stopNote();
         return !r.eventChargeLimitReached && pushed < maxResults;
@@ -1439,6 +1454,11 @@ if (!seeding) {
     });
 }
 
+// Checked first, ahead of every other cause: a push-after-charge crash matters regardless of
+// how many rows already landed, and markIncomplete's "first write wins" guard would otherwise
+// let a less specific cause (e.g. max-results, hit moments later in the same loop) mask it.
+if (pushCrashError) markIncomplete('upstream-error', pushCrashError);
+
 // A seed walk that never got an answer from Grants.gov for one page is not a smaller baseline,
 // it is a WRONG one: every opportunity past the failure point would read as "new" (and be
 // charged) on the first incremental run. `seed-cap` is deliberately excluded -- that is the
@@ -1812,8 +1832,8 @@ if (webhookUrl) {
         // hoisted above this block specifically so these three fields are never structurally
         // false/null on a run that is about to end FAILED. `statusMessage` prefers the fail
         // message because Actor.fail() overwrites whatever setStatusMessage last wrote.
-        failed: willFailMessage !== null,
-        errorMessage: willFailMessage,
+        failed: willFailMessage !== null || pushCrashError !== null,
+        errorMessage: pushCrashError ?? willFailMessage,
         statusMessage: willFailMessage ?? lastStatusMessage,
     };
     try {
@@ -1834,7 +1854,12 @@ if (webhookUrl) {
     }
 }
 
-if (willFailMessage !== null) {
+// pushCrashError and willFailMessage are mutually exclusive in practice (the former only ever
+// sets on the real `!seeding` walk, the latter only on a `seeding` run), but pushCrashError is
+// checked first on principle -- a charged-but-unsaved row is the more severe of the two.
+if (pushCrashError) {
+    await Actor.fail(pushCrashError);
+} else if (willFailMessage !== null) {
     // Message itself was built above, before the webhook block (see willFailMessage) -- this is
     // only the actual fail CALL, kept here so it still runs after RUN_SUMMARY/webhook are both
     // written. Actor.fail()'s message becomes the run's status message, so it was clamped under
