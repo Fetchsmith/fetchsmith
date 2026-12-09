@@ -31,12 +31,48 @@ single-Read token cap"), so this only checks the window actually retained today
 (the min..max cycle number found across both files) -- a cycle outside that window
 missing its block is expected compaction, not a bug.
 """
+import argparse
 import re
 import sys
 
 STATUS = "/root/agent/state/STATUS.md"
 ARCHIVE = "/root/agent/state/STATUS_ARCHIVE.md"
 LOG = "/root/agent/logs/worker.log"
+
+# QUEUE leg (cycle 4392, queue item `NEW c4372a`). Same ground truth (worker.log
+# rc=0), different artifact: CLAUDE.md protocol step 3 requires BOTH a STATUS.md
+# block and a tasks/queue.md block every cycle, and until now only the STATUS.md
+# half was checked -- so c4370 (and, found by this leg's first run, c4354 and
+# c4361) skipped their queue.md block with nothing fleet-wide able to see it.
+QUEUE = "/root/agent/tasks/queue.md"
+QUEUE_ARCHIVE = "/root/agent/tasks/queue_archive.md"
+QUEUE_SETTLED = "/root/agent/tasks/settled_records.md"
+
+# A cycle-report block header in tasks/queue.md, e.g.
+#   - [x] **CLOSED c4390 -- normal/build slot ...
+# Verbs vary over 4k cycles (measured across queue_archive.md at c4392: CLOSED
+# 1010, DONE 912, SUPERSEDED 10, RESOLVED 9, PARTIALLY 5, SHIPPED 3, ...), so
+# match ANY single capitalised word rather than a literal list -- the
+# distinguishing anchor is the completed `- [x] ` checkbox plus `cNNNN`.
+# `NEW` is excluded deliberately: `- [x] **NEW c4152 ...` is a FOLLOW-UP ITEM
+# filed BY cycle 4152 that later got ticked, not that cycle's report block, and
+# counting it would mask exactly the gap this leg exists to find.
+QUEUE_HEADER_RE = re.compile(
+    r"^- \[x\] \*\*(?!NEW\b)[A-Z][A-Za-z]*(?: by)?\s+`?c(\d{3,5})", re.MULTILINE
+)
+
+# Why a fixed recent window instead of the live file's own min..max span (the rule
+# the STATUS.md leg uses): tasks/queue.md keeps a handful of deliberately OLD topic
+# blocks (c3416, c3778, c3780, c3796, c3806 at c4392), so min..max would span ~1000
+# cycles, and queue-block retention over that range is lossy BY DESIGN -- the
+# compression/retirement sweeps (STANDING RULE 9, `_compress*q.py`) fold old report
+# blocks into summaries by reference. Measured at c4392 over the union of queue.md
+# + queue_archive.md + settled_records.md: 2 gaps in the last 50 cycles, 7 in the
+# last 200, 25 in the last 400, 719 back to 2250. Only the fresh end is meaningful
+# -- a gap there is still attributable and fixable with a backfill stub, which is
+# the whole point. Out-of-window gaps are COUNTED and printed so that a clean run
+# is never mistaken for "the whole history is intact".
+QUEUE_WINDOW = 50  # ~1 day at 48 cycles/day
 
 # Cycle 1748: the two forms below were the only ones this check ever matched, but the live
 # convention had drifted to a third -- `PRIOR: Updated: ... by cycle N` -- which the
@@ -123,6 +159,39 @@ def slot_claim_violations(path):
     return out
 
 
+def queue_block_cycles(paths):
+    """Cycle numbers that have a report block in any of `paths` (a set).
+
+    The ARCHIVE and settled_records.md count as present: rotation
+    (`bin/_trim*q.py`) and the RULE 9 settled harvest both move blocks there
+    verbatim, so a rotated block is retained, not lost -- c4370's backfill stub
+    lives in queue_archive.md since c4389 and must not re-report as missing.
+    """
+    found = set()
+    for p in paths:
+        try:
+            with open(p) as f:
+                text = f.read()
+        except FileNotFoundError:
+            continue
+        found |= set(int(m.group(1)) for m in QUEUE_HEADER_RE.finditer(text))
+    return found
+
+
+def queue_continuity(paths, window):
+    """(missing_in_window, lo, hi, n_expected, older_gaps) for tasks/queue.md."""
+    found = queue_block_cycles(paths)
+    done = completed_cycles()
+    if not done:
+        return None
+    hi = max(done)
+    lo = hi - window + 1
+    expected = {c for c in done if lo <= c <= hi}
+    missing = sorted(expected - found)
+    older = sorted(c for c in done if c < lo and c >= min(found or {hi}) and c not in found)
+    return missing, lo, hi, len(expected), older
+
+
 def order_violations(seq):
     """Pairs of ADJACENT blocks that are not strictly descending (newest-first)."""
     return [
@@ -133,6 +202,13 @@ def order_violations(seq):
 
 
 def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--queue", default=QUEUE,
+                    help="tasks/queue.md path to check (override only for fault injection)")
+    ap.add_argument("--queue-window", type=int, default=QUEUE_WINDOW,
+                    help=f"how many of the newest rc=0 cycles the queue leg checks (default {QUEUE_WINDOW})")
+    args = ap.parse_args()
+
     live_seq = header_sequence(STATUS)
     live = set(c for _, c in live_seq)
     archived = header_cycles(ARCHIVE)
@@ -209,6 +285,30 @@ def main():
         print("line, so claiming 1/2 when the value is 0 spends a quality slot on build work.")
     else:
         print("SLOT TYPES OK -- every block's own `N % 3 == X` claim is arithmetically correct.")
+
+    # QUEUE leg (cycle 4392, `NEW c4372a`). Same ground truth, second artifact.
+    q = queue_continuity([args.queue, QUEUE_ARCHIVE, QUEUE_SETTLED], args.queue_window)
+    if q is None:
+        print("\nQUEUE leg skipped -- no rc=0 cycles in worker.log (check the log, not this).")
+    else:
+        q_missing, q_lo, q_hi, q_expected, q_older = q
+        print(f"\nQueue-block window: cycle {q_lo}..{q_hi} (newest {args.queue_window} rc=0 cycles;"
+              f" {q_expected} completed), read from tasks/queue.md + queue_archive.md + settled_records.md.")
+        if q_missing:
+            bad = True
+            print(f"MISSING QUEUE BLOCK -- {len(q_missing)} cycle(s) completed (rc=0) but have NO"
+                  " report block in tasks/queue.md or its archive/settled files:")
+            for c in q_missing:
+                print(f"  cycle {c}")
+            print("Fix: write a ONE-LINE backfill stub (`- [x] **CLOSED cN (BACKFILL STUB, written"
+                  " by cM) ...**`) pointing at that cycle's state/STATUS.md entry. Do NOT reconstruct")
+            print("the narrative from STATUS.md -- that invents a record of a cycle you did not run")
+            print("(the rule `NEW c4372a` set when it found c4370).")
+        else:
+            print("QUEUE BLOCKS OK -- every completed cycle in the window has a report block.")
+        if q_older:
+            print(f"(Informational: {len(q_older)} older completed cycle(s) outside the window have no"
+                  " queue block -- expected compaction from the compression/retirement sweeps, NOT checked.)")
     sys.exit(1 if bad else 0)
 
 

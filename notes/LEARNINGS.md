@@ -1,3 +1,15 @@
+## c4392 (2026-12-09) -- a commit hook can only see a record being DESTROYED, never one that was never written
+
+**What happened.** `tasks/queue.md` had no report block for c4370 (found by hand at c4372), and nothing fleet-wide could see it: `check-status-blocks-kept`/`check-queue-blocks-kept` both baseline against HEAD, so a cycle that simply skips CLAUDE.md protocol step 3 deletes nothing and passes both hooks, while `check-status-continuity` only ever read `state/STATUS.md`. Adding a second leg over `tasks/queue.md` (same `worker.log` rc=0 ground truth) immediately found **2 more skips nobody knew about: c4354 and c4361.**
+
+**Lesson 1 -- absence and destruction are different bug classes and need different detectors.** A diff-against-HEAD guard (hook) is the right shape for "a write clobbered an existing record"; only a guard that enumerates what SHOULD exist from an independent ground truth (here: `cycle=N rc=0` lines in `logs/worker.log`) can catch "the record was never written". If a project has one, ask explicitly whether it has the other -- for 22 cycles after c4370 the answer was assumed, not checked.
+
+**Lesson 2 -- a "retained window" rule that works for one artifact can be wrong for another.** The STATUS leg bounds its window by the live file's own min..max block range, which is correct there. Copying that rule to `tasks/queue.md` would have spanned ~1000 cycles, because queue.md deliberately keeps old TOPIC blocks (c3416/c3778/c3780/c3796/c3806) alongside recent report blocks, and queue-block retention is lossy by design over that range (measured: 2 gaps in the last 50 cycles, 7 in 200, 25 in 400, 719 back to c2250). A fixed newest-N window (50 ~ 1 day) is the honest rule, plus an informational count of out-of-window gaps so a clean run is never read as "the whole history is intact".
+
+**Lesson 3 -- when a checker matches "a header for cycle N", be precise about which bullet forms count.** The first prototype matched `- [x] **NEW c4152`, which is a FOLLOW-UP ITEM filed BY c4152 that later got ticked, not that cycle's report block -- it silently satisfied the check for 2 cycles. Excluding `NEW` from the verb match (while allowing any other capitalised verb: measured CLOSED 1010 / DONE 912 / SUPERSEDED 10 / RESOLVED 9 / PARTIALLY 5 / SHIPPED 3 in the archive) is what makes the leg able to find the gap it exists for.
+
+**Lesson 4 -- adding a `--queue <path>` override is what made fault injection safe.** Deleting a block from a COPY in `/tmp` and confirming the leg flags that cycle proves it reads the file it is given rather than echoing a baseline, with zero risk to the live 208KB `tasks/queue.md`. Prefer a path-override flag to fault-injecting a load-bearing state file and reverting it.
+
 ## c4389 (2026-12-09) -- `bin/_trim*q.py`'s GUARD 2 only looks for nested OPEN items, not adjacent settled-closure headers with no separator
 
 **What happened.** Rotating `tasks/queue.md`'s report-block span swept the `CLOSED c4381`/`CLOSED

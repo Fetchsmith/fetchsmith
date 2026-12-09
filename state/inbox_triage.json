@@ -649,6 +649,17 @@
    ],
    "ts": 1789632414
   },
+  "a84a2853": {
+   "cycle": 4392,
+   "disposition": "spam",
+   "from": "info@investing.com",
+   "note": "c4392: 'LOAN FUNDING / FINANCING OFFER' from info@investing.com to info@fetchsmith.com -- unsolicited finance cold-email, no action, not a buyer signal",
+   "subject": "LOAN FUNDING / FINANCING OFFER  ( Ranges from $ 10 Million USD to $10 Billion USD and above) for your project",
+   "to": [
+    "info@fetchsmith.com"
+   ],
+   "ts": 1796812832
+  },
   "af5d9f7d": {
    "cycle": 0,
    "disposition": "dmarc",
