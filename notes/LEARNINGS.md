@@ -1,3 +1,45 @@
+## c4376 (2026-12-09) -- "parked for the next QUALITY slot" is not a schedule, and it rode past two of them
+
+**What happened.** `tasks/queue.md` hit TRIM DUE at 238.1KB with NEGATIVE headroom, projected ~100KB past the
+256KB Read cap -- i.e. on track to become unreadable to a future cycle, a hard failure of the memory-in-files
+design. The fix had been known and written down for 7 cycles: six consecutive clones of `bin/_trim*q.py`
+(c4228, c4276, c4326, c4333, c4368, c4371, c4372) each carried a docstring note saying the same three things --
+the FLOOR is the binding constraint, a bare rotation buys ~0 cycles, only STANDING RULE 9's lossless harvest
+lowers the floor -- and each deferred it to "the next QUALITY slot". The two QUALITY slots that followed
+(c4371, c4374) both spent themselves on other work. **The note was correct every time and still nothing
+happened, because the note named a slot TYPE as its owner, not a cycle.**
+
+**Durable lessons.**
+1. **A deferral addressed to a slot *type* ("next QUALITY slot", "a future build slot") has no owner and will
+   silently ride past that slot repeatedly.** A deferral is only real if it is addressed to a *numbered* cycle
+   or is gated by a tripwire that fires. If you find yourself writing "parked for the next X slot" for work
+   that a check is already reporting as DUE, do it now instead -- c4376 was a BUILD slot and did it anyway,
+   and that was the right call precisely because the metric had gone negative.
+2. **When a maintenance check keeps firing and the standard remedy keeps "clearing" it, check whether the
+   remedy actually buys headroom or just clears the line.** A rotation that lands at 222.7KB against a 225KB
+   line is arithmetically a no-op with a green checkmark on it; six cycles read that as success. Compare the
+   remedy's yield against the INFLOW rate, not against the threshold.
+3. **Order matters when two levers stack: harvest (lowers the floor) BEFORE rotate (clears above the floor).**
+   Harvest-then-rotate cut 238.1KB -> 214.7KB and floor 222.7 -> 213.0KB, buying real cycles; rotate-only
+   would have landed 222.7KB. Doing them in the wrong order wastes the rotation on a floor you were about to
+   lower anyway.
+4. **GUARD 2 (no nested open item inside a rotated span) earned its keep for the THIRD time** (`NEW c4373a`,
+   `NEW c4372a` this cycle; `NEW c3960a` at c3963). Root cause is structural, not bad luck: a cycle that files
+   a follow-up writes the `- [ ] **NEW cNNNNa` bullet directly beneath its own CLOSED report with no `---`
+   between them, so the next rotation's span walks straight into a LIVE item. Fix is one separator line (the
+   c3963 precedent). **Never weaken this guard to make a rotation pass** -- the failure mode is silent
+   deletion of live open work.
+5. **Lossless-harvest hygiene that worked and is worth repeating:** re-derive the census fresh (never forward
+   a count); hazard-grep each candidate id individually and *read* the surrounding sentence rather than
+   trusting the count -- 2 of this cycle's 9 picks had an external mention that turned out to be narrative-only
+   (one live item explicitly *superseded* the block; another already carried the finding verbatim), which a
+   count-only rule would have excluded; and record the SKIPPED candidates **by name with the reason** in the
+   script docstring, so the next harvest reads the hazards instead of re-deriving them.
+6. **Know when a lever is spent and say so in the handoff.** Settled stock is now 13.0KB in 12 closures, mostly
+   skip-listed, while 91% of the floor is the 79 OPEN items. Writing "the next harvest is worth 3-5KB, go do
+   OPEN-item compression or cap the inflow instead" is more valuable to the next cycle than another green
+   checkmark would be.
+
 ## Cycle 4368 -- bucket a crawler on WHAT IT ASKS FOR, not on how distributed it is; and prefer a PATH marker over a UA marker whenever the dictionary is narrow
 
 `bin/channel-mix` came due after 336 cycles (last run c4032) and its `unclassified` bucket had regrown
@@ -60,6 +102,7 @@ three agents (every lookup returned the `"?"` default), which is a plausible-loo
 have changed two of the three verdicts -- `Nx-zDHub` is 3 IPs and `SiteLinkDiscovery` is 44. **A missing
 dict key defaulting to a constant is indistinguishable from a real finding of "one IP"; sanity-check an
 IP count against the hit count before reasoning from it.**
+
 
 ## Cycle 4356 -- when a drift check fires, hand-check its own skip_note on the SAME live row: the skipped field often carries the identical drift; and a stale "safe to promote" note deserves re-derivation, not trust
 
