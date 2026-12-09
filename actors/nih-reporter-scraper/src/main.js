@@ -1255,13 +1255,30 @@ async function saveWatchRecord(status) {
 let pushed = 0;
 const seen = new Set(); // appl_id, so chunked queries can never double-charge for one project
 const isPPE = Actor.getChargingManager().getPricingInfo().isPayPerEvent;
+// No outer try/catch wraps this walk at all, so a throw from Actor.pushData() (e.g. a dataset API
+// timeout, the c4348 shape measured live on google-news-scraper) would otherwise propagate
+// uncaught and crash the process before RUN_SUMMARY ever gets written -- losing the charged-but-
+// undelivered row unseen. Apify exposes no in-run way to reverse a settled charge, so the only fix
+// is to catch the throw here and stop cleanly, same shape already shipped fleet-wide (federal-
+// register-scraper/grants-gov-scraper/etc.). Only guards the PPE branch: the non-PPE branch below
+// never charges, so a crash there is not the charged-but-lost-row risk this item targets.
+let pushCrashError = null;
 
 async function pushResults(items) {
     for (const item of items) {
         if (isPPE) {
             const r = await Actor.charge({ eventName: 'result', count: 1 });
             if (r.chargedCount === 0) { markIncomplete('charge-limit'); return false; }
-            await Actor.pushData(item); pushed += 1;
+            try {
+                await Actor.pushData(item); pushed += 1;
+            } catch (err) {
+                pushCrashError = `This run was charged for 1 result that then failed to save to the dataset `
+                    + `(${err.message}). Apify settles a charge the instant it is made with no in-run way to `
+                    + `reverse it, so this charge cannot be undone here -- if it needs reviewing, contact Apify `
+                    + `support from this Actor's page in Apify Console. Stopping the run now rather than risk `
+                    + `this happening again unseen.`;
+                return false;
+            }
             // Only a row the buyer was actually charged for counts as delivered: anything left
             // behind by maxResults or the charge limit stays "new" and comes back next run.
             if (watchMode && item.applId != null) {
@@ -1669,6 +1686,20 @@ if (rootTotal === null) {
     await walkChunk(rootCriteria, rootTotal);
 }
 
+// Deliberately bypasses markIncomplete()'s first-write-wins guard rather than calling it: a push
+// crash can arrive AFTER an earlier same-walk cause already set incompleteReason (e.g. the chunk
+// loop's own 'not-reached', fired because the crash itself made walkChunk() return false and
+// break the loop early) -- measured live via fault injection, where the guard silently kept
+// 'not-reached' and buried the charge-loss detail. A charged-but-lost row outranks every other
+// cause this run could report, however it was discovered, so this one overwrites unconditionally.
+// (pushCrashError only ever sets on the real `!seeding` walk, so it can never collide with the
+// seedFailure path computed just below.)
+if (pushCrashError) {
+    complete = false;
+    incompleteReason = 'upstream-error';
+    incompleteDetail = pushCrashError;
+}
+
 // A SEED walk that NIH RePORTER genuinely failed to answer in full (a page fetch, a count query,
 // or a page coming back empty well short of NIH's own declared total) is not a smaller baseline,
 // it is a WRONG one: every project past the failure point would read as "new" (and charged) on the
@@ -1895,8 +1926,8 @@ if (webhookUrl) {
         watchSeeding: watchMode ? seeding : null,
         // Run outcome fields (c3928 shape): the run's actual exit status, mirroring the
         // Apify-console-visible statusMessage so webhook-only consumers see it too.
-        failed: willFailMessage !== null,
-        errorMessage: willFailMessage !== null ? seedFailure : null,
+        failed: willFailMessage !== null || pushCrashError !== null,
+        errorMessage: pushCrashError ?? (willFailMessage !== null ? seedFailure : null),
         statusMessage: lastStatusMessage,
         // The same object as the RUN_SUMMARY key-value record, for subscribers who would rather
         // not make a second call to read it.
@@ -1920,6 +1951,9 @@ if (webhookUrl) {
     }
 }
 
-if (willFailMessage !== null) await Actor.fail(willFailMessage);
-
-await Actor.exit();
+// pushCrashError and willFailMessage are mutually exclusive in practice (the former only ever
+// sets on the real `!seeding` walk, the latter only on a `seeding` run), but pushCrashError is
+// checked first on principle -- a charged-but-lost row is the more severe outcome of the two.
+if (pushCrashError) await Actor.fail(pushCrashError);
+else if (willFailMessage !== null) await Actor.fail(willFailMessage);
+else await Actor.exit();
