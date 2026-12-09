@@ -417,12 +417,29 @@ function timeBudgetOk() {
 }
 
 let pushed = 0;
+// A throw from Actor.pushData() right after a successful Actor.charge() is the fleet-wide c4348
+// shape (`NEW c4394a`): with no local try/catch here, the throw would propagate up into the
+// per-store `catch (e)` around the walk below, which files it into `erroredStores` with a reason
+// like "may not be Shopify, or products.json is disabled" -- a false claim about a charged-and-lost
+// row that was actually our own save failure, not anything wrong with the store. Catching it here
+// instead stops the run cleanly (same `return false` shape as the PPE-budget-exhausted branch
+// above it) and records the real cause where every cascade downstream can read it.
+let pushCrashError = null;
 const isPPE = Actor.getChargingManager().getPricingInfo().isPayPerEvent;
 async function pushResult(item) {
   if (isPPE) {
     const r = await Actor.charge({ eventName: 'result', count: 1 });
     if (r.chargedCount === 0) return false; // user's budget exhausted: never push unpaid items
-    await Actor.pushData(item); pushed += 1;
+    try {
+      await Actor.pushData(item); pushed += 1;
+    } catch (err) {
+      pushCrashError = `This run was charged for 1 result that then failed to save `
+        + `(${err.message}). Apify settles a charge the instant it is made with no in-run way `
+        + `to reverse it, so this charge cannot be undone here -- if it needs reviewing, `
+        + `contact Apify support from this Actor's page in Apify Console. Stopping the run now `
+        + `rather than risk this happening again unseen.`;
+      return false;
+    }
     return !r.eventChargeLimitReached && pushed < maxResults;
   }
   await Actor.pushData(item); pushed += 1; // non-PPE run (e.g. developer test): no charging
@@ -1115,7 +1132,14 @@ for (const raw of storeUrls) {
               // route, not `.json` — so even a single-product URL (which already has `.json`) still
               // needs the enrichment step's own fetch to pick those up.
               if (detailLevel === 'full') await enrichWithDetail(item, ep.origin, p.handle);
-              keepGoing = await pushResult(item); got++;
+              // `got` must only count a row that actually landed -- `pushResult()` also returns
+              // `false` without pushing anything on a PPE-budget exhaustion or a push crash (see
+              // `pushCrashError` above), and counting those as "delivered" would overstate this
+              // store's own `delivered`/`got` fields (caught live by FOURTH-TRAP-style fault
+              // injection: a crash on item 3 reported `delivered: 3`, not the true 2).
+              const pushedBefore = pushed;
+              keepGoing = await pushResult(item);
+              if (pushed > pushedBefore) got++;
             }
           }
         }
@@ -1160,7 +1184,10 @@ for (const raw of storeUrls) {
           if (!verdict) continue; // watch mode: recorded in the baseline, never pushed, never charged
           Object.assign(item, verdict);
           if (detailLevel === 'full') await enrichWithDetail(item, ep.origin, p.handle);
-          keepGoing = await pushResult(item); got++;
+          // See the single-product branch above for why `got` only counts on an actual push.
+          const pushedBefore = pushed;
+          keepGoing = await pushResult(item);
+          if (pushed > pushedBefore) got++;
           if (!keepGoing) break;
         }
         if (!keepGoing) break; // maxResults / PPE budget stopped us mid-page: the sweep is NOT complete
@@ -1171,7 +1198,18 @@ for (const raw of storeUrls) {
       }
       if (watchMode && seenBeforeFilter >= perStore) log.warning(`${ep.origin}: stopped after scanning ${seenBeforeFilter} products (maxProductsPerStore = ${perStore}). In watch mode that cap limits how deep the diff looks — raise it to cover the whole catalog, or changes to products further down the feed will be missed.`);
     }
-    if (seenBeforeFilter === 0) {
+    if (pushCrashError) {
+      // Checked before every other outcome: `got` stayed 0 (or short of `seenBeforeFilter`) not
+      // because the store is empty/filtered/duplicate-only, but because a charged row just failed
+      // to save -- reusing any of the branches below would be a false claim about this store (see
+      // pushResult() above). `erroredStoreReasons` already carries the real cause, so the aggregate
+      // "fetching products failed for: ..." message downstream reads it instead of the generic
+      // "may not be Shopify" fallback.
+      erroredStores.push(ep.origin);
+      outcome = 'error';
+      outcomeReason = pushCrashError;
+      erroredStoreReasons.set(ep.origin, pushCrashError);
+    } else if (seenBeforeFilter === 0) {
       emptyStores.push(ep.origin);
       outcome = 'empty';
       outcomeReason = 'Shopify returned zero products (empty store/collection, or products.json is disabled)';
@@ -1339,7 +1377,15 @@ if (duplicateProducts) {
 }
 log.info(`Done. Pushed ${pushed} products.`);
 const timeBudgetNote = timeBudgetExceeded ? ' Stopped early: approaching the run time limit — reduce storeUrls / maxProductsPerStore to get a complete run.' : '';
-if (watchMode && pushed === 0 && !erroredStores.length && !badUrls.length && !robotsBlockedStores.length && !timeBudgetExceeded) {
+// Checked before every cascade below, including the ones gated on `pushed === 0`: a crash during
+// the DELISTED pass (below, after the per-store loop) can set `pushCrashError` without ever
+// touching `erroredStores`/`pushed`, since that pass runs after every store's own outcome is
+// already recorded -- so none of the zero-row branches below can be trusted to exclude it on
+// their own. Skipping the normal cascade here avoids a false "no changes"/"empty"/"filtered out"
+// claim on a run that actually lost a charged row.
+if (pushCrashError) {
+  await Actor.setStatusMessage(clampStatusMessage(`Pushed ${pushed} product(s). ${pushCrashError}`));
+} else if (watchMode && pushed === 0 && !erroredStores.length && !badUrls.length && !robotsBlockedStores.length && !timeBudgetExceeded) {
   await Actor.setStatusMessage(clampStatusMessage(watchSeededThisRun
     ? `Baseline run for watch "${watchLabel}": recorded ${watchSeededThisRun} products, returned 0, charged 0. Re-run under the same label to get only what changed.`
     : `Watch "${watchLabel}": no changes since the last run (${watchUnchanged} products unchanged, 0 charged).`));
@@ -1381,7 +1427,11 @@ if (watchMode && pushed === 0 && !erroredStores.length && !badUrls.length && !ro
 // RUN_SUMMARY Actors in the fleet instead of having to know this one reports per URL. Derived
 // only from the per-source records below plus the time budget -- no new claim. A run is complete
 // only if every requested URL's feed was read to the end AND the run did not stop on the clock.
-const runComplete = sourceOutcomes.length ? (sourceOutcomes.every((s) => s.complete === true) && !timeBudgetExceeded) : null;
+// `pushCrashError === null` on top of the per-source check: a crash during the DELISTED pass
+// (below, after this loop) never touches `sourceOutcomes` at all, since every source's own
+// outcome is already finalised by then -- without this, that case would read `complete: true`
+// despite a charged row having been lost.
+const runComplete = sourceOutcomes.length ? (sourceOutcomes.every((s) => s.complete === true) && !timeBudgetExceeded && pushCrashError === null) : null;
 // First-cause-wins: the FIRST URL that fell short, not the last. `duplicate` is the one status
 // that is not a shortfall -- those products were already delivered by an earlier URL in this run.
 const STATUS_REASON = {
@@ -1418,9 +1468,13 @@ const runSummary = {
   timeBudgetExceeded,
   complete: runComplete,
   sourcesIncomplete: shortSources,
-  incompleteReason: runComplete !== false ? null
+  // Checked ahead of the per-source `firstShort` derivation, which cannot be trusted for this
+  // cause: a delisted-pass crash leaves every `sourceOutcomes` entry `complete: true` (see
+  // `runComplete` above), which would otherwise fall through to the `'time-budget'` fallback below
+  // -- a flatly false cause for a run that never approached its time limit.
+  incompleteReason: pushCrashError ? 'upstream-error' : runComplete !== false ? null
     : (firstShort ? (STATUS_REASON[firstShort.status] ?? shortReason(firstShort)) : 'time-budget'),
-  incompleteDetail: runComplete !== false ? null
+  incompleteDetail: pushCrashError ? pushCrashError : runComplete !== false ? null
     : (firstShort
       // `delivered` alone understates how far the feed was actually read whenever a filter is
       // active (c4284: delivered 10 of 500 scanned read as "read to 10 product(s)", which looks
@@ -1445,13 +1499,12 @@ await Actor.setValue('RUN_SUMMARY', runSummary);
 
 // Fires after every row is already pushed and charged, so a slow or failing webhook can never
 // affect the result set or the bill — best-effort only, one attempt, short timeout, failures are
-// a warning not a thrown error. A run that ends in Actor.fail() sends nothing, so this answers
-// "what did this run find", not "did it run". Unlike most of the fleet (c3928 shape), `failed` is
-// NOT hoisted here: this Actor's only two Actor.fail() sites (missing storeUrls, watch-lock
-// contention) both fire during input/lock setup, before this point in the file is ever reached —
-// there is no code path that reaches the webhook block and then still ends FAILED. So `failed` is
-// structurally always `false` and `errorMessage` always `null` on every POST this Actor ever
-// sends; documented in the README/schema rather than left for a consumer to discover.
+// a warning not a thrown error. This Actor's other two Actor.fail() sites (missing storeUrls,
+// watch-lock contention) both fire during input/lock setup, before this point in the file is ever
+// reached, so they can never show up here. The push-crash Actor.fail() below the webhook block CAN
+// -- it is deferred past this POST on purpose (same h287/h289 shape as the rest of the fleet: a run
+// that fails before the webhook fires would send nothing at all, the one case a consumer most needs
+// to hear about) -- so `failed`/`errorMessage` key off `pushCrashError`, not a hardcoded false/null.
 if (webhookUrl) {
   const env = Actor.getEnv();
   const payload = {
@@ -1475,9 +1528,10 @@ if (webhookUrl) {
     watchSeeding: watchMode ? watchSeededThisRun > 0 : null,
     watchChangeCounts: watchMode ? watchCounts : null,
     watchUnchanged: watchMode ? watchUnchanged : null,
-    // c3928 fleet shape (see the comment above: always false/null on this Actor, see README).
-    failed: false,
-    errorMessage: null,
+    // c3928 fleet shape (see the comment above): the only cause that can reach this block and
+    // still end the run FAILED.
+    failed: pushCrashError !== null,
+    errorMessage: pushCrashError,
     // Verbatim clamped text of the status the Console shows for this run; `null` on a clean run
     // with nothing to report (no status-message branch above fires on that path either).
     statusMessage: lastStatusMessage,
@@ -1499,5 +1553,10 @@ if (webhookUrl) {
     log.warning(`webhookUrl POST failed (${err.message}); run result is unaffected.`);
   }
 }
+
+// Deferred to the very last statement on purpose (h287/h289): failing any earlier would skip the
+// RUN_SUMMARY write and the webhook above, the only two places a consumer can learn that a
+// settled charge lost its row.
+if (pushCrashError) await Actor.fail(clampStatusMessage(pushCrashError));
 
 await Actor.exit();
