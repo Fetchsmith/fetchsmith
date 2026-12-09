@@ -178,6 +178,11 @@ if (!queries.length) queries.push(''); // empty query = browse by tag/date (e.g.
 const cm = Actor.getChargingManager();
 const isPPE = cm.getPricingInfo().isPayPerEvent;
 let pushed = 0;
+// Apify settles a PPE charge the instant it is made, with no in-run way to reverse it. Without a
+// local try/catch, a pushData() throw right after Actor.charge() would kill the process before
+// RUN_SUMMARY, the status message, the webhook, and Actor.exit() ever ran -- an already-charged
+// row lost completely unseen (the c4348 shape, fixed fleet-wide on the rest of this roster).
+let pushCrashError = null;
 // Hits read off Algolia this run (including ones watch mode drops before charging) -- the
 // webhook's "how much did we look at" number, distinct from `pushed` ("how much did you pay for").
 let scanned = 0;
@@ -463,7 +468,16 @@ async function pushResult(item, watchId) {
     // Not charged => not delivered => snapshot deliberately NOT advanced, so the milestone is
     // still pending and fires on the next run instead of being silently consumed by a charge cap.
     if (r.chargedCount === 0) return false;
-    await Actor.pushData(item); pushed += 1;
+    try {
+      await Actor.pushData(item); pushed += 1;
+    } catch (err) {
+      pushCrashError = 'This run was charged for 1 result that then failed to save '
+        + `(${err.message}). Apify settles a charge the instant it is made with no in-run way `
+        + 'to reverse it, so this charge cannot be undone here -- if it needs reviewing, '
+        + "contact Apify support from this Actor's page in Apify Console. Stopping the run now "
+        + 'rather than risk this happening again unseen.';
+      return false;
+    }
     if (watchMode && wid != null) watchSeen.set(wid, snapshotOf(item));
     if (change) watchChangedCount += 1;
     return !r.eventChargeLimitReached && pushed < maxResults;
@@ -1068,7 +1082,11 @@ for (const query of queries) {
     // `complete` is deliberately NOT folded into `status`: a query can be `ok` and truncated at
     // the same time, which is the exact case this record exists to expose (cycle 642 lesson).
     const declared = querySummary.declaredMatches;
-    if (querySummary.hitPaginationCeiling) querySummary.incompleteReason = 'algolia-pagination-ceiling';
+    // pushCrashError checked first and unconditionally: a push crash also clears `keepGoing`, so
+    // without this the `!keepGoing` branch below would misreport this query as stopped by
+    // max-results/charge-limit when it actually stopped because an already-charged row was lost.
+    if (pushCrashError) querySummary.incompleteReason = 'upstream-error';
+    else if (querySummary.hitPaginationCeiling) querySummary.incompleteReason = 'algolia-pagination-ceiling';
     else if (uniqueFetched >= queryCap && (declared == null || declared > uniqueFetched)) querySummary.incompleteReason = watchMode ? 'seed-cap' : 'max-items-per-query';
     else if (timeBudgetExceeded) querySummary.incompleteReason = 'time-budget';
     else if (!keepGoing) querySummary.incompleteReason = pushed >= maxResults ? 'max-results' : 'charge-limit';
@@ -1192,13 +1210,17 @@ for (const s of truncatedSummaries) {
 if (notReachedSummaries.length || notReachedUsers.length) {
   log.warning(
     `The run stopped before ${notReachedSummaries.length} query/queries${notReachedUsers.length ? ` and ${notReachedUsers.length} username(s)` : ''} `
-    + `were searched at all (${timeBudgetExceeded ? 'approaching the run timeout' : pushed >= maxResults ? `maxResults ${maxResults} reached` : 'charge limit reached'}): `
+    // pushCrashError checked first: a push crash also clears `keepGoing`, so without this the
+    // message would misreport the stop as maxResults/charge-limit instead of the lost charge.
+    + `were searched at all (${pushCrashError ? 'an upstream error' : timeBudgetExceeded ? 'approaching the run timeout' : pushed >= maxResults ? `maxResults ${maxResults} reached` : 'charge limit reached'}): `
     + `${[...notReachedSummaries.map((s) => `"${s.query ?? '<empty>'}"`), ...notReachedUsers].join(', ')}. `
-    + (timeBudgetExceeded
-      ? 'Narrow the input (fewer queries, lower maxItemsPerQuery, or enrichGithubLinks:false) so the run finishes within the platform timeout, or run them separately.'
-      : maxResultsAtCeiling
-        ? 'maxResults is already at this Actor\'s maximum of 5000, so raising it is not an option; raise the charge limit to cover them, or run them separately.'
-        : 'Raise maxResults (or the charge limit) to cover them, or run them separately.'),
+    + (pushCrashError
+      ? 'See the error above for details; re-run once resolved.'
+      : timeBudgetExceeded
+        ? 'Narrow the input (fewer queries, lower maxItemsPerQuery, or enrichGithubLinks:false) so the run finishes within the platform timeout, or run them separately.'
+        : maxResultsAtCeiling
+          ? 'maxResults is already at this Actor\'s maximum of 5000, so raising it is not an option; raise the charge limit to cover them, or run them separately.'
+          : 'Raise maxResults (or the charge limit) to cover them, or run them separately.'),
   );
 }
 
@@ -1214,7 +1236,10 @@ await Actor.setValue('RUN_SUMMARY', {
   autoSplitLargeQueries,
   maxSplitWindows: autoSplitLargeQueries ? maxSplitWindows : null,
   windowsSearched: summaries.reduce((n, s) => n + s.windowsSearched, 0),
-  complete: truncatedSummaries.length === 0 && notReachedSummaries.length === 0 && notReachedUsers.length === 0,
+  // pushCrashError folded in: a crash on the LAST username (notReachedUsers stays empty) or on a
+  // query whose own incompleteReason the cascade above already marks 'upstream-error' would
+  // otherwise leave this field wrongly true.
+  complete: truncatedSummaries.length === 0 && notReachedSummaries.length === 0 && notReachedUsers.length === 0 && pushCrashError === null,
   timeBudgetExceeded,
   queries: summaries,
   queriesIncomplete: truncatedSummaries.length,
@@ -1236,7 +1261,13 @@ await Actor.setValue('RUN_SUMMARY', {
 // Captured here (not re-derived at the webhook block below) so the payload's `statusMessage`
 // is provably the same string the Console shows, not a second, possibly-drifted computation.
 let lastStatusMessage = null;
-if (pushed === 0 && watchMode && !seeding) {
+// Checked first and unconditionally: with a charged row lost, `pushed === 0` is not evidence of
+// "nothing matched" or "nothing new" -- it would otherwise fall into one of the branches below and
+// falsely claim the buyer was "charged for nothing" on a run that charged for exactly one lost row.
+if (pushCrashError) {
+  lastStatusMessage = clampStatusMessage(pushCrashError);
+  await Actor.setStatusMessage(lastStatusMessage);
+} else if (pushed === 0 && watchMode && !seeding) {
   lastStatusMessage = clampStatusMessage(`Nothing new for watch label "${echoCap(watchLabel, 60)}" since its last run -- every matching item had already been delivered. That is the expected result most of the time; you were charged for nothing.`);
   await Actor.setStatusMessage(lastStatusMessage);
 } else if (pushed === 0 && seeding) {
@@ -1364,16 +1395,20 @@ if (webhookUrl) {
     watchDeadCommentRungs: watchMode && watchChanges && deadCommentRungs.length ? deadCommentRungs : null,
     baselineTruncated: watchMode ? baselineTruncated : null,
     baselineTruncatedTotal: watchMode ? baselineTruncatedTotal : null,
-    complete: truncatedSummaries.length === 0 && notReachedSummaries.length === 0 && notReachedUsers.length === 0,
+    // pushCrashError folded in: a crash on the LAST username (notReachedUsers stays empty) or on a
+    // query whose own incompleteReason the cascade above already marks 'upstream-error' would
+    // otherwise leave this field wrongly true.
+    complete: truncatedSummaries.length === 0 && notReachedSummaries.length === 0 && notReachedUsers.length === 0 && pushCrashError === null,
     queries: summaries,
     queriesIncomplete: truncatedSummaries.length,
     queriesNotReached: notReachedSummaries.length,
-    // A FAILED run (watch seed failure) still reaches this POST -- the fail-message build is
-    // hoisted above this block specifically so these three fields are never structurally
-    // false/null on a run that is about to end FAILED. `statusMessage` prefers the fail
-    // message because Actor.fail() overwrites whatever setStatusMessage last wrote.
-    failed: willFailMessage !== null,
-    errorMessage: willFailMessage,
+    // A FAILED run (watch seed failure, or a charge-then-push crash) still reaches this POST --
+    // the fail-message build is hoisted above this block specifically so these three fields are
+    // never structurally false/null on a run that is about to end FAILED. `statusMessage` prefers
+    // the fail message because Actor.fail() overwrites whatever setStatusMessage last wrote
+    // (pushCrashError's text is already captured in lastStatusMessage via the branch above).
+    failed: willFailMessage !== null || pushCrashError !== null,
+    errorMessage: pushCrashError ?? willFailMessage,
     statusMessage: willFailMessage ?? lastStatusMessage,
   };
   try {
@@ -1394,10 +1429,15 @@ if (webhookUrl) {
   }
 }
 
-if (willFailMessage !== null) {
-  // Message itself was built above, before the webhook block (see willFailMessage) -- this is
+// Mutually exclusive by construction: seeding never calls pushResult()'s real-push branch (it
+// records straight into watchSeen and returns before Actor.charge/pushData), so pushCrashError
+// and the watch-seed willFailMessage can never both be set.
+if (pushCrashError) {
+  // Message itself was built above, before the webhook block (see lastStatusMessage) -- this is
   // only the actual fail CALL, kept here so it still runs after RUN_SUMMARY/webhook are both
   // written.
+  await Actor.fail(clampStatusMessage(pushCrashError));
+} else if (willFailMessage !== null) {
   await Actor.fail(willFailMessage);
 }
 
