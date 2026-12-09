@@ -321,10 +321,24 @@ FILE_OVERRIDES = {
 # three share a connector word with any existing branch. Added all three as alternatives in
 # the same optional connector group. Verified fleet-wide: +8 matches (2 more than hand-found,
 # both `named here at Nu` on google-news-scraper), 0 lost.
+# cycle 4372 (check-claim-coverage sweep, failure #9): the drift-restatement shape
+# "`x` now shows N users (noise-level drift from the M read earlier today)" on
+# apple-podcasts-scraper. The existing `(?:now\s+|sits\s+)?at` branch covers "now at N
+# users" but NOT "now shows" -- "shows" is a verb no branch listed, so the claim was
+# present, live, dated, and completely unseen (0 stale printed). Confirmed by direct
+# regex probe before fixing: "now shows", bare "shows", "now reads" and "currently
+# shows" all MISS while "now at" MATCHes. Added `(?:now\s+|currently\s+)?(?:shows|reads)`
+# as one more alternative in the same optional connector group. Deliberately did NOT add
+# past-tense verbs (was/sat/climbed to/rose to) even though check-claim-coverage also
+# flags `thequietstack` "named above in the 2026-10-30 sweep at 4 users": that shape is a
+# HISTORICAL back-reference whose number is correct as history (the live count, 47, is
+# stated in the same sentence), so matching it would manufacture a false STALE. Only
+# present-tense "this is the count right now" phrasings belong in USERS.
+# Verified fleet-wide: +1 match (746 -> 747), 0 lost.
 USERS = re.compile(
     r"`([a-z][a-z0-9_.-]{2,})(/[A-Za-z0-9_.-]+)?`\*{0,2}(?:'s)?,?\s*"
     r"(?:"
-    r"(?:(?:now\s+|sits\s+)?at|with|has|still|named\s+(?:above|here)\s+(?:as|at)|grew\s+to|which\s+had\s+been)?\s*\(?\s*(?:now\s+|still\s+)?(?:\"[^\"]{0,100}\"\s*,\s*)?"
+    r"(?:(?:now\s+|sits\s+)?at|(?:now\s+|currently\s+)?(?:shows|reads)|with|has|still|named\s+(?:above|here)\s+(?:as|at)|grew\s+to|which\s+had\s+been)?\s*\(?\s*(?:now\s+|still\s+)?(?:\"[^\"]{0,100}\"\s*,\s*)?"
     r"|"
     r"—\s*[a-z][a-z \-]{0,24}?\bat\s+"
     r"|"
