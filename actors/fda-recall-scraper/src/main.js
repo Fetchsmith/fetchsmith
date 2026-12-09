@@ -1216,12 +1216,31 @@ function normalizePressRelease(item) {
 
 let pushed = 0;
 let chargeLimitHit = false;
+// The charge settles BEFORE the row is saved, so a throw from `Actor.pushData` leaves the buyer
+// paying for a row they never receive (the c4348 shape, confirmed to recur in production and
+// already fixed fleet-wide on federal-register-scraper/grants-gov-scraper/clinicaltrials-scraper/
+// court-records-scraper/etc.). With no local try/catch here and no outer one anywhere around the
+// top-level round-robin walk below, the throw would kill the process before RUN_SUMMARY, the
+// status message, the webhook or Actor.exit() ever ran -- an already-charged row lost completely
+// unseen, and Apify exposes no in-run way to reverse a settled charge. The fix is to catch it,
+// stop the walk cleanly (the same `return false` shape as the charge-limit branch above), and
+// record it where a pipeline can read it (see the run-level override in RUN_SUMMARY below).
+let pushCrashError = null;
 const isPPE = Actor.getChargingManager().getPricingInfo().isPayPerEvent;
 async function pushResult(item) {
     if (isPPE) {
         const r = await Actor.charge({ eventName: 'result', count: 1 });
         if (r.chargedCount === 0) { chargeLimitHit = true; return false; }
-        await Actor.pushData(item); pushed += 1;
+        try {
+            await Actor.pushData(item); pushed += 1;
+        } catch (err) {
+            pushCrashError = 'This run was charged for 1 result that then failed to save '
+                + `(${err.message}). Apify settles a charge the instant it is made with no in-run way `
+                + 'to reverse it, so this charge cannot be undone here -- if it needs reviewing, '
+                + "contact Apify support from this Actor's page in Apify Console. Stopping the run now "
+                + 'rather than risk this happening again unseen.';
+            return false;
+        }
         if (r.eventChargeLimitReached) chargeLimitHit = true;
         return !r.eventChargeLimitReached && pushed < maxResults;
     }
@@ -1419,7 +1438,12 @@ if (watchMode && seeding) {
 
     // An early stop leaves every product type short of its declared match set, and
     // until now it was recorded nowhere at all -- the run just said "Done. Pushed N".
-    if (!keepGoing || pushed >= maxResults) {
+    // `pushCrashError === null`: a push crash also clears `keepGoing`, and without this guard every
+    // product type was labelled `max-results` with the detail "Stopped at maxResults=12" on a run
+    // that actually stopped at 2 rows -- the same false-claim family as the zero-row messages below.
+    // Skipping this block lets those types fall through to the `not-reached` loop underneath, which
+    // is the truthful per-type statement (their windows were genuinely not exhausted).
+    if (pushCrashError === null && (!keepGoing || pushed >= maxResults)) {
         const reason = chargeLimitHit ? 'charge-limit' : 'max-results';
         const detail = chargeLimitHit
             ? 'Stopped by the run\'s maximum-cost limit before the match set was exhausted; raise it to get the rest.'
@@ -1530,7 +1554,12 @@ let zeroRowMessage = null;
 // Reserved out of the clamp at the setStatusMessage call site below, never concatenated into
 // `zeroRowMessage` itself -- see the clampStatusMessage comment above for the measured case.
 let zeroRowSuffix = '';
-if (pushed === 0 && watchMode && !seeding) {
+// `pushCrashError === null` on all three arms: with a charged row lost, `pushed === 0` is not an
+// empty result set, and every branch below would state as fact that nothing matched / nothing is
+// new -- a flatly false claim to the buyer who was just billed for a row. The status-message chain
+// below already prefers the INCOMPLETE branch, but these `log.warning` calls fire regardless, so
+// the guard has to be here rather than only at the setStatusMessage call site.
+if (pushCrashError === null && pushed === 0 && watchMode && !seeding) {
     // `watchLabel` has no schema maxLength, so the status-message copy is echo-capped while the
     // log line below keeps the full label (the full value is what actually keys the watch record).
     const nothingNew = (label) => `Nothing new for watch label "${label}" since its last run -- all ${skippedSeen} matching recall(s) `
@@ -1544,7 +1573,7 @@ if (pushed === 0 && watchMode && !seeding) {
         : '';
     zeroRowMessage = nothingNew(echoCap(watchLabel, 60));
     log.warning(nothingNew(watchLabel) + zeroRowSuffix);
-} else if (pushed === 0 && !seeding && lookupMode) {
+} else if (pushCrashError === null && pushed === 0 && !seeding && lookupMode) {
     // The causes below this branch are all about OTHER filters narrowing the result -- moot here,
     // since buildSearch() now skips every one of them in lookupMode (recallNumber/eventId is an
     // exact-identity lookup, not a narrowing filter). A miss means the value itself, or the
@@ -1560,7 +1589,7 @@ if (pushed === 0 && watchMode && !seeding) {
         + 'unique across food/drug/device, so set productTypes to all three (or leave it empty) if unsure which one.';
     zeroRowMessage = noLookupMatch(recallNumber && echoCap(recallNumber, 40), eventId && echoCap(eventId, 40));
     log.warning(noLookupMatch(recallNumber, eventId));
-} else if (pushed === 0 && !seeding) {
+} else if (pushCrashError === null && pushed === 0 && !seeding) {
     // When a drug-name filter is set it LEADS, instead of trailing as cause (5) (cycle 2888).
     // The generic list only said those filters "only ever match drug recalls", which diagnoses
     // nothing for the buyer most likely to hit this: someone who already selected
@@ -1650,7 +1679,18 @@ const feedIncomplete = runPressReleases && pressReleaseFetchFailed
                 + `${maxResultsAtCeiling ? 'maxResults is already at this Actor\'s maximum of 50000, so narrow' : 'Raise maxResults or narrow'} the enforcement filters to reach the fresher press-release source.`,
         }
         : null);
-const firstIncomplete = typeIncomplete ?? feedIncomplete;
+// A settled charge whose row was lost is a RUN-level fault, not a product-type one, and it is the
+// most severe thing this run can report -- so it overrides the per-type/feed causes rather than
+// routing through `markIncomplete()`, whose first-cause-wins guard is per product type and already
+// fires DURING the walk (`search-request-failed` from refill(), then `max-results`/`charge-limit`/
+// `not-reached` right after it). A plain post-walk markIncomplete() call would therefore have been
+// a silent no-op on exactly the types that matter. The per-type records are left untouched and stay
+// truthful (a type whose windows were not exhausted still reads `not-reached`); only the headline
+// cause is replaced, so nothing is lost.
+const pushCrashIncomplete = pushCrashError
+    ? { incompleteReason: 'upstream-error', incompleteDetail: pushCrashError }
+    : null;
+const firstIncomplete = pushCrashIncomplete ?? typeIncomplete ?? feedIncomplete;
 const runSummary = {
     finishedAt: new Date().toISOString(),
     mode: seeding ? 'watch-seed' : (watchMode ? 'watch-incremental' : 'search'),
@@ -1692,6 +1732,9 @@ await Actor.setValue('RUN_SUMMARY', runSummary);
 
 if (firstIncomplete) {
     const short = [
+        // First, and listed even though it has no productTypes entry of its own: without it a
+        // push-crash run with every type still reading `complete:true` would render "INCOMPLETE ():".
+        ...(pushCrashIncomplete ? [`run:${pushCrashIncomplete.incompleteReason}`] : []),
         ...types.filter((s) => !s.complete).map((s) => `${s.productType}:${s.incompleteReason}`),
         ...(feedIncomplete ? [`press_release:${feedIncomplete.incompleteReason}`] : []),
     ].join(', ');
@@ -1765,8 +1808,14 @@ if (webhookUrl) {
         // The run OUTCOME, not just its row counts (c3928): a webhook-only consumer otherwise
         // cannot tell a FAILED watch-seed run apart from a clean empty one, since both post
         // before the one place that distinguishes them, `Actor.fail()` below.
-        failed: willFailMessage !== null,
-        errorMessage: willFailMessage,
+        // A lost charged row also ends in Actor.fail() below, so these two fields have to carry it
+        // as well -- keyed on `willFailMessage` alone they read `false`/`null` on exactly the run a
+        // webhook consumer most needs to notice. The two are mutually exclusive in practice
+        // (pushCrashError only where pushResult runs, willFailMessage only on a watch-seed run, and
+        // the seed walk never calls pushResult at all). `statusMessage` needs no separate arm: the
+        // `!complete` branch above already set the clamped push-crash text as lastStatusMessage.
+        failed: willFailMessage !== null || pushCrashError !== null,
+        errorMessage: pushCrashError ?? willFailMessage,
         statusMessage: willFailMessage ?? lastStatusMessage,
     };
     try {
@@ -1791,6 +1840,13 @@ if (webhookUrl) {
 // RUN_SUMMARY write and the webhook above. A seed pushes no rows, so nothing was charged and
 // failing is free -- and failing loudly, instead of exiting 0 with no baseline saved, stops a
 // scheduled run from quietly reading "seeded" and moving on to incremental.
-if (willFailMessage !== null) await Actor.fail(willFailMessage);
+// The push crash is checked first as the more severe and more specific cause (and the two cannot
+// both be set, see the webhook comment above). Already clamp-safe: the only unbounded part is the
+// platform's own err.message, and Actor.fail() applies the same clamp as setStatusMessage.
+if (pushCrashError) {
+    await Actor.fail(clampStatusMessage(pushCrashError));
+} else if (willFailMessage !== null) {
+    await Actor.fail(willFailMessage);
+}
 
 await Actor.exit();
