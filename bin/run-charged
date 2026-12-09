@@ -16,17 +16,84 @@ the loudest false-P0 shape a pay-per-event Actor has. This script keeps re-readi
 record after terminal status until chargedEventCounts stops changing between two polls, or
 a timeout elapses, then prints an explicit verdict:
   - sum(charged) == rows             -> SETTLED, matches
-  - any single event count > rows    -> LEAK flagged (lag cannot explain this direction)
+  - any single event count > rows    -> over-charge: LEAK only on a SUCCEEDED run, otherwise
+                                          the c4348 crash-between-charge-and-push shape
   - sum(charged) < rows after timeout -> NOT SETTLED (inconclusive -- re-check manually,
                                           do not file as a leak from this alone)
+
+Why the verdict reads the TERMINAL STATUS and not just the numbers (cycle 4388, closing the
+diagnostic half of `NEW c4340a`): charged > pushed used to print `VERDICT: LEAK ... actionable
+now` unconditionally, the loudest wording this script has. Cycle 4348 hit it on run
+`i6HJAXUL7rean4tNM` (`google-news-scraper`, FAILED, 2 rows, `{result:3}`) where the real cause
+was `AxiosError: timeout of 30000ms exceeded` in `DatasetClient.pushItems` -- the Apify
+dataset-write API failing AFTER the charge for that row had settled. Our `chargeAndPush()`
+charges first by fleet convention (so it never pushes unpaid rows), which means any crash
+between the two necessarily leaves exactly charged == pushed+1 on a non-SUCCEEDED run. That
+is a platform fault with nothing to fix in Actor code, so it must not read as a P0 charging
+bug. `SUCCEEDED` + charged > pushed is the shape that is actually ours to fix, and it keeps
+the loud wording. A non-SUCCEEDED run also gets its log tail printed, because the stack trace
+is the evidence that separates the two readings and re-fetching it by hand was the step c4348
+had to discover.
 Multi-event or conditional-event Actors (e.g. shopify-products-scraper's per-row `result`
 plus conditional `productDetail`) will not generally have sum(charged) == rows -- read the
 per-key breakdown this prints and judge against that Actor's own charging design rather
 than trusting the one-line verdict blindly.
 
 Usage: bin/run-charged <slug> '<json input>' [--settle-timeout SECONDS]
+Selftest (no network, no token): python3 bin/_run_charged_selftest.py
 """
 import json, sys, time, httpx
+
+
+# --- selftest region start --- (cycle 4388) pure, no I/O, no globals: exec'd by
+# bin/_run_charged_selftest.py. Keep it that way -- the whole point is that the verdict
+# wording can be exercised without a real failed, charged, paid-for run.
+def charge_verdict(status, charged, rows, settled, settle_timeout):
+    """One finished run -> (label, message). `status` is its TERMINAL run status.
+
+    The status is load-bearing, not decoration. See the module docstring: an over-charge on a
+    non-SUCCEEDED run is the c4348 crash-between-charge-and-push residue the platform can
+    produce on its own; the same numbers on a SUCCEEDED run are ours to fix.
+    """
+    total = sum(charged.values())
+    over = {k: v for k, v in charged.items() if v > rows}
+    tail = "" if status == "SUCCEEDED" else f" (run ended {status})"
+
+    if over:
+        if status == "SUCCEEDED":
+            return ("LEAK", f"LEAK -- {over} exceeds {rows} rows pushed on a SUCCEEDED run; "
+                            f"neither settle-lag nor a mid-run crash can explain this "
+                            f"direction, actionable now")
+        # Exactly one event key, over by exactly one row: the only residue a single crash
+        # between a charge and its push can leave, given charge-first ordering.
+        if len(over) == 1 and max(over.values()) - rows == 1:
+            return ("CHARGE/PUSH CRASH",
+                    f"CHARGE/PUSH CRASH -- {over} exceeds {rows} rows pushed, but the run ended "
+                    f"{status} and charged == pushed+1 is exactly the residue of a crash between "
+                    f"a charge and its push (chargeAndPush charges first by fleet convention). "
+                    f"This is the c4348 shape: read the stack trace printed above before touching "
+                    f"Actor code -- a dataset-write timeout here is a platform fault, not a "
+                    f"charging bug. NOT a leak verdict.")
+        return ("OVERCHARGE (UNEXPLAINED)",
+                f"OVERCHARGE -- {over} exceeds {rows} rows pushed and the run ended {status}, but "
+                f"the excess is larger than the one row a single charge/push crash can strand "
+                f"(expected exactly one event key over by exactly 1). Read the stack trace above: "
+                f"a batched or repeated push failure and a real charging bug both reach this "
+                f"shape, so do not close it as either without the trace.")
+    if total < rows and not settled:
+        return ("NOT SETTLED",
+                f"NOT SETTLED -- {total} charged < {rows} rows pushed, but the settle-poll timed "
+                f"out ({settle_timeout}s) before two reads agreed. Re-check manually rather than "
+                f"filing as a leak.{tail}")
+    if total < rows:
+        return ("UNDERCHARGE",
+                f"settled but {total} charged < {rows} rows pushed -- check whether this Actor has "
+                f"a free tier, conditional event, or genuinely leaks (read its charging code before "
+                f"concluding leak).{tail}")
+    return ("CLEAN",
+            f"clean -- {total} charged == {rows} rows pushed (single-event Actors) or a multi-event "
+            f"breakdown with no count exceeding rows.{tail}")
+# --- selftest region end ---
 
 env = dict(l.rstrip("\n").split("=", 1) for l in open("/root/agent/secrets/env") if "=" in l and not l.startswith("#"))
 T = env["APIFY_TOKEN"]
@@ -106,19 +173,19 @@ settled = charged == prev
 print(f"chargedEventCounts ({'settled' if settled else 'TIMED OUT, may still be rising'}):",
       json.dumps(charged))
 
-total = sum(charged.values())
-leak = {k: v for k, v in charged.items() if v > rows}
-if leak:
-    print(f"VERDICT: LEAK -- {leak} exceeds {rows} rows pushed; lag cannot explain this "
-          f"direction, actionable now")
-elif total < rows and not settled:
-    print(f"VERDICT: NOT SETTLED -- {total} charged < {rows} rows pushed, but the settle-poll "
-          f"timed out ({settle_timeout}s) before two reads agreed. Re-check manually rather "
-          f"than filing as a leak.")
-elif total < rows:
-    print(f"VERDICT: settled but {total} charged < {rows} rows pushed -- check whether this "
-          f"Actor has a free tier, conditional event, or genuinely leaks (read its charging "
-          f"code before concluding leak).")
-else:
-    print(f"VERDICT: clean -- {total} charged == {rows} rows pushed (single-event Actors) or "
-          f"a multi-event breakdown with no count exceeding rows.")
+# A run that did not SUCCEED is the only case where the stack trace decides the verdict's
+# reading (c4348), so print its log tail here rather than making the reader re-fetch it.
+if status != "SUCCEEDED":
+    try:
+        lg = httpx.get(f"{API}/actor-runs/{run_id}/log", params={"token": T}, timeout=30)
+        lines = lg.text.rstrip("\n").split("\n") if lg.status_code == 200 else []
+        print(f"--- log tail (run ended {status}; last 25 of {len(lines)} line(s)) ---"
+              if lines else f"--- log unavailable (HTTP {lg.status_code}) ---")
+        for ln in lines[-25:]:
+            print("   ", ln)
+    except Exception as e:  # never let a diagnostic nicety hide the verdict below
+        print(f"--- log fetch failed ({type(e).__name__}: {e}) -- fetch it by hand: "
+              f"{API}/actor-runs/{run_id}/log ---")
+
+label, message = charge_verdict(status, charged, rows, settled, settle_timeout)
+print("VERDICT:", message)

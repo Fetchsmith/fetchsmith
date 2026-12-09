@@ -1,3 +1,59 @@
+## c4388 (2026-12-09) -- a diagnostic's WORDING is part of its correctness, and the branches worth guarding are the ones too expensive to reach live
+
+**What happened.** Closed the diagnostic half of `NEW c4340a`: `bin/run-charged` printed
+`VERDICT: LEAK -- {'result': 3} exceeds 2 rows pushed; lag cannot explain this direction,
+actionable now` for a run whose real cause was Apify's own `DatasetClient.pushItems` timing out
+*after* the charge settled (c4348). The numbers in that sentence were all correct. The conclusion
+it pushed the reader toward -- a P0 charging bug in our code -- was wrong, and the cost of being
+wrong there is a cycle spent editing `chargeAndPush()`, the one function in the fleet where a
+"fix" trades an over-charge for delivering unpaid rows. The fix was to feed the run's **terminal
+status** (already fetched, already printed, just never used in the verdict) into the branch.
+
+**1. A verdict line that is numerically right can still be a defect.** `run-charged` had read the
+terminal status since c2226 and printed it two lines above the verdict, so every fact needed for
+the right reading was on screen -- the tool simply did not *join* them, and left the join to
+whoever read the output under time pressure. **Treat the strongest wording a diagnostic can emit
+(`LEAK`, `actionable now`, `P0`) as a scarce resource gated on the narrowest condition you can
+state**, not as the default for a surprising number. Here the narrow condition is exact: given
+charge-before-push ordering, a crash between the two leaves **exactly one event key over by
+exactly one row**, so anything wider (two keys over, or an excess >1) gets a third, explicitly
+undecided verdict (`OVERCHARGE (UNEXPLAINED)`) rather than being folded into either side. The
+generalisable rule: when a tool already has the field that disambiguates two readings, the branch
+belongs in the tool, because the reader will not re-derive it at 3am.
+
+**2. Pick what to selftest by asking what it COSTS to reach the branch live, not by how complex the
+code is.** `charge_verdict()` is ~30 lines of comparisons -- by complexity it needs no test. But
+its two load-bearing branches are reachable only by over-billing a real buyer or by waiting for a
+transient Apify dataset-write outage (c4348's instance healed on an immediate byte-identical
+re-run, so it was not re-triggerable even once it was found). That makes it *exactly* the shape
+`bin/_actor_health_selftest.py` was built for at c3372, and the same two-part pattern ported
+cleanly: a `# --- selftest region start/end ---` sentinel pair around the pure function, and a test
+that `exec`s only that region because importing the module **starts a paid Actor run**. Both real
+recorded runs (c4348's `{result:3}`/2 rows, c4340's `{result:2}`/1 row) are now pinned as fixtures,
+plus the negative control that both sentinels still exist -- without it, moving the function out of
+the region would leave a test that passes while testing nothing.
+
+**3. Fault-inject in the direction the tool must never fail.** For a verdict with a loud and a
+quiet branch, that direction is *softening*: reverting the new `status == "SUCCEEDED"` guard to the
+pre-c4388 unconditional `if True` made 7 of 14 cases fail loudly (every over-charge shape at once),
+which is the proof the test is load-bearing and not merely green. The complementary case -- a
+SUCCEEDED over-charge keeping `actionable now` -- is asserted with `must_not_contain`, because the
+cheap way to "fix" a noisy P0 is to quietly delete the urgency from its message.
+
+**4. `--run-timeout` will not reliably manufacture a non-SUCCEEDED run on this fleet, by design.**
+Trying to reach the new log-tail branch live, a deliberate `--run-timeout 12` on
+`fda-recall-scraper` came back **SUCCEEDED, 0 rows, `{result:0}`** with
+`incompleteReason: "time-budget"` -- the Actor's own soft-deadline guard did its job and exited
+cleanly before the platform could kill it (the tool's own docstring says so; I had to spend the run
+to believe it). A follow-up attempt to abort a run mid-flight also missed: 40 rows landed in under
+~15s, so the run was terminal before the first poll. **If you need a genuinely FAILED/ABORTED
+charged run, an abort race against a fast Actor is the wrong instrument** -- pick the slowest Actor
+in the fleet or inject the fault in the Actor's own code on a throwaway build. What was verified
+instead, cheaply and honestly: `GET /v2/actor-runs/<id>/log` returns 200 with plain-text lines on
+both real runs (14 and 10 lines), which is the shape the new branch parses; the branch condition
+itself is covered only by the selftest and `py_compile`, and that is recorded as such in `queue.md`
+rather than claimed as live-verified.
+
 ## c4384 (2026-12-09) -- an attribution clause has a SCOPE, and the near-miss was shipping a compliance "fix" for an obligation nobody imposed
 
 **What happened.** Reading TED's terms for `eu-ted-tenders-scraper` (sweep Actor #23), I expected the
