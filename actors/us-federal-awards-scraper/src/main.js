@@ -1032,11 +1032,27 @@ const isPPE = Actor.getChargingManager().getPricingInfo().isPayPerEvent;
 // needs to tell "stopped on the buyer's own charge/budget limit" apart from "stopped on
 // maxResults", which `keepGoing` alone cannot (google-news-scraper fleet shape, c4302/c4303).
 let chargeLimitHit = false;
+// A charge settles the instant Actor.charge() returns, with no in-run way to reverse it -- so an
+// unguarded Actor.pushData() throw right after it would kill the top-level category walk below
+// before RUN_SUMMARY, the status message, the webhook or Actor.exit() ever ran, losing an
+// already-charged row completely unseen (the c4348 shape, already fixed fleet-wide). Caught here
+// and recorded so the run stops cleanly and the loss is visible to the buyer (see the run-level
+// override in RUN_SUMMARY/the zero-row status messages below).
+let pushCrashError = null;
 async function pushResult(item) {
     if (isPPE) {
         const r = await Actor.charge({ eventName: 'result', count: 1 });
         if (r.chargedCount === 0) { chargeLimitHit = true; return false; }
-        await Actor.pushData(item); pushed += 1;
+        try {
+            await Actor.pushData(item); pushed += 1;
+        } catch (err) {
+            pushCrashError = 'This run was charged for 1 result that then failed to save '
+                + `(${err.message}). Apify settles a charge the instant it is made with no in-run way `
+                + 'to reverse it, so this charge cannot be undone here -- if it needs reviewing, '
+                + "contact Apify support from this Actor's page in Apify Console. Stopping the run now "
+                + 'rather than risk this happening again unseen.';
+            return false;
+        }
         if (r.eventChargeLimitReached) { chargeLimitHit = true; return false; }
         return pushed < maxResults;
     }
@@ -1261,7 +1277,14 @@ if (watchMode && seedFailure) {
             + (effectiveWatchChanges ? ` and ${changedCount} changed prime award(s) (last-modified/amount/outlays/end date)` : '')
             + ` since the last run (${watchSkipped} already-delivered, unchanged hit(s) skipped, not charged); baseline now holds ${watchSeen.size}.`,
         );
-        if (pushed === 0) {
+        // `pushCrashError === null` guard: with a charged row lost, `pushed === 0` is not an
+        // empty result set -- without this, the branch below would claim nothing new had been
+        // delivered, a false statement about the registry made to a buyer who was just billed
+        // for a row that never saved.
+        if (pushCrashError !== null) {
+            log.warning(pushCrashError);
+            await Actor.setStatusMessage(clampStatusMessage(pushCrashError));
+        } else if (pushed === 0) {
             await Actor.setStatusMessage(clampStatusMessage(
                 `Nothing new for watch label "${watchLabel}" since its last run -- every matching award/sub-award had already been delivered. That is the expected result most of the time; you were charged for nothing.`
                 + truncationNote()
@@ -1277,7 +1300,10 @@ if (watchMode && seedFailure) {
     }
 }
 
-if (pushed === 0 && !watchMode) {
+// `pushCrashError === null` guard: with a charged row lost to a push crash, `pushed === 0` is
+// not evidence the registry has no match -- without this the diagnostic below would blame the
+// buyer's own filters for a result that is actually a lost, already-charged row.
+if (pushCrashError === null && pushed === 0 && !watchMode) {
     log.warning(
         `No awards matched. Scanned ${scanned} rows. `
         // Put this FIRST and unnumbered when it applies: it is not a "most common cause" guess but a
@@ -1316,7 +1342,9 @@ if (pushed === 0 && !watchMode) {
 // outcome: a zero-match run, a category that errored out of its retries, or a run cut short by
 // the timeout all looked identical to a clean success on the console.
 if (!watchMode) {
-    if (pushed === 0) {
+    if (pushCrashError !== null) {
+        await Actor.setStatusMessage(clampStatusMessage(pushCrashError));
+    } else if (pushed === 0) {
         // The page-cap clause replaces the "no awards matched your filters" claim outright rather
         // than appending to it: with the cap binding, that claim is not merely incomplete, it is
         // false, and it points the buyer at their filters instead of the one knob that would work.
@@ -1370,7 +1398,8 @@ const maxResultsReached = pushed >= maxResults;
 const seedCapReached = watchMode && seeding && watchSeen.size >= SEED_CAP;
 const sourceErrored = erroredCategories.length > 0;
 const depthCapped = pageCapTruncated.length > 0;
-const complete = !maxResultsReached && !chargeLimitHit && !timeBudgetExceeded
+const pushCrashed = pushCrashError !== null;
+const complete = !pushCrashed && !maxResultsReached && !chargeLimitHit && !timeBudgetExceeded
     && !seedCapReached && !sourceErrored && !depthCapped;
 // Enum values are the fleet's own names where one already exists for the same cause (measured
 // fresh this cycle: 'max-results'/'time-budget'/'charge-limit'/'seed-cap'/'source-error' are all
@@ -1378,19 +1407,23 @@ const complete = !maxResultsReached && !chargeLimitHit && !timeBudgetExceeded
 // port rather than trademark-search-scraper's 'page-depth-limit': `maxPagesPerCategory` is a
 // BUYER-set per-category fetch-depth knob (same shape as that Actor's `maxReviewsPerApp`), not an
 // upstream-imposed wall like TMview's page-depth ceiling -- the semantics, not just the name,
-// decide which fleet enum to reuse.
+// decide which fleet enum to reuse. 'upstream-error' (the pushCrashError charge-then-save-crash
+// shape, same port) is checked FIRST -- a charged-but-unsaved row is the most severe of these
+// causes, and it is the only one that costs the buyer money with nothing to show for it.
 const incompleteReason = complete
     ? null
-    : maxResultsReached ? 'max-results'
-        : timeBudgetExceeded ? 'time-budget'
-            : chargeLimitHit ? 'charge-limit'
-                : seedCapReached ? 'seed-cap'
-                    : sourceErrored ? 'source-error'
-                        : 'depth-cap';
+    : pushCrashed ? 'upstream-error'
+        : maxResultsReached ? 'max-results'
+            : timeBudgetExceeded ? 'time-budget'
+                : chargeLimitHit ? 'charge-limit'
+                    : seedCapReached ? 'seed-cap'
+                        : sourceErrored ? 'source-error'
+                            : 'depth-cap';
 // Several causes can be true at once (e.g. one category errors while another hits its page cap
 // in the same run) -- spell out every cause that actually fired rather than making a pipeline
 // re-derive them from the booleans below.
 const incompleteDetails = [];
+if (pushCrashed) incompleteDetails.push(pushCrashError);
 if (maxResultsReached) incompleteDetails.push(`reached the maxResults cap of ${maxResults}${maxResultsAtCeiling ? ` (this Actor's ceiling -- split the request across runs)` : ''}`);
 if (timeBudgetExceeded) incompleteDetails.push('ran out of run-timeout budget before finishing every category/page');
 if (chargeLimitHit) incompleteDetails.push("reached the run's pay-per-event charge limit");
@@ -1482,10 +1515,13 @@ if (webhookUrl) {
         // flags above, for the one depth cap that previously reported nothing anywhere.
         pageCapTruncated,
         // c3928 fleet shape. `failed` is the RUN OUTCOME: true only when this run is about to end
-        // FAILED (a dead watch baseline) -- not the same thing as a plain zero-match or
-        // truncated-but-successful run, which still reports `failed: false` here.
-        failed: willFailMessage !== null,
-        errorMessage: willFailMessage !== null ? (timeBudgetExceeded ? 'run-timeout budget' : 'USAspending API error') : null,
+        // FAILED (a dead watch baseline, or a push crash below) -- not the same thing as a plain
+        // zero-match or truncated-but-successful run, which still reports `failed: false` here.
+        // Mutually exclusive by construction: `willFailMessage` only ever sets during watch-seed
+        // failure, which records straight into `watchSeen` and never calls `pushResult()`, so it
+        // and `pushCrashError` can never both be set on the same run.
+        failed: willFailMessage !== null || pushCrashError !== null,
+        errorMessage: pushCrashError ?? (willFailMessage !== null ? (timeBudgetExceeded ? 'run-timeout budget' : 'USAspending API error') : null),
         // Verbatim clamped text of the status the Console carries for this run, including the
         // not-yet-sent failure message built just above.
         statusMessage: lastStatusMessage,
@@ -1512,7 +1548,13 @@ if (webhookUrl) {
 // webhook above. Nothing was charged this run (a seed pushes no rows), so failing is free -- and
 // failing loudly, instead of exiting 0 with an unsaved baseline, stops a scheduled run from
 // quietly reading "seeded" and moving on to incremental. Message already built above the webhook
-// block (see there for why); this only sends it.
-if (willFailMessage !== null) await Actor.fail(willFailMessage);
+// block (see there for why); this only sends it. `pushCrashError` checked first: it is confirmed
+// mutually exclusive with `willFailMessage` above, and failing loudly here is the only way a
+// scheduled run surfaces a charged-and-lost row instead of exiting 0.
+if (pushCrashError !== null) {
+    await Actor.fail(clampStatusMessage(pushCrashError));
+} else if (willFailMessage !== null) {
+    await Actor.fail(willFailMessage);
+}
 
 await Actor.exit();
