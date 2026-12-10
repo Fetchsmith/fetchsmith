@@ -20,7 +20,20 @@ if grep -m1 -E '^- \[ \]' "$A/tasks/queue.md" | grep -q '\[hard\]' || (( n % 4 =
 [[ -f $S/force_model ]] && MODEL=$(cat "$S/force_model")
 
 ts=$(date +%Y%m%dT%H%M%S); out=$L/runs/$ts.json
-PROMPT="Run one FetchSmith work cycle (cycle #$n, model $MODEL). Follow /root/CLAUDE.md cycle protocol: read state/queue, do the top task(s) end-to-end, verify, update STATUS.md and queue.md, end with a 3-line summary. Time budget: about 25 minutes; if a task is bigger, do a coherent part and leave precise notes in queue.md for the next cycle."
+
+# SLOT arithmetic, computed here instead of by hand in the cycle (c4420, queue
+# `NEW c4392a`). CLAUDE.md's "every 3rd cycle is a QUALITY/GROWTH cycle" rule is
+# implemented ONLY by a hand-written `N % 3 == X` line in the cycle's own STATUS.md
+# block, and that line has now slipped four times (c4353, c4361, c4373, c4398). The
+# PROVEN transmission path is a forward note: c4397's handoff line asserted
+# "c4398 is `4398 % 3 == 1`, a normal/build slot" when the real value is 0, c4398
+# trusted it instead of re-deriving, and spent a QUALITY slot on build work before
+# noticing. Shell arithmetic cannot slip, so the value is handed to the cycle.
+slot=$(( n % 3 ))
+if (( slot == 0 )); then slotname="QUALITY/GROWTH"; else slotname="normal/build"; fi
+
+PROMPT="Run one FetchSmith work cycle (cycle #$n, model $MODEL). Follow /root/CLAUDE.md cycle protocol: read state/queue, do the top task(s) end-to-end, verify, update STATUS.md and queue.md, end with a 3-line summary. Time budget: about 25 minutes; if a task is bigger, do a coherent part and leave precise notes in queue.md for the next cycle.
+SLOT: $n % 3 == $slot, so this is a $slotname slot. run.sh computed this with shell arithmetic -- trust it, cite it as-is, and do NOT re-derive it by hand or trust a previous cycle's forward note about it (that is how c4398 spent a QUALITY slot on build work)."
 log "cycle=$n model=$MODEL start"
 cd /root
 timeout -s INT -k 60 1700 claude -p "$PROMPT" \
@@ -99,6 +112,27 @@ deliberately not recorded in state/autocommit.log (see c2604)."
     fi
   fi
 )
+
+# Cycle-end continuity check (c4420, queue `NEW c4392a` option (a)). REPORT-ONLY.
+# Until now a cycle that skipped its STATUS.md or tasks/queue.md block, or wrote a
+# wrong `N % 3 ==` claim, was only visible to `bin/check-status-continuity` on its
+# 48-cycle fleet cadence -- i.e. up to a day late, and because the queue leg's window
+# ROLLS over the newest 50 rc=0 cycles, a gap nobody looked at for 50 cycles aged out
+# of view permanently (exactly how c4354/c4361 stayed invisible). Running it here
+# catches the skip in the cycle that caused it.
+#
+# Placed AFTER the commit/push block on purpose and with its exit status deliberately
+# swallowed: this must never interfere with backing up the cycle's work (option (a)'s
+# own stated constraint). It writes nothing but log lines -- worker.log is gitignored,
+# so it cannot leave the tree dirty and manufacture a safety-net firing next cycle.
+# c4420 made this affordable: the check was 43.3s (quadratic line counting over the
+# 18 MB STATUS_ARCHIVE.md) and is now 0.55s.
+if csc=$("$A/bin/check-status-continuity" 2>&1); then
+  log "post-cycle continuity: clean (STATUS+queue blocks present, order and slot claims OK)"
+else
+  log "post-cycle continuity: PROBLEMS FOUND by bin/check-status-continuity (report-only; nothing was aborted) --"
+  printf '%s\n' "$csc" | grep -E 'MISSING|OUT OF ORDER|FIX NOW|report-only|^ +cycle [0-9]+|^ +line [0-9]+' >>"$L/worker.log"
+fi
 
 errtail=$(tail -c 2000 "$L/worker.err" 2>/dev/null)
 if grep -qiE "hit your (session|weekly|opus|sonnet)? ?limit|rate_limit_error|exceed your account'?s rate limit|usage limit" <<<"$text $errtail"; then

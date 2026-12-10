@@ -97,18 +97,36 @@ def header_sequence(path):
     c3387 appended its block to the BOTTOM and no checker noticed, because the
     MISSING half below reads header cycles as a SET and a misplaced block is still
     present. Line numbers are carried so the report names where to look.
+
+    Cycle 4420: line numbers are now accumulated INCREMENTALLY. The old
+    `text.count("\\n", 0, m.start())` per match rescanned the file from byte 0 every
+    time, which is quadratic -- on the 18 MB state/STATUS_ARCHIVE.md (~2,800 headers)
+    that alone was ~43 of the check's 43.5 seconds, measured. Same results, same
+    order; it just stops re-reading the prefix. This mattered because `NEW c4392a`
+    specified running the check at the end of EVERY cycle on the premise that it is
+    "offline and <1s" -- which was not true until this fix.
     """
     with open(path) as f:
         text = f.read()
     out = []
+    prev_end = 0
+    lineno = 1
     for m in HEADER_RE.finditer(text):
-        lineno = text.count("\n", 0, m.start()) + 1
+        lineno += text.count("\n", prev_end, m.start())
+        prev_end = m.start()
         out.append((lineno, int(m.group(1) or m.group(2))))
     return out
 
 
 def header_cycles(path):
-    return set(c for _, c in header_sequence(path))
+    """Just the cycle numbers, as a set -- no line numbers, so no line counting.
+
+    Cycle 4420: this used to go through `header_sequence` and throw the line
+    numbers away, paying the full quadratic cost on STATUS_ARCHIVE.md for nothing.
+    """
+    with open(path) as f:
+        text = f.read()
+    return set(int(m.group(1) or m.group(2)) for m in HEADER_RE.finditer(text))
 
 
 def completed_cycles():
@@ -119,9 +137,43 @@ def completed_cycles():
 
 SLOT_CLAIM_RE = re.compile(r"(\d{3,5})\s*%\s*3\s*==\s*(\d)")
 
+# Attribution vocabulary for the QUOTE test (cycle 4420). A wrong claim introduced by
+# one of these words is somebody ELSE's wrong claim being reported, not this block's
+# own assertion -- see `_quoted_or_attributed`.
+ATTRIB_WORDS = frozenset("""said says saying claim claims claimed claiming wrote writes
+note notes noted header header's block block's line stub logged logs reported reports
+quote quotes quoting per told trusted""".split())
+
+
+def _quoted_or_attributed(lead):
+    """Is the claim immediately preceded by quoting/attribution language?
+
+    Added cycle 4420 after this check FALSE-POSITIVED on c4398, whose block reads
+    `**SLOT CORRECTION: \\`4398 % 3 == 0\\` -- c4397's forward note said "4398 % 3 == 1"
+    (build) which was arithmetically wrong`. That is a cycle doing exactly the right
+    thing (logging a slip plainly instead of silently fixing it), and the own-cycle
+    rule could not see it because the quoted wrong claim is about the block's OWN
+    number -- the one case the c4308 cross-cycle rule does not cover.
+
+    Deliberate bias: over-skipping is SAFE here (it restores the pre-c4308 silence on
+    one claim), while a false alarm is NOT -- as of c4420 this check runs at the end of
+    EVERY cycle from `worker/run.sh`, so a permanent false positive is noise nobody
+    will keep reading. Both live shapes are covered: a trailing quote character
+    (c4398's `said "`) and a trailing attribution word (c4392's `its block's \\``).
+    """
+    if re.search(r"[\"'“‘]\s*`?\s*$", lead):
+        return True
+    words = re.findall(r"[A-Za-z']+", lead)
+    return bool(words) and words[-1].lower() in ATTRIB_WORDS
+
 
 def slot_claim_violations(path):
-    """Blocks whose self-declared slot-type arithmetic (`N % 3 == X`) is WRONG.
+    """Slot-type arithmetic (`N % 3 == X`) claims in `path` that are WRONG.
+
+    Returns (own, forward): two lists of (lineno, block_cycle, claimed_for, claimed,
+    real). `own` is a block miscomputing its OWN slot; `forward` is a block asserting
+    a WRONG value for a DIFFERENT cycle -- almost always the "Next (re-derive slot
+    fresh): cN is `N % 3 == X`" handoff line.
 
     Added cycle 4308, from the c4303 finding handed to a QUALITY cycle: c4302's own
     header line claimed `4302 % 3 == 2` (a normal slot) when the real value is 0 --
@@ -130,33 +182,49 @@ def slot_claim_violations(path):
     by this hand-written line, so a slip in it changes what the cycle does, and no
     other checker reads it.
 
-    Only a claim whose left-hand number equals the block's OWN cycle number counts --
-    a block quoting another cycle's (possibly wrong) claim, which is exactly what
-    c4303's corrective note does, must not be flagged as its own error.
+    FORWARD claims added cycle 4420, and they are the half with the PROVEN harm: the
+    original c4308 rule skipped every claim whose left-hand number was not the block's
+    own cycle, to avoid flagging corrective quotes (c4303's note). But that also made
+    the actual transmission mechanism invisible -- c4397's handoff line asserted
+    "c4398 is `4398 % 3 == 1`, a normal/build slot" (real value 0), and c4398 trusted
+    it instead of re-deriving, spending a QUALITY slot on build work before noticing.
+    Three of the four slips in this class logged so far travelled as forward notes.
+    Arithmetic about another cycle's number is still objectively checkable, so the
+    claim is now read -- the quote/correction shapes are excluded by test instead.
 
-    Two shapes are deliberately NOT claims and are skipped (both found live while
-    writing this, by a first-draft scan that false-positived on them):
+    Shapes deliberately NOT treated as assertions (each found live, by a draft scan
+    that false-positived on it):
       * a CONDITIONAL handoff -- "**if** `4287 % 3 == 0` run it" (c4285 wrote exactly
         this to its successor); the `== 0` is a branch, not an assertion;
-      * a cross-cycle quote, handled by the own-cycle rule above.
+      * a QUOTED or ATTRIBUTED wrong value -- c4398's `note said "4398 % 3 == 1"`,
+        c4392's `its block's \\`4361 % 3 == 1\\` claim is wrong`; see
+        `_quoted_or_attributed`;
+      * a wrong value in a block that ALSO states the CORRECT claim for the same
+        cycle number -- a block that gets it right somewhere is not asserting the
+        wrong one (this is c4398's `SLOT CORRECTION` shape, belt-and-braces).
     """
     with open(path) as f:
         text = f.read()
     marks = [(m.start(), int(m.group(1) or m.group(2))) for m in HEADER_RE.finditer(text)]
-    out = []
+    own, forward = [], []
     for i, (pos, cyc) in enumerate(marks):
         end = marks[i + 1][0] if i + 1 < len(marks) else len(text)
         lineno = text.count("\n", 0, pos) + 1
-        for m in SLOT_CLAIM_RE.finditer(text[pos:end]):
-            if int(m.group(1)) != cyc:
+        block = text[pos:end]
+        claims = [(m, int(m.group(1)), int(m.group(2))) for m in SLOT_CLAIM_RE.finditer(block)]
+        # Cycle numbers this block states a CORRECT value for; a wrong claim about
+        # one of those is a correction/quote, not an assertion.
+        correct_for = {n for _, n, claimed in claims if claimed == n % 3}
+        for m, n, claimed in claims:
+            if claimed == n % 3:
                 continue
-            lead = text[pos:end][max(0, m.start() - 12):m.start()].lower()
-            if re.search(r"\bif\b[^a-z0-9]*$", lead):
+            lead = block[max(0, m.start() - 60):m.start()]
+            if re.search(r"\bif\b[^A-Za-z0-9]*$", lead, re.I):
                 continue
-            claimed = int(m.group(2))
-            if claimed != cyc % 3:
-                out.append((lineno, cyc, claimed, cyc % 3))
-    return out
+            if n in correct_for or _quoted_or_attributed(lead):
+                continue
+            (own if n == cyc else forward).append((lineno, cyc, n, claimed, n % 3))
+    return own, forward
 
 
 def queue_block_cycles(paths):
@@ -203,13 +271,15 @@ def order_violations(seq):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--status", default=STATUS,
+                    help="state/STATUS.md path to check (override only for fault injection)")
     ap.add_argument("--queue", default=QUEUE,
                     help="tasks/queue.md path to check (override only for fault injection)")
     ap.add_argument("--queue-window", type=int, default=QUEUE_WINDOW,
                     help=f"how many of the newest rc=0 cycles the queue leg checks (default {QUEUE_WINDOW})")
     args = ap.parse_args()
 
-    live_seq = header_sequence(STATUS)
+    live_seq = header_sequence(args.status)
     live = set(c for _, c in live_seq)
     archived = header_cycles(ARCHIVE)
     if not live:
@@ -222,8 +292,23 @@ def main():
     # including the archive's own min/max would flag hundreds of cycles that
     # were deliberately discarded, not lost. The live file's own span is where
     # one-cycle gaps are anomalous and worth flagging.
-    lo, hi = min(live), max(live)
+    #
+    # UPPER BOUND, cycle 4420: the LOWER bound stays live-file-only for the reason
+    # above, but the UPPER bound must come from worker.log, not from the file being
+    # checked. With `hi = max(live)` the window's top edge SLIDES DOWN to whatever
+    # the newest surviving block is, so a cycle that completed (rc=0) and wrote NO
+    # block simply falls outside the window and reports "NONE MISSING" -- the one
+    # gap that is still fresh, attributable and fixable is the one gap the check
+    # structurally could not see. Proved by fault injection at c4420: deleting
+    # c4419's whole block from a copy of STATUS.md left the check CLEAN (window just
+    # became 4385..4418). That blind spot is fatal now that `worker/run.sh` runs this
+    # at the end of every cycle specifically to catch the current cycle's own skip
+    # (queue `NEW c4392a` option (a)). Widening the top edge only ever adds cycles
+    # NEWER than every retained block, i.e. exactly the newest-end skips -- it cannot
+    # reach back into the deliberately-trimmed ranges the lower bound protects.
+    lo = min(live)
     done = completed_cycles()
+    hi = max([max(live)] + [c for c in done if c >= min(live)])
     expected = {c for c in done if lo <= c <= hi}
     missing = sorted(expected - retained)
 
@@ -269,22 +354,31 @@ def main():
     # that one is still fixable in the cycle that wrote it, while older blocks are a
     # historical record this project does not rewrite (and c4303 already annotated the
     # one consequential slip in prose rather than editing c4302's line).
-    slots = slot_claim_violations(STATUS)
+    own_slots, fwd_slots = slot_claim_violations(args.status)
     newest = max(live)
-    if slots:
-        print(f"\nSLOT-TYPE ARITHMETIC -- {len(slots)} block(s) in state/STATUS.md declare a"
-              " `N % 3 == X` that is WRONG:")
-        for lineno, cyc, claimed, real in slots:
+    kind = {0: "QUALITY/GROWTH", 1: "normal/build", 2: "normal/build"}
+    if own_slots or fwd_slots:
+        n_bad = len(own_slots) + len(fwd_slots)
+        print(f"\nSLOT-TYPE ARITHMETIC -- {n_bad} wrong `N % 3 == X` claim(s) in state/STATUS.md:")
+        for lineno, cyc, n, claimed, real in own_slots:
             tag = "FIX NOW (newest block)" if cyc == newest else "historical, report-only"
-            kind = {0: "QUALITY/GROWTH", 1: "normal/build", 2: "normal/build"}
-            print(f"  line {lineno} cycle {cyc}: claims {claimed} ({kind[claimed]}), actual"
-                  f" {real} ({kind[real]})  -- {tag}")
+            print(f"  line {lineno} cycle {cyc} OWN slot: claims {claimed} ({kind[claimed]}),"
+                  f" actual {real} ({kind[real]})  -- {tag}")
+            if cyc == newest:
+                bad = True
+        for lineno, cyc, n, claimed, real in fwd_slots:
+            tag = "FIX NOW (newest block)" if cyc == newest else "historical, report-only"
+            print(f"  line {lineno} cycle {cyc} FORWARD claim about cycle {n}: claims {claimed}"
+                  f" ({kind[claimed]}), actual {real} ({kind[real]})  -- {tag}")
             if cyc == newest:
                 bad = True
         print("Consequence: CLAUDE.md's every-3rd-cycle QUALITY rule is implemented only by this")
         print("line, so claiming 1/2 when the value is 0 spends a quality slot on build work.")
+        print("A wrong FORWARD claim is the proven transmission path (c4397 -> c4398): fix the")
+        print("handoff line, and re-derive your own slot from worker/run.sh's SLOT= prompt line.")
     else:
-        print("SLOT TYPES OK -- every block's own `N % 3 == X` claim is arithmetically correct.")
+        print("SLOT TYPES OK -- every block's own and forward-handoff `N % 3 == X` claims are"
+              " arithmetically correct.")
 
     # QUEUE leg (cycle 4392, `NEW c4372a`). Same ground truth, second artifact.
     q = queue_continuity([args.queue, QUEUE_ARCHIVE, QUEUE_SETTLED], args.queue_window)
