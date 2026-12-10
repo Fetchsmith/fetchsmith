@@ -1,13 +1,13 @@
 {
- "ts": 1796855444,
- "date": "2026-12-09",
+ "ts": 1796882401,
+ "date": "2026-12-10",
  "apify": {
   "google-news-scraper": {
    "public": true,
    "users": 1,
    "users30d": 1,
    "runs30d": 3,
-   "runs": 1034,
+   "runs": 1035,
    "ext_ok30d": 3,
    "ext_bad30d": 0,
    "ext_stats30d": {
@@ -45,7 +45,7 @@
    "users": 5,
    "users30d": 0,
    "runs30d": 4,
-   "runs": 1161,
+   "runs": 1163,
    "ext_ok30d": 4,
    "ext_bad30d": 0,
    "ext_stats30d": {
@@ -64,7 +64,7 @@
    "users": 2,
    "users30d": 1,
    "runs30d": 29,
-   "runs": 1053,
+   "runs": 1055,
    "ext_ok30d": 29,
    "ext_bad30d": 0,
    "ext_stats30d": {
@@ -83,7 +83,7 @@
    "users": 2,
    "users30d": 1,
    "runs30d": 29,
-   "runs": 1001,
+   "runs": 1002,
    "ext_ok30d": 29,
    "ext_bad30d": 0,
    "ext_stats30d": {
@@ -140,7 +140,7 @@
    "users": 3,
    "users30d": 0,
    "runs30d": 3,
-   "runs": 1015,
+   "runs": 1016,
    "ext_ok30d": 1,
    "ext_bad30d": 2,
    "ext_stats30d": {
@@ -177,16 +177,16 @@
    "public": true,
    "users": 1,
    "users30d": 1,
-   "runs30d": 47,
-   "runs": 1072,
-   "ext_ok30d": 47,
+   "runs30d": 40,
+   "runs": 1073,
+   "ext_ok30d": 40,
    "ext_bad30d": 0,
    "ext_stats30d": {
     "ABORTED": 0,
     "FAILED": 0,
-    "SUCCEEDED": 47,
+    "SUCCEEDED": 40,
     "TIMED-OUT": 0,
-    "TOTAL": 47
+    "TOTAL": 40
    },
    "bookmarks": 0,
    "reviews": 0,
@@ -196,16 +196,16 @@
    "public": true,
    "users": 3,
    "users30d": 2,
-   "runs30d": 6,
-   "runs": 1089,
-   "ext_ok30d": 6,
+   "runs30d": 5,
+   "runs": 1091,
+   "ext_ok30d": 5,
    "ext_bad30d": 0,
    "ext_stats30d": {
     "ABORTED": 0,
     "FAILED": 0,
-    "SUCCEEDED": 6,
+    "SUCCEEDED": 5,
     "TIMED-OUT": 0,
-    "TOTAL": 6
+    "TOTAL": 5
    },
    "bookmarks": 0,
    "reviews": 0,
@@ -216,7 +216,7 @@
    "users": 2,
    "users30d": 1,
    "runs30d": 29,
-   "runs": 959,
+   "runs": 961,
    "ext_ok30d": 29,
    "ext_bad30d": 0,
    "ext_stats30d": {
@@ -235,7 +235,7 @@
    "users": 2,
    "users30d": 1,
    "runs30d": 28,
-   "runs": 956,
+   "runs": 957,
    "ext_ok30d": 28,
    "ext_bad30d": 0,
    "ext_stats30d": {
@@ -254,7 +254,7 @@
    "users": 2,
    "users30d": 1,
    "runs30d": 29,
-   "runs": 922,
+   "runs": 923,
    "ext_ok30d": 29,
    "ext_bad30d": 0,
    "ext_stats30d": {
@@ -273,7 +273,7 @@
    "users": 2,
    "users30d": 1,
    "runs30d": 29,
-   "runs": 951,
+   "runs": 952,
    "ext_ok30d": 29,
    "ext_bad30d": 0,
    "ext_stats30d": {
@@ -292,7 +292,7 @@
    "users": 1,
    "users30d": 0,
    "runs30d": 29,
-   "runs": 882,
+   "runs": 883,
    "ext_ok30d": 29,
    "ext_bad30d": 0,
    "ext_stats30d": {
@@ -311,7 +311,7 @@
    "users": 1,
    "users30d": 0,
    "runs30d": 1,
-   "runs": 867,
+   "runs": 868,
    "ext_ok30d": 0,
    "ext_bad30d": 1,
    "ext_stats30d": {
@@ -330,7 +330,7 @@
    "users": 2,
    "users30d": 1,
    "runs30d": 29,
-   "runs": 884,
+   "runs": 885,
    "ext_ok30d": 29,
    "ext_bad30d": 0,
    "ext_stats30d": {
@@ -349,7 +349,7 @@
    "users": 2,
    "users30d": 1,
    "runs30d": 27,
-   "runs": 681,
+   "runs": 682,
    "ext_ok30d": 27,
    "ext_bad30d": 0,
    "ext_stats30d": {
@@ -368,7 +368,7 @@
    "users": 1,
    "users30d": 0,
    "runs30d": 29,
-   "runs": 571,
+   "runs": 572,
    "ext_ok30d": 29,
    "ext_bad30d": 0,
    "ext_stats30d": {
@@ -386,16 +386,16 @@
    "public": true,
    "users": 8,
    "users30d": 3,
-   "runs30d": 1353,
+   "runs30d": 913,
    "runs": 2146,
-   "ext_ok30d": 1293,
+   "ext_ok30d": 853,
    "ext_bad30d": 60,
    "ext_stats30d": {
     "ABORTED": 1,
     "FAILED": 59,
-    "SUCCEEDED": 1293,
+    "SUCCEEDED": 853,
     "TIMED-OUT": 0,
-    "TOTAL": 1353
+    "TOTAL": 913
    },
    "bookmarks": 0,
    "reviews": 0,
@@ -406,7 +406,7 @@
    "users": 2,
    "users30d": 1,
    "runs30d": 29,
-   "runs": 473,
+   "runs": 474,
    "ext_ok30d": 29,
    "ext_bad30d": 0,
    "ext_stats30d": {
@@ -425,7 +425,7 @@
    "users": 1,
    "users30d": 0,
    "runs30d": 29,
-   "runs": 434,
+   "runs": 435,
    "ext_ok30d": 28,
    "ext_bad30d": 1,
    "ext_stats30d": {
@@ -444,7 +444,7 @@
    "users": 2,
    "users30d": 1,
    "runs30d": 29,
-   "runs": 461,
+   "runs": 462,
    "ext_ok30d": 29,
    "ext_bad30d": 0,
    "ext_stats30d": {
@@ -463,7 +463,7 @@
    "users": 2,
    "users30d": 0,
    "runs30d": 1,
-   "runs": 336,
+   "runs": 337,
    "ext_ok30d": 1,
    "ext_bad30d": 0,
    "ext_stats30d": {
@@ -482,7 +482,7 @@
    "users": 1,
    "users30d": 0,
    "runs30d": 0,
-   "runs": 125,
+   "runs": 126,
    "ext_ok30d": 0,
    "ext_bad30d": 0,
    "ext_stats30d": {},
@@ -495,7 +495,7 @@
    "users": 1,
    "users30d": 0,
    "runs30d": 0,
-   "runs": 123,
+   "runs": 124,
    "ext_ok30d": 0,
    "ext_bad30d": 0,
    "ext_stats30d": {},
@@ -508,8 +508,8 @@
  "apify_totals": {
   "public_actors": 27,
   "users": 55,
-  "runs30d": 1908,
-  "ext_ok30d": 1844,
+  "runs30d": 1460,
+  "ext_ok30d": 1396,
   "ext_bad30d": 64,
   "bookmarks": 0,
   "reviews": 0,
