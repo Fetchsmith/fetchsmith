@@ -801,6 +801,14 @@ function recordForDigest(item) {
         noticeUrl: item.noticeUrl ?? null,
     });
 }
+// A throw from Actor.pushData() right after a successful Actor.charge() is the live c4348 shape
+// (already fixed fleet-wide on federal-register-scraper/grants-gov-scraper/court-records-scraper/
+// etc.): with no try/catch here, the throw would kill the process before RUN_SUMMARY, the status
+// message, the webhook or Actor.exit() ever ran -- an already-charged row lost completely unseen,
+// and Apify exposes no in-run way to reverse a settled charge. Only guards the charged branch: the
+// free-tier push just above and the non-PPE push below never charge, so a crash there is not the
+// charged-but-lost-row risk this item targets.
+let pushCrashError = null;
 async function pushResult(item) {
     if (isPPE) {
         if (freeGiven < FREE_PER_RUN) {
@@ -812,7 +820,16 @@ async function pushResult(item) {
         // Both of these end the walk; only the charge limit is a cause the buyer set on the RUN
         // rather than in the input, so RUN_SUMMARY has to tell them apart.
         if (r.chargedCount === 0) { chargeLimitReached = true; return false; }
-        await Actor.pushData(item); pushed += 1; recordForDigest(item);
+        try {
+            await Actor.pushData(item); pushed += 1; recordForDigest(item);
+        } catch (err) {
+            pushCrashError = `This run was charged for 1 result that then failed to save `
+                + `(${err.message}). Apify settles a charge the instant it is made with no in-run way `
+                + `to reverse it, so this charge cannot be undone here -- if it needs reviewing, `
+                + `contact Apify support from this Actor's page in Apify Console. Stopping the run now `
+                + `rather than risk this happening again unseen.`;
+            return false;
+        }
         if (r.eventChargeLimitReached) chargeLimitReached = true;
         return !r.eventChargeLimitReached && pushed < maxResults;
     }
@@ -1211,7 +1228,12 @@ while (keepGoing && cursors.some((c) => !c.done) && (seeding ? watchSeen.size < 
         }
         const beforePush = pushed;
         keepGoing = await pushResult(row);
-        c.pushed += 1;
+        // Only counted as delivered for this source when the push actually succeeded: a
+        // charge-limit stop or a push crash returns false WITHOUT incrementing `pushed`, and
+        // counting it anyway overstates perSource/RUN_SUMMARY's per-portal `delivered` by exactly
+        // the rows this run never handed over (the same FIFTH-TRAP shape found live on
+        // shopify-products-scraper, cycle 4415).
+        if (pushed > beforePush) c.pushed += 1;
         // Recorded as delivered only after the charge actually succeeded — anything
         // dropped by maxResults or a charge limit stays "new" for the next run.
         if (watchMode && watchId && pushed > beforePush) watchSeen.add(watchId);
@@ -1250,6 +1272,19 @@ if (stoppedShort.length) {
         // rather than letting it report as complete.
         markIncomplete('stopped-early', `the walk ended with ${rest} still to read${short} for no recorded reason`);
     }
+}
+
+// Deliberately bypasses markIncomplete()'s first-write-wins guard rather than calling it: a push
+// crash can arrive AFTER an earlier same-walk cause already set incompleteReason (e.g. a sibling
+// cursor's fillBuffer failure, or the `stoppedShort` block just above) -- a charged-but-lost row
+// outranks every other cause this run could report, however it was discovered, so this one
+// overwrites unconditionally. (pushCrashError only ever sets where pushResult runs, i.e. never
+// during seeding -- see the `if (seeding) { ...; continue; }` branch above -- so it cannot
+// collide with the seedFailure path computed just below.)
+if (pushCrashError) {
+    complete = false;
+    incompleteReason = 'upstream-error';
+    incompleteDetail = pushCrashError;
 }
 
 // A seed walk that lost a portal mid-way is not a smaller baseline, it is a WRONG one: every
@@ -1327,7 +1362,12 @@ if (watchMode && seedFailure) {
 // (`STATUS_MESSAGE_MAX`/`clampStatusMessage` now declared near the top of the file -- the
 // textFilterInput Actor.fail() guard above needs it long before this point would exist.)
 let zeroRowMessage = null;
-if (pushed === 0 && !seeding) {
+// `pushCrashError === null` guard: with a charged row lost, `pushed === 0` is not an empty result
+// set, and every branch below would assert something false to the buyer ("No notices matched",
+// "nothing new") about a run that actually lost a paid-for row. The `!complete` status-message
+// branch further down already wins over `zeroRowMessage` once the override above fires, but the
+// log.warning calls in here run regardless, so the guard belongs here too.
+if (pushCrashError === null && pushed === 0 && !seeding) {
     if (cursors.some((c) => c.suspectEarlyStop)) {
         // Same reasoning as the timeBudgetExceeded branch just below: a suspect-early-stop
         // cursor already calls markIncomplete in fillBuffer, so this is always `!complete` and
@@ -1737,10 +1777,14 @@ if (webhookUrl) {
         summary: runSummary,
         // The run OUTCOME, which `summary`'s completeness fields do not give you: an incomplete
         // walk still ends SUCCEEDED (its rows are real and were charged), while a watch SEED
-        // failure exits FAILED with no baseline saved and nothing charged. `failed` is true if and
-        // only if this run is about to exit FAILED.
-        failed: willFailMessage !== null,
-        errorMessage: failErrorMessage,
+        // failure -- or now a push crash -- exits FAILED with nothing further charged. `failed` is
+        // true if and only if this run is about to exit FAILED. pushCrashError and willFailMessage
+        // are mutually exclusive in practice (the former only ever sets where pushResult runs, the
+        // latter only on a watch-seed run); `lastStatusMessage` already carries the clamped
+        // pushCrashError text via the `!complete` status-message branch above, so no separate
+        // pushCrashError arm is needed on that field.
+        failed: willFailMessage !== null || pushCrashError !== null,
+        errorMessage: pushCrashError ?? failErrorMessage,
         // The verbatim text this run's console statusMessage ends up showing (the shortfall
         // notice, the "nothing new" notice, or the failure reason) -- null only if no arm set one.
         statusMessage: lastStatusMessage,
@@ -1765,8 +1809,13 @@ if (webhookUrl) {
 
 // Stays the last statement in the file so the webhook POST above still happens on a failing run;
 // the message itself was built before that POST (see `willFailMessage` above) so the payload could
-// report the outcome.
-if (willFailMessage) {
+// report the outcome. `pushCrashError` checked first as the more severe, more specific cause (and
+// the two cannot both be set -- pushCrashError only where pushResult runs, willFailMessage only on
+// a watch-seed run); already clamp-safe, since the only unbounded part is the platform's own
+// err.message and Actor.fail() applies the same clamp as setStatusMessage.
+if (pushCrashError) {
+    await Actor.fail(clampStatusMessage(pushCrashError));
+} else if (willFailMessage) {
     await Actor.fail(willFailMessage);
 }
 
