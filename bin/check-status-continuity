@@ -129,8 +129,8 @@ def header_cycles(path):
     return set(int(m.group(1) or m.group(2)) for m in HEADER_RE.finditer(text))
 
 
-def completed_cycles():
-    with open(LOG) as f:
+def completed_cycles(path=LOG):
+    with open(path) as f:
         text = f.read()
     return set(int(n) for n in re.findall(r"cycle=(\d+) rc=0", text))
 
@@ -246,10 +246,10 @@ def queue_block_cycles(paths):
     return found
 
 
-def queue_continuity(paths, window):
+def queue_continuity(paths, window, log=LOG):
     """(missing_in_window, lo, hi, n_expected, older_gaps) for tasks/queue.md."""
     found = queue_block_cycles(paths)
-    done = completed_cycles()
+    done = completed_cycles(log)
     if not done:
         return None
     hi = max(done)
@@ -277,6 +277,9 @@ def main():
                     help="tasks/queue.md path to check (override only for fault injection)")
     ap.add_argument("--queue-window", type=int, default=QUEUE_WINDOW,
                     help=f"how many of the newest rc=0 cycles the queue leg checks (default {QUEUE_WINDOW})")
+    ap.add_argument("--log", default=LOG,
+                    help="logs/worker.log path to check (override only for fault injection -- "
+                         "the real worker.log is ground truth and must not be touched)")
     args = ap.parse_args()
 
     live_seq = header_sequence(args.status)
@@ -307,7 +310,7 @@ def main():
     # NEWER than every retained block, i.e. exactly the newest-end skips -- it cannot
     # reach back into the deliberately-trimmed ranges the lower bound protects.
     lo = min(live)
-    done = completed_cycles()
+    done = completed_cycles(args.log)
     hi = max([max(live)] + [c for c in done if c >= min(live)])
     expected = {c for c in done if lo <= c <= hi}
     missing = sorted(expected - retained)
@@ -381,7 +384,7 @@ def main():
               " arithmetically correct.")
 
     # QUEUE leg (cycle 4392, `NEW c4372a`). Same ground truth, second artifact.
-    q = queue_continuity([args.queue, QUEUE_ARCHIVE, QUEUE_SETTLED], args.queue_window)
+    q = queue_continuity([args.queue, QUEUE_ARCHIVE, QUEUE_SETTLED], args.queue_window, args.log)
     if q is None:
         print("\nQUEUE leg skipped -- no rc=0 cycles in worker.log (check the log, not this).")
     else:
