@@ -1,5 +1,5 @@
 {
- "ts": 1796806945,
+ "ts": 1796873402,
  "results": {
   "court-records-scraper": {
    "ok": true,
@@ -282,22 +282,13 @@
    "err": null
   },
   "nih-reporter-scraper": {
-   "ok": true,
+   "ok": false,
    "inconclusive": false,
    "status": 201,
-   "items": 10,
+   "items": 0,
    "fail_rows": 0,
-   "sample_keys": [
-    "applId",
-    "projectNum",
-    "coreProjectNum",
-    "subprojectId",
-    "fiscalYear",
-    "projectTitle",
-    "activityCode",
-    "awardType"
-   ],
-   "err": null
+   "sample_keys": [],
+   "err": "[]"
   },
   "fec-campaign-finance-scraper": {
    "ok": true,
