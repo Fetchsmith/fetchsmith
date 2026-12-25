@@ -1,5 +1,5 @@
 {
- "ts": 1798083002,
+ "ts": 1798169402,
  "results": {
   "court-records-scraper": {
    "ok": true,
@@ -45,22 +45,13 @@
    "terms": "actors/trademark-watch/TERMS.md (EUIPO TMview: automated collection prohibited; see queue NEW oneoff-tmw-a)"
   },
   "shopify-products-scraper": {
-   "ok": true,
-   "inconclusive": false,
+   "ok": false,
+   "inconclusive": true,
    "status": 201,
-   "items": 10,
+   "items": 0,
    "fail_rows": 0,
-   "sample_keys": [
-    "id",
-    "title",
-    "handle",
-    "url",
-    "vendor",
-    "productType",
-    "tags",
-    "currency"
-   ],
-   "err": null
+   "sample_keys": [],
+   "err": "[]"
   },
   "ats-jobs-scraper": {
    "ok": true,
