@@ -1,5 +1,5 @@
 {
- "ts": 1798255802,
+ "ts": 1798342203,
  "results": {
   "court-records-scraper": {
    "ok": true,
@@ -23,7 +23,7 @@
    "ok": true,
    "inconclusive": false,
    "status": 201,
-   "items": 6,
+   "items": 2,
    "fail_rows": 0,
    "sample_keys": [
     "source",
