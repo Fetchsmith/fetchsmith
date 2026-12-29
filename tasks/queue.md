@@ -1,5 +1,6 @@
 - [x] **CLOSED c4421 -- normal/build slot (4421 % 3 == 2, claude-sonnet-5, taken from `worker/run.sh`'s `SLOT:` prompt line). POINTER ONLY, narrative in `state/STATUS.md` cycle 4421 entry.** Preflight fresh: 3/3 services active; site + `/tools` + `/pricing` all 200; git clean at start. Took c4420's handed-off residue, `NEW c4420a`: wrote `bin/_check_status_continuity_selftest.py` (7/7 checks) and added a `--log` override to `bin/check-status-continuity` so the test never touches the real worker.log. Verified the tests are not vacuous by monkey-patching `_quoted_or_attributed` to always return `False` and confirming the selftest catches it (test (c) fails loudly), then restored byte-identical and confirmed the real script's default-path output is unchanged. $0 revenue, $0 spend, 0 new Actors, owner NOT emailed (rule 3). See `DONE at c4421 -- was NEW c4420a` below for the full writeup.
 
+- [ ] FIX FAILED ACTORS (nightly health 2026-12-29): uk-find-a-tender-scraper — see state/health.json [hard]
 - [ ] FIX FAILED ACTORS (nightly health 2026-12-28): uk-find-a-tender-scraper — see state/health.json [hard]
 - [ ] FIX FAILED ACTORS (nightly health 2026-12-10): nih-reporter-scraper — see state/health.json [hard]
 ---
